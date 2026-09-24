@@ -1,0 +1,60 @@
+# LED Panel API
+
+API et backend Laravel destinés à piloter et administrer un panneau LED connecté à un Raspberry Pi. Laravel gère le métier, l’administration et le choix des contenus affichés ; le service Node.js sur le Raspberry reste responsable de la communication matérielle et du rendu sur la matrice.
+
+Le projet est en phase de **mise en place de la base technique**. Les fonctionnalités métier LED (displays, playlists, contenus, WebSocket, etc.) seront ajoutées progressivement.
+
+## Stack technique
+
+Versions installées dans ce dépôt (voir `composer.lock` et `compose.yaml`) :
+
+| Composant | Version |
+|-----------|---------|
+| Laravel | 13.33.0 |
+| PHP (conteneur Sail) | 8.5 (`sail-8.5/app`) |
+| Laravel Sail | 1.68.0 |
+| Filament | 5.8.4 |
+| Livewire | 4.4.6 |
+| Laravel Boost | 2.10.0 |
+| Laravel Sanctum | 4.3.3 |
+| MySQL | 8.4 (image Docker) |
+| Redis | Alpine (image Docker) |
+| Mailpit | latest (`axllent/mailpit`) |
+| Docker | Compose via Sail (`compose.yaml`) |
+
+Panel d’administration Filament : `/admin`.
+
+## Prérequis
+
+- **Docker** (Docker Desktop ou moteur Docker compatible Compose v2) — exécution de l’application, MySQL, Redis et Mailpit via Sail
+- **Git** — cloner et versionner le dépôt local
+- **PHP 8.3+** et **Composer** — uniquement pour l’installation initiale des dépendances PHP sur l’hôte (`composer install`), avant d’utiliser `./vendor/bin/sail` pour tout le reste
+- **Node.js** et **npm** — optionnels sur l’hôte ; nécessaires seulement si vous compilez les assets front (`npm run build`). Filament publie déjà des assets statiques pour l’admin.
+
+PHP, MySQL et Redis **ne doivent pas** être installés sur la machine hôte pour le développement courant : ils tournent dans les conteneurs Sail.
+
+Environnements testés en pratique : **macOS** et **Linux**. Sous **Windows**, utiliser WSL2 avec Docker est recommandé.
+
+## Démarrage rapide
+
+```bash
+cp .env.example .env
+composer install
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate
+```
+
+- Application : http://localhost (port configurable via `APP_PORT` dans `.env`)
+- Filament : http://localhost/admin
+- Mailpit (UI) : http://localhost:8025
+
+Créer un utilisateur administrateur Filament (local uniquement, ne pas committer de mot de passe) :
+
+```bash
+./vendor/bin/sail artisan make:filament-user
+```
+
+## Dépôt Git
+
+Dépôt **local** pour l’instant : pas de remote GitHub configuré par défaut. Ne pas versionner `.env`, `vendor/`, `node_modules/` ni autres secrets (voir `.gitignore`).
