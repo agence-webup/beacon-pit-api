@@ -22,7 +22,23 @@ Versions installées dans ce dépôt (voir `composer.lock` et `compose.yaml`) :
 | Mailpit | latest (`axllent/mailpit`) |
 | Docker | Compose via Sail (`compose.yaml`) |
 
-Panel d’administration Filament : `/admin`.
+## Administration
+
+L’administration de l’application est accessible à :
+
+http://localhost/admin
+
+La racine de l’application :
+
+http://localhost/
+
+redirige automatiquement vers l’administration.
+
+L’**authentification web** est gérée exclusivement par **Filament**. La connexion se fait via :
+
+http://localhost/admin/login
+
+**Laravel Sanctum** reste installé pour l’authentification des futures API (`/api/*`) et ne constitue pas une seconde interface de connexion web.
 
 ## Prérequis
 
@@ -45,8 +61,8 @@ composer install
 ./vendor/bin/sail artisan migrate
 ```
 
-- Application : http://localhost (port configurable via `APP_PORT` dans `.env`)
-- Filament : http://localhost/admin
+- Racine (redirection) : http://localhost → `/admin`
+- Filament : http://localhost/admin (port configurable via `APP_PORT` dans `.env`)
 - Mailpit (UI) : http://localhost:8025
 
 Créer un utilisateur administrateur Filament (local uniquement, ne pas committer de mot de passe) :
