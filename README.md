@@ -40,13 +40,19 @@ http://localhost/admin/login
 
 **Laravel Sanctum** reste installé pour l’authentification des futures API (`/api/*`) et ne constitue pas une seconde interface de connexion web.
 
+### Entité métier : Display
+
+La première entité métier disponible dans l’administration est **Display** (`/admin/displays`). Elle représente un **panneau LED physique** rattaché à un Raspberry Pi et à un utilisateur propriétaire (identifiant technique, dimensions, activation, dernière activité connue).
+
+L’authentification WebSocket du Raspberry n’est **pas encore implémentée** ; le secret sera stocké uniquement sous forme de hash (`token_hash`) lorsque cette étape sera réalisée.
+
 ### Structure de navigation (prévue)
 
-La barre latérale n’affiche aujourd’hui que le **tableau de bord**. Les groupes ci-dessous seront remplis au fur et à mesure de l’ajout des Resources Filament (aucune fausse entrée de menu).
+Le groupe **Administration** contient déjà **Displays**. Les autres entrées ci-dessous seront ajoutées progressivement.
 
 ```text
 Administration
-├── Displays
+├── Displays (disponible)
 ├── Contenus
 ├── Playlists
 └── Alertes

@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Displays\Pages\CreateDisplay;
+use App\Filament\Resources\Displays\Pages\EditDisplay;
+use App\Filament\Resources\Displays\Pages\ListDisplays;
+use App\Filament\Resources\Displays\Pages\ViewDisplay;
+use App\Models\Display;
+use App\Models\User;
+use Filament\Actions\DeleteAction;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class DisplayFilamentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    #[Test]
+    public function guest_is_redirected_from_admin_to_login(): void
+    {
+        $this->get('/admin')->assertRedirect('/admin/login');
+    }
+
+    #[Test]
+    public function authenticated_user_can_access_admin(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk();
+    }
+
+    #[Test]
+    public function authenticated_user_can_list_displays(): void
+    {
+        $user = User::factory()->create();
+        Display::factory()->for($user)->create(['name' => 'Panneau hall']);
+
+        $this->actingAs($user);
+
+        Livewire::test(ListDisplays::class)
+            ->assertSuccessful()
+            ->assertCanSeeTableRecords(
+                Display::query()->where('user_id', $user->id)->get(),
+            );
+    }
+
+    #[Test]
+    public function authenticated_user_can_create_a_display(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(CreateDisplay::class)
+            ->fillForm([
+                'name' => 'Panneau accueil',
+                'identifier' => 'display-01',
+                'width' => 64,
+                'height' => 32,
+                'enabled' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('displays', [
+            'user_id' => $user->id,
+            'name' => 'Panneau accueil',
+            'identifier' => 'display-01',
+            'width' => 64,
+            'height' => 32,
+            'enabled' => 1,
+            'token_hash' => null,
+        ]);
+    }
+
+    #[Test]
+    public function authenticated_user_can_update_a_display(): void
+    {
+        $user = User::factory()->create();
+        $display = Display::factory()->for($user)->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(EditDisplay::class, ['record' => $display->getRouteKey()])
+            ->fillForm([
+                'name' => 'Panneau renommé',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('displays', [
+            'id' => $display->id,
+            'name' => 'Panneau renommé',
+        ]);
+    }
+
+    #[Test]
+    public function authenticated_user_can_view_a_display(): void
+    {
+        $user = User::factory()->create();
+        $display = Display::factory()->for($user)->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(ViewDisplay::class, ['record' => $display->getRouteKey()])
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function authenticated_user_can_delete_a_display(): void
+    {
+        $user = User::factory()->create();
+        $display = Display::factory()->for($user)->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(EditDisplay::class, ['record' => $display->getRouteKey()])
+            ->callAction(DeleteAction::class);
+
+        $this->assertDatabaseMissing('displays', ['id' => $display->id]);
+    }
+
+    #[Test]
+    public function user_cannot_see_another_users_display_in_the_table(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $display = Display::factory()->for($owner)->create(['name' => 'Display privé']);
+
+        $this->actingAs($other);
+
+        Livewire::test(ListDisplays::class)
+            ->assertCanNotSeeTableRecords([$display]);
+    }
+}
