@@ -40,6 +40,29 @@ http://localhost/admin/login
 
 **Laravel Sanctum** reste installé pour l’authentification des futures API (`/api/*`) et ne constitue pas une seconde interface de connexion web.
 
+### Structure de navigation (prévue)
+
+La barre latérale n’affiche aujourd’hui que le **tableau de bord**. Les groupes ci-dessous seront remplis au fur et à mesure de l’ajout des Resources Filament (aucune fausse entrée de menu).
+
+```text
+Administration
+├── Displays
+├── Contenus
+├── Playlists
+└── Alertes
+
+Données
+├── Événements
+├── Commandes
+└── Historique
+
+Système
+├── Utilisateurs
+└── Configuration
+```
+
+Conventions (groupes, libellés, ordre, icônes Heroicons) : [`docs/filament-navigation.md`](docs/filament-navigation.md) et `App\Support\Filament\ResourceNavigation`.
+
 ## Prérequis
 
 - **Docker** (Docker Desktop ou moteur Docker compatible Compose v2) — exécution de l’application, MySQL, Redis et Mailpit via Sail

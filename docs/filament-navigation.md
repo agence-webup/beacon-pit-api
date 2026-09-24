@@ -1,0 +1,64 @@
+# Navigation Filament — LED Panel API
+
+Ce document décrit la structure de navigation prévue pour l’administration. **Seules les entrées dont la Resource ou la Page existe apparaissent dans Filament** ; les groupes vides ne sont pas affichés.
+
+## Groupes (ordre)
+
+1. **Administration** — displays, contenus, playlists, alertes  
+2. **Données** — événements, commandes, historique des affichages  
+3. **Système** — utilisateurs, configuration  
+
+L’ordre des groupes est défini par l’enum `App\Support\Filament\LedPanelNavigationGroup` et enregistré sur le panel admin.
+
+## Conventions par entrée
+
+Référence centralisée : `App\Support\Filament\ResourceNavigation::conventions()`.
+
+Lors de la création d’une Resource Filament, appliquer par exemple :
+
+```php
+use App\Support\Filament\LedPanelNavigationGroup;
+use Filament\Support\Icons\Heroicon;
+
+protected static string | UnitEnum | null $navigationGroup = LedPanelNavigationGroup::Administration;
+
+protected static ?string $navigationLabel = 'Displays';
+
+protected static ?int $navigationSort = 10;
+
+protected static string | BackedEnum | null $navigationIcon = Heroicon::OutlinedComputerDesktop;
+```
+
+### Administration
+
+| Entrée future | Label | Sort | Icône Heroicon |
+|---------------|-------|------|----------------|
+| `DisplayResource` | Displays | 10 | `OutlinedComputerDesktop` |
+| `ContentResource` | Contenus | 20 | `OutlinedDocumentText` |
+| `PlaylistResource` | Playlists | 30 | `OutlinedQueueList` |
+| `AlertResource` | Alertes | 40 | `OutlinedBell` |
+
+### Données
+
+| Entrée future | Label | Sort | Icône Heroicon |
+|---------------|-------|------|----------------|
+| `EventResource` | Événements | 10 | `OutlinedCalendarDays` |
+| `OrderResource` | Commandes | 20 | `OutlinedShoppingCart` |
+| `DisplayHistoryResource` | Historique | 30 | `OutlinedClock` |
+
+### Système
+
+| Entrée future | Label | Sort | Icône Heroicon |
+|---------------|-------|------|----------------|
+| `UserResource` | Utilisateurs | 10 | `OutlinedUsers` |
+| `ConfigurationPage` (Page Filament) | Configuration | 20 | `OutlinedCog6Tooth` |
+
+## Dashboard
+
+Page : `App\Filament\Pages\Dashboard`.
+
+Widgets métier prévus ultérieurement (non implémentés) : état des displays, dernières connexions, affichage actuel, alertes actives, derniers événements, activité récente.
+
+## Pages placeholder
+
+Ne pas ajouter de Page Filament tant qu’elle n’a pas de contenu utile (ex. **Configuration** : à créer avec la fonctionnalité associée).

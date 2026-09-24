@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Support\Filament;
+
+use Filament\Support\Contracts\HasLabel;
+
+/**
+ * Groupes de navigation du panel Filament (ordre = ordre des cases).
+ *
+ * Enregistrés sur le panel via {@see \App\Providers\Filament\AdminPanelProvider}
+ * pour fixer l’ordre dès qu’une Resource ou Page déclare un groupe.
+ * Les groupes sans entrée ne s’affichent pas dans la barre latérale.
+ */
+enum LedPanelNavigationGroup: string implements HasLabel
+{
+    case Administration = 'Administration';
+    case Donnees = 'Données';
+    case Systeme = 'Système';
+
+    public function getLabel(): string
+    {
+        return $this->value;
+    }
+}
