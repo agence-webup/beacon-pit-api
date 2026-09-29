@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -58,6 +59,11 @@ class Display extends Model
     public function frames(): HasMany
     {
         return $this->hasMany(DisplayFrame::class);
+    }
+
+    public function stream(): HasOne
+    {
+        return $this->hasOne(DisplayStream::class);
     }
 
     public function formattedDimensions(): string

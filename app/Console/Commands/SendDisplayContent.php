@@ -6,6 +6,7 @@ use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayFrame;
 use App\Support\Display\DisplayPayload;
+use App\Support\Display\DisplayStreamManager;
 use App\Support\Preview\PanelPreview;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -18,7 +19,7 @@ class SendDisplayContent extends Command
 {
     private ?string $contentError = null;
 
-    public function handle(PanelPreview $preview): int
+    public function handle(PanelPreview $preview, DisplayStreamManager $streams): int
     {
         $identifier = (string) $this->argument('identifier');
         $display = Display::query()->where('identifier', $identifier)->first();
@@ -71,6 +72,8 @@ class SendDisplayContent extends Command
             'payload' => $payload,
             'status' => DisplayFrame::Pending,
         ]);
+
+        $streams->syncForQueuedContent($display, $content, $duration);
 
         $pixels = count($payload['pixels']);
 

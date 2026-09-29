@@ -13,6 +13,7 @@ final class DisplayWebSocketServer
     public function __construct(
         private DisplayConnectionRegistry $connections,
         private DisplayFrameDispatcher $frames,
+        private DisplayStreamRefresher $streams,
     ) {}
 
     public function listen(string $host, int $port, string $path, int $pingInterval): void
@@ -114,6 +115,8 @@ final class DisplayWebSocketServer
 
             $this->connections->sync($client);
         }
+
+        $this->streams->refreshDue();
 
         $open = array_values(array_filter(
             $clients,

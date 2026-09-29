@@ -3,6 +3,7 @@
 namespace App\Support\Display;
 
 use App\Models\DisplayFrame;
+use App\Models\DisplayStream;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -47,10 +48,19 @@ final class DisplayFrameDispatcher
                 'pixels' => is_array($payload['pixels'] ?? null) ? count($payload['pixels']) : 0,
             ]);
 
+            $this->touchStream((int) $frame->display_id);
+
             $sent++;
         }
 
         return $sent;
+    }
+
+    private function touchStream(int $displayId): void
+    {
+        $stream = DisplayStream::query()->where('display_id', $displayId)->first();
+
+        $stream?->markRefreshed();
     }
 
     private function reject(DisplayFrame $frame, string $message): void
