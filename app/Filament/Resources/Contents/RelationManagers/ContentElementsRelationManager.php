@@ -2,16 +2,19 @@
 
 namespace App\Filament\Resources\Contents\RelationManagers;
 
+use App\Filament\Resources\Contents\Schemas\ContentElementDataFields;
+use App\Support\ContentElements\ContentElementRegistry;
 use App\Support\ContentElementType;
 use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -25,7 +28,7 @@ class ContentElementsRelationManager extends RelationManager
 
     protected static ?string $title = 'Éléments';
 
-    protected static string | BackedEnum | null $icon = Heroicon::OutlinedSquaresPlus;
+    protected static string|BackedEnum|null $icon = Heroicon::OutlinedSquaresPlus;
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {
@@ -34,17 +37,30 @@ class ContentElementsRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
+        $registry = app(ContentElementRegistry::class);
+        $dataFields = app(ContentElementDataFields::class);
+
         return $schema
             ->components([
                 Select::make('element_type')
                     ->label('Type d’élément')
-                    ->options(ContentElementType::labels())
+                    ->options($registry->labels())
                     ->required()
                     ->native(false)
                     ->searchable()
+                    ->live()
                     ->rules([
-                        Rule::in(ContentElementType::all()),
-                    ]),
+                        Rule::in($registry->types()),
+                    ])
+                    ->afterStateUpdated(function (Set $set, ?string $state) use ($registry): void {
+                        if (! is_string($state) || ! $registry->has($state)) {
+                            $set('data', []);
+
+                            return;
+                        }
+
+                        $set('data', $registry->defaultDataFor($state));
+                    }),
                 TextInput::make('position_x')
                     ->label('Position X')
                     ->required()
@@ -82,14 +98,11 @@ class ContentElementsRelationManager extends RelationManager
                     ->integer()
                     ->minValue(0)
                     ->default(0),
-                KeyValue::make('data')
-                    ->label('Données')
-                    ->keyLabel('Clé')
-                    ->valueLabel('Valeur')
-                    ->reorderable()
-                    ->nullable()
-                    ->columnSpanFull()
-                    ->helperText('Paramètres spécifiques à l’élément (ex. text => 18°C).'),
+                Group::make(fn (Get $get): array => $dataFields->componentsFor(
+                    is_string($get('element_type')) ? $get('element_type') : null,
+                ))
+                    ->columns(2)
+                    ->columnSpanFull(),
             ])
             ->columns(2);
     }
@@ -143,11 +156,13 @@ class ContentElementsRelationManager extends RelationManager
                 CreateAction::make(),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                DeleteBulkAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Modifier')
+                    ->extraModalFooterActions([
+                        DeleteAction::make(),
+                    ]),
             ])
             ->emptyStateHeading('Aucun élément')
             ->emptyStateDescription('Ajoutez les objets graphiques qui composent ce contenu.');
