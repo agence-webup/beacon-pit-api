@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('content_type');
             $table->boolean('enabled')->default(true);
             $table->text('description')->nullable();
+            $table->json('settings')->nullable();
             $table->timestamps();
         });
     }
