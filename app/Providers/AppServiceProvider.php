@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Support\ContentElements\ContentElementRegistry;
+use App\Support\Display\DisplayConnectionRegistry;
 use App\Support\Modules\ModulePresetRegistry;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\PreviewSourceRegistry;
@@ -17,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ContentElementRegistry::class);
+        $this->app->singleton(DisplayConnectionRegistry::class);
         $this->app->singleton(ModuleRegistry::class);
         $this->app->singleton(ModulePresetRegistry::class);
         $this->app->singleton(PreviewSourceRegistry::class);

@@ -8,7 +8,8 @@ use App\Models\Display;
  * Protocol v1 session for one Raspberry connection.
  *
  * The device speaks JSON text frames. This session authenticates the display
- * and keeps the socket alive. It does not choose or render panel content.
+ * and keeps the socket alive. It records frame acknowledgements and node
+ * errors. It does not choose or render panel content.
  */
 final class DisplayWebSocketSession
 {
@@ -37,6 +38,7 @@ final class DisplayWebSocketSession
             'pong' => $this->recordActivity($message),
             'display.ack' => $this->acknowledge($message),
             'ping' => $this->pong($message),
+            'error' => $this->nodeError($message),
             default => DisplayWebSocketReply::none(),
         };
     }
@@ -144,6 +146,29 @@ final class DisplayWebSocketSession
                 'protocol_version' => self::Version,
             ],
         ]);
+    }
+
+    /**
+     * A node error means the panel refused a frame and kept the previous image.
+     * The socket stays open.
+     *
+     * @param  array<string, mixed>  $message
+     */
+    private function nodeError(array $message): DisplayWebSocketReply
+    {
+        if (! $this->currentProtocol($message)) {
+            return DisplayWebSocketReply::none();
+        }
+
+        $text = $message['message'] ?? null;
+
+        if (! is_string($text) || $text === '') {
+            return DisplayWebSocketReply::none();
+        }
+
+        $this->touch();
+
+        return DisplayWebSocketReply::none();
     }
 
     /**

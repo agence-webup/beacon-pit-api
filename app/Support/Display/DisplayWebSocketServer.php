@@ -5,10 +5,16 @@ namespace App\Support\Display;
 use RuntimeException;
 
 /**
- * Accepts Raspberry connections and keeps each protocol v1 session open.
+ * Accepts Raspberry connections, keeps each protocol v1 session open,
+ * and delivers queued display frames to the authenticated panel.
  */
 final class DisplayWebSocketServer
 {
+    public function __construct(
+        private DisplayConnectionRegistry $connections,
+        private DisplayFrameDispatcher $frames,
+    ) {}
+
     public function listen(string $host, int $port, string $path, int $pingInterval): void
     {
         if ($port < 1 || $port > 65535) {
@@ -87,10 +93,37 @@ final class DisplayWebSocketServer
                 }
             }
 
-            $clients = array_values(array_filter(
-                $clients,
-                fn (WebSocketConnection $client): bool => ! $client->isClosed(),
-            ));
+            $clients = $this->refreshConnections($clients);
         }
+    }
+
+    /**
+     * Index authenticated sockets and send any frame waiting for them.
+     *
+     * @param  list<WebSocketConnection>  $clients
+     * @return list<WebSocketConnection>
+     */
+    public function refreshConnections(array $clients): array
+    {
+        foreach ($clients as $client) {
+            if ($client->isClosed()) {
+                $this->connections->detach($client);
+
+                continue;
+            }
+
+            $this->connections->sync($client);
+        }
+
+        $open = array_values(array_filter(
+            $clients,
+            fn (WebSocketConnection $client): bool => ! $client->isClosed(),
+        ));
+
+        if ($open !== []) {
+            $this->frames->flush();
+        }
+
+        return $open;
     }
 }

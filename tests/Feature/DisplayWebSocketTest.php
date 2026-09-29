@@ -2,9 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\Content;
 use App\Models\Display;
+use App\Models\DisplayFrame;
+use App\Support\ContentType;
+use App\Support\Display\DisplayConnectionRegistry;
+use App\Support\Display\DisplayWebSocketServer;
 use App\Support\Display\WebSocketConnection;
 use App\Support\Display\WebSocketFrame;
+use App\Support\Modules\ContentModuleSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
@@ -16,13 +22,16 @@ class DisplayWebSocketTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> */
+    private array $loggedLines = [];
+
     #[Test]
     public function hello_returns_ack_and_marks_only_that_display_seen(): void
     {
         $this->freezeTime();
         $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
         $other = $this->displayWithToken('display-02', 'token-display-02-0123456789abcdef');
-        $logged = $this->captureLogs();
+        $this->captureLogs();
         [$client, $connection] = $this->openSocket();
 
         $this->assertStringContainsString('HTTP/1.1 101 Switching Protocols', $this->readHttp($client));
@@ -47,7 +56,7 @@ class DisplayWebSocketTest extends TestCase
         $this->assertTrue($display->fresh()->enabled);
         $this->assertSame('Panneau', $display->fresh()->name);
         $this->assertNotSame('stolen', $display->fresh()->token_hash);
-        $this->assertStringNotContainsString('token-display-01-0123456789abcdef', implode("\n", $logged));
+        $this->assertStringNotContainsString('token-display-01-0123456789abcdef', implode("\n", $this->loggedLines));
         $this->assertFalse($connection->isClosed());
     }
 
@@ -79,7 +88,7 @@ class DisplayWebSocketTest extends TestCase
     public function wrong_token_closes_the_socket_without_touching_last_seen(): void
     {
         $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
-        $logged = $this->captureLogs();
+        $this->captureLogs();
         [$client, $connection] = $this->openSocket();
         $this->readHttp($client);
 
@@ -95,7 +104,7 @@ class DisplayWebSocketTest extends TestCase
         ], $this->readTextMessages($client));
         $this->assertTrue($connection->isClosed());
         $this->assertNull($display->fresh()->last_seen_at);
-        $this->assertStringNotContainsString('wrong-token-0123456789abcdefghij', implode("\n", $logged));
+        $this->assertStringNotContainsString('wrong-token-0123456789abcdefghij', implode("\n", $this->loggedLines));
     }
 
     #[Test]
@@ -284,6 +293,7 @@ class DisplayWebSocketTest extends TestCase
         $this->readHttp($client);
         $this->authenticate($client, $connection, 'display-01', 'token-display-01-0123456789abcdef');
         $connectedAt = $display->fresh()->last_seen_at?->getTimestamp();
+        $this->captureLogs();
 
         $this->travel(2)->minutes();
         $this->sendJson($client, [
@@ -293,6 +303,9 @@ class DisplayWebSocketTest extends TestCase
         $connection->readIncoming();
 
         $this->assertSame($connectedAt, $display->fresh()->last_seen_at?->getTimestamp());
+        $this->assertFalse(collect($this->loggedLines)->contains(
+            fn (string $line): bool => str_contains($line, 'Display frame acknowledged'),
+        ));
     }
 
     #[Test]
@@ -358,12 +371,310 @@ class DisplayWebSocketTest extends TestCase
     }
 
     #[Test]
+    public function an_unauthenticated_socket_cannot_send_and_is_not_indexed(): void
+    {
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $registry = app(DisplayConnectionRegistry::class);
+
+        $registry->sync($connection);
+
+        $this->assertFalse($connection->sendMessage($this->sampleFrame('frame-too-soon')));
+        $this->assertSame([], $this->readAvailableText($client));
+        $this->assertNull($registry->get($display->id));
+    }
+
+    #[Test]
+    public function registry_indexes_the_authenticated_display_and_drops_a_closed_socket(): void
+    {
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'display-01', 'token-display-01-0123456789abcdef');
+        $registry = app(DisplayConnectionRegistry::class);
+
+        $registry->sync($connection);
+
+        $this->assertSame($connection, $registry->get($display->id));
+
+        $connection->close();
+
+        $this->assertNull($registry->get($display->id));
+    }
+
+    #[Test]
+    public function websocket_server_sends_one_welcome_frame_to_the_connected_display(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $other = $this->displayWithToken('display-02', 'token-display-02-0123456789abcdef');
+        $content = Content::factory()->create([
+            'name' => 'Texte d’accueil',
+            'content_type' => ContentType::Drawing,
+            'enabled' => true,
+        ]);
+        app(ContentModuleSync::class)->sync($content, 'text', [
+            'message' => 'BIENVENUE A TROYES',
+            'layout' => 'center',
+        ]);
+
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        $this->artisan('display:send', [
+            'identifier' => 'panel-64x32',
+            'content' => 'BIENVENUE A TROYES',
+            '--duration' => 10,
+        ])->assertSuccessful();
+
+        $waiting = DisplayFrame::query()->create([
+            'display_id' => $other->id,
+            'frame_id' => '11111111-1111-4111-8111-111111111111',
+            'payload' => $this->sampleFrame('11111111-1111-4111-8111-111111111111'),
+            'status' => DisplayFrame::Pending,
+        ]);
+        $frame = DisplayFrame::query()->where('display_id', $display->id)->sole();
+        $this->captureLogs();
+
+        $open = app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
+        $messages = $this->readTextMessages($client);
+
+        $this->assertSame([$connection], $open);
+        $this->assertCount(1, $messages);
+        $this->assertSame('display', $messages[0]['type']);
+        $this->assertSame(1, $messages[0]['protocol_version']);
+        $this->assertIsInt($messages[0]['protocol_version']);
+        $this->assertSame($frame->frame_id, $messages[0]['id']);
+        $this->assertSame('DISPLAY', $messages[0]['mode']);
+        $this->assertSame(10, $messages[0]['duration']);
+        $this->assertIsInt($messages[0]['duration']);
+        $this->assertSame(64, $messages[0]['width']);
+        $this->assertSame(32, $messages[0]['height']);
+        $this->assertSame($frame->payload['pixels'], $messages[0]['pixels']);
+        $this->assertNotEmpty($messages[0]['pixels']);
+        $this->assertIsInt($messages[0]['pixels'][0][0]);
+        $this->assertIsInt($messages[0]['pixels'][0][1]);
+        $this->assertSame('#FFFFFF', $messages[0]['pixels'][0][2]);
+        $this->assertSame(DisplayFrame::Sent, $frame->fresh()->status);
+        $this->assertSame(DisplayFrame::Pending, $waiting->fresh()->status);
+        $this->assertTrue(collect($this->loggedLines)->contains(
+            fn (string $line): bool => str_contains($line, 'Display frame sent') && str_contains($line, (string) $frame->frame_id),
+        ));
+        $this->assertStringNotContainsString('token-panel-64x32-0123456789abcdef', implode("\n", $this->loggedLines));
+
+        app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
+
+        $this->assertSame([], $this->readAvailableText($client));
+    }
+
+    #[Test]
+    public function a_pending_frame_stays_queued_until_its_display_is_connected(): void
+    {
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $frame = DisplayFrame::query()->create([
+            'display_id' => $display->id,
+            'frame_id' => '22222222-2222-4222-8222-222222222222',
+            'payload' => $this->sampleFrame('22222222-2222-4222-8222-222222222222'),
+            'status' => DisplayFrame::Pending,
+        ]);
+        $invalid = DisplayFrame::query()->create([
+            'display_id' => $display->id,
+            'frame_id' => '33333333-3333-4333-8333-333333333333',
+            'payload' => ['type' => 'clear', 'id' => '33333333-3333-4333-8333-333333333333'],
+            'status' => DisplayFrame::Pending,
+        ]);
+
+        app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
+
+        $this->assertSame(DisplayFrame::Pending, $frame->fresh()->status);
+        $this->assertSame(DisplayFrame::Rejected, $invalid->fresh()->status);
+        $this->assertSame('Invalid queued payload', $invalid->fresh()->error_message);
+        $this->assertSame([], $this->readAvailableText($client));
+    }
+
+    #[Test]
+    public function display_ack_marks_the_frame_and_logs_its_id(): void
+    {
+        $this->freezeTime();
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'display-01', 'token-display-01-0123456789abcdef');
+        $frame = $this->sentFrame($display, '8b0b0d2e-6c0a-4f0e-9b1a-6d5c2a9e3f10');
+        $this->captureLogs();
+
+        $this->travel(2)->minutes();
+        $this->sendJson($client, [
+            'type' => 'display.ack',
+            'protocol_version' => 1,
+            'id' => $frame->frame_id,
+        ]);
+        $connection->readIncoming();
+
+        $frame->refresh();
+        $this->assertSame([], $this->readAvailableText($client));
+        $this->assertSame(DisplayFrame::Acknowledged, $frame->status);
+        $this->assertSame(now()->getTimestamp(), $frame->acknowledged_at?->getTimestamp());
+        $this->assertSame(now()->getTimestamp(), $display->fresh()->last_seen_at?->getTimestamp());
+        $this->assertFalse($connection->isClosed());
+        $this->assertTrue(collect($this->loggedLines)->contains(
+            fn (string $line): bool => str_contains($line, 'Display frame acknowledged')
+                && str_contains($line, $frame->frame_id)
+                && str_contains($line, 'display-01'),
+        ));
+        $this->assertStringNotContainsString('token-display-01-0123456789abcdef', implode("\n", $this->loggedLines));
+    }
+
+    #[Test]
+    public function display_ack_for_another_panel_does_not_change_its_frame(): void
+    {
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        $other = $this->displayWithToken('display-02', 'token-display-02-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'display-01', 'token-display-01-0123456789abcdef');
+        $frame = $this->sentFrame($other, '44444444-4444-4444-8444-444444444444');
+
+        $this->sendJson($client, [
+            'type' => 'display.ack',
+            'protocol_version' => 1,
+            'id' => $frame->frame_id,
+        ]);
+        $connection->readIncoming();
+
+        $this->assertSame(DisplayFrame::Sent, $frame->fresh()->status);
+        $this->assertFalse($connection->isClosed());
+    }
+
+    #[Test]
+    public function node_error_marks_the_frame_logs_the_message_and_stays_connected(): void
+    {
+        $this->freezeTime();
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'display-01', 'token-display-01-0123456789abcdef');
+        $frame = $this->sentFrame($display, '55555555-5555-4555-8555-555555555555');
+        $this->captureLogs();
+
+        $this->travel(2)->minutes();
+        $this->sendJson($client, [
+            'type' => 'error',
+            'protocol_version' => 1,
+            'id' => $frame->frame_id,
+            'message' => 'Invalid duration',
+        ]);
+        $connection->readIncoming();
+
+        $frame->refresh();
+        $this->assertSame([], $this->readAvailableText($client));
+        $this->assertSame(DisplayFrame::Rejected, $frame->status);
+        $this->assertSame('Invalid duration', $frame->error_message);
+        $this->assertSame(now()->getTimestamp(), $display->fresh()->last_seen_at?->getTimestamp());
+        $this->assertFalse($connection->isClosed());
+        $this->assertTrue(collect($this->loggedLines)->contains(
+            fn (string $line): bool => str_contains($line, 'Display frame rejected')
+                && str_contains($line, 'Invalid duration')
+                && str_contains($line, $frame->frame_id),
+        ));
+        $this->assertStringNotContainsString('token-display-01-0123456789abcdef', implode("\n", $this->loggedLines));
+    }
+
+    #[Test]
+    public function node_error_without_an_id_leaves_the_sent_frame_unchanged(): void
+    {
+        $this->freezeTime();
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'display-01', 'token-display-01-0123456789abcdef');
+        $frame = $this->sentFrame($display, '66666666-6666-4666-8666-666666666666');
+        $connectedAt = $display->fresh()->last_seen_at?->getTimestamp();
+
+        $this->travel(2)->minutes();
+        $this->sendJson($client, [
+            'type' => 'error',
+            'protocol_version' => 1,
+            'message' => 'Invalid pixels',
+        ]);
+        $connection->readIncoming();
+
+        $this->assertSame(DisplayFrame::Sent, $frame->fresh()->status);
+        $this->assertNull($frame->fresh()->error_message);
+        $this->assertSame(now()->getTimestamp(), $display->fresh()->last_seen_at?->getTimestamp());
+        $this->assertNotSame($connectedAt, now()->getTimestamp());
+        $this->assertFalse($connection->isClosed());
+    }
+
+    #[Test]
+    public function node_error_with_another_protocol_version_is_ignored(): void
+    {
+        $this->freezeTime();
+        $display = $this->displayWithToken('display-01', 'token-display-01-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'display-01', 'token-display-01-0123456789abcdef');
+        $frame = $this->sentFrame($display, '77777777-7777-4777-8777-777777777777');
+        $connectedAt = $display->fresh()->last_seen_at?->getTimestamp();
+        $this->captureLogs();
+
+        $this->travel(2)->minutes();
+        $this->sendJson($client, [
+            'type' => 'error',
+            'protocol_version' => 2,
+            'id' => $frame->frame_id,
+            'message' => 'Invalid duration',
+        ]);
+        $connection->readIncoming();
+
+        $this->assertSame(DisplayFrame::Sent, $frame->fresh()->status);
+        $this->assertSame($connectedAt, $display->fresh()->last_seen_at?->getTimestamp());
+        $this->assertFalse($connection->isClosed());
+        $this->assertFalse(collect($this->loggedLines)->contains(
+            fn (string $line): bool => str_contains($line, 'Display frame rejected'),
+        ));
+    }
+
+    #[Test]
     public function upgrade_rejects_a_path_other_than_the_display_socket(): void
     {
         [$client, $connection] = $this->openSocket(requestPath: '/api/user');
 
         $this->assertNull($connection);
         $this->assertStringContainsString('HTTP/1.1 404 Not Found', $this->readHttp($client));
+    }
+
+    /**
+     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
+     */
+    private function sampleFrame(string $id): array
+    {
+        return [
+            'type' => 'display',
+            'protocol_version' => 1,
+            'id' => $id,
+            'mode' => 'DISPLAY',
+            'duration' => 30,
+            'width' => 64,
+            'height' => 32,
+            'pixels' => [
+                [1, 0, '#FF0000'],
+            ],
+        ];
+    }
+
+    private function sentFrame(Display $display, string $id): DisplayFrame
+    {
+        return DisplayFrame::query()->create([
+            'display_id' => $display->id,
+            'frame_id' => $id,
+            'payload' => $this->sampleFrame($id),
+            'status' => DisplayFrame::Sent,
+            'sent_at' => now(),
+        ]);
     }
 
     /**
@@ -536,17 +847,12 @@ class DisplayWebSocketTest extends TestCase
         return $messages;
     }
 
-    /**
-     * @return list<string>
-     */
-    private function captureLogs(): array
+    private function captureLogs(): void
     {
-        $logged = [];
+        $this->loggedLines = [];
 
-        Log::listen(function (MessageLogged $event) use (&$logged): void {
-            $logged[] = $event->message.' '.json_encode($event->context, JSON_THROW_ON_ERROR);
+        Log::listen(function (MessageLogged $event): void {
+            $this->loggedLines[] = $event->message.' '.json_encode($event->context, JSON_THROW_ON_ERROR);
         });
-
-        return $logged;
     }
 }

@@ -55,6 +55,11 @@ class Display extends Model
         return $this->hasMany(DisplayPlaylist::class);
     }
 
+    public function frames(): HasMany
+    {
+        return $this->hasMany(DisplayFrame::class);
+    }
+
     public function formattedDimensions(): string
     {
         return "{$this->width} × {$this->height}";

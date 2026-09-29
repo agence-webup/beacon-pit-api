@@ -103,6 +103,27 @@ final class WebSocketConnection
         return $this->session->isAuthenticated();
     }
 
+    public function displayId(): ?int
+    {
+        $display = $this->session->display();
+
+        return $display === null ? null : (int) $display->id;
+    }
+
+    /**
+     * @param  array<string, mixed>  $message
+     */
+    public function sendMessage(array $message): bool
+    {
+        if ($this->closed || ! $this->session->isAuthenticated()) {
+            return false;
+        }
+
+        $this->sendText((string) json_encode($message, JSON_THROW_ON_ERROR));
+
+        return true;
+    }
+
     public function readIncoming(): void
     {
         if ($this->closed) {
@@ -311,7 +332,29 @@ final class WebSocketConnection
             Log::info('Display authentication rejected');
         }
 
+        $this->recordFeedback($message);
         $this->dispatch($reply);
+    }
+
+    /**
+     * @param  array<string, mixed>  $message
+     */
+    private function recordFeedback(array $message): void
+    {
+        if (! $this->session->isAuthenticated()) {
+            return;
+        }
+
+        $type = $message['type'] ?? null;
+        $receipt = new DisplayFrameReceipt;
+
+        if ($type === 'display.ack') {
+            $receipt->acknowledged($this->session->display(), $message);
+        }
+
+        if ($type === 'error') {
+            $receipt->rejected($this->session->display(), $message);
+        }
     }
 
     private function dispatch(DisplayWebSocketReply $reply): void

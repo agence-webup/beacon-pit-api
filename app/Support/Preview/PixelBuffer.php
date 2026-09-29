@@ -48,6 +48,30 @@ final class PixelBuffer
         return $this->pixels[$y][$x];
     }
 
+    /**
+     * Lit cells as protocol v1 pixels. Empty cells are omitted so the panel keeps them black.
+     *
+     * @return list<array{0: int, 1: int, 2: string}>
+     */
+    public function litPixels(): array
+    {
+        $pixels = [];
+
+        for ($y = 0; $y < $this->height; $y++) {
+            for ($x = 0; $x < $this->width; $x++) {
+                $color = $this->pixels[$y][$x];
+
+                if (! is_string($color)) {
+                    continue;
+                }
+
+                $pixels[] = [$x, $y, $color];
+            }
+        }
+
+        return $pixels;
+    }
+
     public function toSvg(?int $displayWidth = null, ?int $displayHeight = null): string
     {
         $rects = '';
