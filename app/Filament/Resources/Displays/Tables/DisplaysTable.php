@@ -2,12 +2,9 @@
 
 namespace App\Filament\Resources\Displays\Tables;
 
+use App\Filament\Resources\Displays\DisplayResource;
 use App\Models\Display;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -41,15 +38,12 @@ class DisplaysTable
             ])
             ->defaultSort('name')
             ->filters([])
+            ->recordUrl(fn (Display $record): string => DisplayResource::getUrl('view', ['record' => $record]))
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                EditAction::make()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Modifier'),
             ]);
     }
 }

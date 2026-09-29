@@ -2,12 +2,10 @@
 
 namespace App\Filament\Resources\Contents\Tables;
 
+use App\Filament\Resources\Contents\ContentResource;
+use App\Models\Content;
 use App\Support\ContentType;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -47,15 +45,12 @@ class ContentsTable
             ])
             ->defaultSort('name')
             ->filters([])
+            ->recordUrl(fn (Content $record): string => ContentResource::getUrl('view', ['record' => $record]))
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                EditAction::make()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Modifier'),
             ]);
     }
 }
