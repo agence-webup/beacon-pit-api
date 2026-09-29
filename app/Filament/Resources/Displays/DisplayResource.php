@@ -6,6 +6,7 @@ use App\Filament\Resources\Displays\Pages\CreateDisplay;
 use App\Filament\Resources\Displays\Pages\EditDisplay;
 use App\Filament\Resources\Displays\Pages\ListDisplays;
 use App\Filament\Resources\Displays\Pages\ViewDisplay;
+use App\Filament\Resources\Displays\RelationManagers\DisplayPlaylistsRelationManager;
 use App\Filament\Resources\Displays\Schemas\DisplayForm;
 use App\Filament\Resources\Displays\Schemas\DisplayInfolist;
 use App\Filament\Resources\Displays\Tables\DisplaysTable;
@@ -29,11 +30,11 @@ class DisplayResource extends Resource
 
     protected static ?string $navigationLabel = 'Displays';
 
-    protected static string | UnitEnum | null $navigationGroup = LedPanelNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Administration;
 
     protected static ?int $navigationSort = 10;
 
-    protected static string | BackedEnum | null $navigationIcon = Heroicon::OutlinedComputerDesktop;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedComputerDesktop;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -63,7 +64,9 @@ class DisplayResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            DisplayPlaylistsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Panneau LED physique piloté par un Raspberry Pi.
@@ -48,6 +49,11 @@ class Display extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function displayPlaylists(): HasMany
+    {
+        return $this->hasMany(DisplayPlaylist::class);
     }
 
     public function formattedDimensions(): string
