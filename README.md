@@ -44,17 +44,19 @@ http://localhost/admin/login
 
 **Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. L’authentification WebSocket du Raspberry n’est **pas encore implémentée** (`token_hash` à venir).
 
-**Content** (`/admin/contents`) — unité d’affichage réutilisable (météo, date/heure, alerte, etc.) composée d’**éléments graphiques** (`ContentElement` : texte, icône, position, dimensions, données JSON). Ce n’est ni un écran ni un pixel : Laravel décide du contenu ; le rendu WebSocket / playlist viendra plus tard.
+**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement`).
+
+**Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la sélection automatique et l’envoi au Raspberry ne sont pas encore implémentés.
 
 ### Structure de navigation (prévue)
 
-Le groupe **Administration** contient **Displays** et **Contenus**. Les autres entrées ci-dessous seront ajoutées progressivement.
+Le groupe **Administration** contient **Displays**, **Contenus** et **Playlists**.
 
 ```text
 Administration
 ├── Displays (disponible)
 ├── Contenus (disponible)
-├── Playlists
+├── Playlists (disponible)
 └── Alertes
 
 Données

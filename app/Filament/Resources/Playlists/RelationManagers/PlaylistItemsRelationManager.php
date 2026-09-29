@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Filament\Resources\Playlists\RelationManagers;
+
+use App\Support\PlaylistDirection;
+use App\Support\PlaylistDisplayMode;
+use BackedEnum;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rule;
+
+class PlaylistItemsRelationManager extends RelationManager
+{
+    protected static string $relationship = 'items';
+
+    protected static ?string $title = 'Contenus de la playlist';
+
+    protected static string|BackedEnum|null $icon = Heroicon::OutlinedQueueList;
+
+    public static function getBadge(Model $ownerRecord, string $pageClass): ?string
+    {
+        return (string) $ownerRecord->items()->count();
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Select::make('content_id')
+                    ->label('Contenu')
+                    ->relationship('content', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->required(),
+                TextInput::make('order')
+                    ->label('Ordre')
+                    ->required()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->default(0),
+                TextInput::make('duration_seconds')
+                    ->label('Durée (secondes)')
+                    ->required()
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->default(10),
+                Select::make('display_mode')
+                    ->label('Mode d’affichage')
+                    ->options(PlaylistDisplayMode::labels())
+                    ->required()
+                    ->native(false)
+                    ->default(PlaylistDisplayMode::Static)
+                    ->rules([
+                        Rule::in(PlaylistDisplayMode::all()),
+                    ]),
+                Select::make('direction')
+                    ->label('Direction')
+                    ->options(PlaylistDirection::labels())
+                    ->nullable()
+                    ->native(false)
+                    ->rules([
+                        Rule::in(PlaylistDirection::all()),
+                    ]),
+                TextInput::make('speed')
+                    ->label('Vitesse')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->nullable(),
+                Toggle::make('enabled')
+                    ->label('Activé')
+                    ->default(true),
+            ])
+            ->columns(2);
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->recordTitleAttribute('content.name')
+            ->defaultSort('order')
+            ->reorderable('order')
+            ->columns([
+                TextColumn::make('order')
+                    ->label('Ordre')
+                    ->sortable(),
+                TextColumn::make('content.name')
+                    ->label('Contenu')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('duration_seconds')
+                    ->label('Durée')
+                    ->suffix(' s')
+                    ->sortable(),
+                TextColumn::make('display_mode')
+                    ->label('Mode')
+                    ->formatStateUsing(fn (string $state): string => PlaylistDisplayMode::label($state))
+                    ->badge(),
+                TextColumn::make('direction')
+                    ->label('Direction')
+                    ->formatStateUsing(fn (?string $state): string => PlaylistDirection::label($state))
+                    ->placeholder('—'),
+                TextColumn::make('speed')
+                    ->label('Vitesse')
+                    ->placeholder('—'),
+                IconColumn::make('enabled')
+                    ->label('Activé')
+                    ->boolean(),
+            ])
+            ->headerActions([
+                CreateAction::make(),
+            ])
+            ->recordActions([
+                EditAction::make()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Modifier')
+                    ->extraModalFooterActions([
+                        DeleteAction::make(),
+                    ]),
+            ])
+            ->emptyStateHeading('Aucun contenu')
+            ->emptyStateDescription('Ajoutez des contenus à afficher dans l’ordre souhaité.');
+    }
+}

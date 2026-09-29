@@ -39,4 +39,9 @@ class Content extends Model
     {
         return $this->hasMany(ContentElement::class)->orderBy('sort_order');
     }
+
+    public function playlistItems(): HasMany
+    {
+        return $this->hasMany(PlaylistItem::class);
+    }
 }
