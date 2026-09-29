@@ -6,6 +6,7 @@ use App\Services\Weather\OpenWeatherCurrent;
 use App\Services\Weather\OpenWeatherException;
 use App\Services\Weather\OpenWeatherService;
 use App\Support\Preview\Contracts\PreviewSource;
+use App\Support\Preview\PreviewWeatherContext;
 use Carbon\CarbonInterface;
 use Closure;
 
@@ -20,6 +21,7 @@ final class OpenWeatherPreviewSource implements PreviewSource
     public function __construct(
         private string $key,
         private OpenWeatherService $weather,
+        private PreviewWeatherContext $context,
         private string $fallback,
         private Closure $formatValue,
     ) {}
@@ -43,7 +45,7 @@ final class OpenWeatherPreviewSource implements PreviewSource
     private function liveValue(): string
     {
         try {
-            return ($this->formatValue)($this->weather->current());
+            return ($this->formatValue)($this->weather->current($this->context->query()));
         } catch (OpenWeatherException) {
             return $this->fallback;
         }

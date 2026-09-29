@@ -40,6 +40,7 @@ class OpenWeatherServiceTest extends TestCase
     {
         Http::fake([
             'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload()),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response('4.2'),
         ]);
 
         $service = app(OpenWeatherService::class);
@@ -53,11 +54,16 @@ class OpenWeatherServiceTest extends TestCase
         $this->assertSame(64, $first->humidity);
         $this->assertSame('CLOUDS', $first->conditions);
         $this->assertSame(3.5, $first->windSpeedMetersPerSecond);
+        $this->assertSame(4.2, $first->uvIndex);
         $this->assertEquals($first, $second);
 
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
 
         Http::assertSent(function (Request $request): bool {
+            if (! str_contains($request->url(), '/data/2.5/weather')) {
+                return false;
+            }
+
             $this->assertSame('GET', $request->method());
             $this->assertSame('Troyes,FR', $request->data()['q']);
             $this->assertSame('metric', $request->data()['units']);
@@ -74,13 +80,15 @@ class OpenWeatherServiceTest extends TestCase
             'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload([
                 'name' => 'Paris',
             ])),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response('2'),
         ]);
 
         $current = app(OpenWeatherService::class)->current('Paris,FR');
 
         $this->assertSame('Paris', $current->city);
 
-        Http::assertSent(fn (Request $request): bool => $request->data()['q'] === 'Paris,FR');
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/data/2.5/weather')
+            && $request->data()['q'] === 'Paris,FR');
     }
 
     #[Test]
@@ -151,6 +159,39 @@ class OpenWeatherServiceTest extends TestCase
     }
 
     #[Test]
+    public function it_recovers_from_a_legacy_cached_object_by_refetching(): void
+    {
+        Http::fake([
+            'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload()),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response('1'),
+        ]);
+
+        $key = 'openweather:current:'.sha1(strtolower('Troyes,FR'));
+        Cache::put($key, (object) ['broken' => true], 600);
+
+        $current = app(OpenWeatherService::class)->current();
+
+        $this->assertSame('Troyes', $current->city);
+        $this->assertSame(18.5, $current->temperatureCelsius);
+        Http::assertSentCount(2);
+        $this->assertIsArray(Cache::get($key));
+    }
+
+    #[Test]
+    public function it_keeps_weather_when_the_uv_request_fails(): void
+    {
+        Http::fake([
+            'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload()),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response(['message' => 'nope'], 503),
+        ]);
+
+        $current = app(OpenWeatherService::class)->current();
+
+        $this->assertSame('Troyes', $current->city);
+        $this->assertNull($current->uvIndex);
+    }
+
+    #[Test]
     public function it_rejects_an_invalid_payload(): void
     {
         Http::fake([
@@ -183,6 +224,10 @@ class OpenWeatherServiceTest extends TestCase
             ],
             'wind' => [
                 'speed' => 3.5,
+            ],
+            'coord' => [
+                'lat' => 48.2973,
+                'lon' => 4.0744,
             ],
         ], $overrides);
     }

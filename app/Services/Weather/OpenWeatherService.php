@@ -15,16 +15,28 @@ final class OpenWeatherService
 {
     private const Endpoint = 'https://api.openweathermap.org/data/2.5/weather';
 
+    private const UvEndpoint = 'https://api.openweathermap.org/data/2.5/uvi';
+
     public function current(?string $city = null): OpenWeatherCurrent
     {
         $city = $this->resolveCity($city);
         $cacheSeconds = max(1, (int) config('services.openweather.cache_seconds', 600));
 
-        return Cache::remember(
-            $this->cacheKey($city),
-            $cacheSeconds,
-            fn (): OpenWeatherCurrent => $this->fetch($city),
-        );
+        $key = $this->cacheKey($city);
+        $cached = Cache::get($key);
+
+        if (is_array($cached)) {
+            return OpenWeatherCurrent::fromCache($cached);
+        }
+
+        if ($cached !== null) {
+            Cache::forget($key);
+        }
+
+        $current = $this->fetch($city);
+        Cache::put($key, $current->toCache(), $cacheSeconds);
+
+        return $current;
     }
 
     private function fetch(string $city): OpenWeatherCurrent
@@ -60,7 +72,22 @@ final class OpenWeatherService
         }
 
         try {
-            return $this->mapResponse($response->json(), $city);
+            $payload = $response->json();
+            $current = $this->mapResponse($payload, $city);
+            $uvIndex = $this->fetchUvIndex($payload, $city, $apiKey);
+
+            if ($uvIndex === null) {
+                return $current;
+            }
+
+            return new OpenWeatherCurrent(
+                city: $current->city,
+                temperatureCelsius: $current->temperatureCelsius,
+                humidity: $current->humidity,
+                conditions: $current->conditions,
+                windSpeedMetersPerSecond: $current->windSpeedMetersPerSecond,
+                uvIndex: $uvIndex,
+            );
         } catch (OpenWeatherException $exception) {
             $this->logFailure($city, 'invalid_response', $exception->getMessage());
 
@@ -105,6 +132,45 @@ final class OpenWeatherService
             conditions: Str::upper($conditions),
             windSpeedMetersPerSecond: is_numeric($wind) ? (float) $wind : 0.0,
         );
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     */
+    private function fetchUvIndex(?array $payload, string $city, string $apiKey): ?float
+    {
+        $coord = is_array($payload) ? ($payload['coord'] ?? null) : null;
+
+        if (! is_array($coord) || ! is_numeric($coord['lat'] ?? null) || ! is_numeric($coord['lon'] ?? null)) {
+            return null;
+        }
+
+        try {
+            $response = Http::timeout($this->timeoutSeconds())
+                ->acceptJson()
+                ->get(self::UvEndpoint, [
+                    'lat' => (float) $coord['lat'],
+                    'lon' => (float) $coord['lon'],
+                    'appid' => $apiKey,
+                ]);
+        } catch (ConnectionException $exception) {
+            $this->logFailure($city, 'uv_connection', $exception->getMessage());
+
+            return null;
+        }
+
+        if ($response->failed()) {
+            $message = is_string($response->json('message'))
+                ? $response->json('message')
+                : $response->reason();
+            $this->logFailure($city, 'uv_'.(string) $response->status(), $message);
+
+            return null;
+        }
+
+        $value = $response->json();
+
+        return is_numeric($value) ? (float) $value : null;
     }
 
     private function resolveCity(?string $city): string

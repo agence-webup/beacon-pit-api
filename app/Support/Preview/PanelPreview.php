@@ -4,7 +4,9 @@ namespace App\Support\Preview;
 
 use App\Models\Content;
 use App\Models\ContentElement;
+use App\Services\Weather\OpenWeatherCityQuery;
 use App\Support\ContentElementType;
+use App\Support\ContentType;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -18,6 +20,7 @@ final class PanelPreview
 {
     public function __construct(
         private PreviewValueResolver $values,
+        private PreviewWeatherContext $weatherContext,
         private BitmapFont $font,
         private BitmapIcon $icons,
     ) {}
@@ -40,8 +43,40 @@ final class PanelPreview
     public function renderContent(Content $content, ?CarbonInterface $at = null): PixelBuffer
     {
         $content->load('elements');
+        $this->applyWeatherContext($content);
 
-        return $this->render($content->elements, $at);
+        try {
+            return $this->render($content->elements, $at);
+        } finally {
+            $this->weatherContext->clear();
+        }
+    }
+
+    private function applyWeatherContext(Content $content): void
+    {
+        $settings = $content->moduleSettings();
+
+        if ($settings === null) {
+            $this->weatherContext->clear();
+
+            return;
+        }
+
+        if (! in_array($settings->module, [ContentType::Weather, 'clock-weather'], true)) {
+            $this->weatherContext->clear();
+
+            return;
+        }
+
+        $city = $settings->parameters['city'] ?? null;
+
+        if (! is_string($city) || trim($city) === '') {
+            $this->weatherContext->clear();
+
+            return;
+        }
+
+        $this->weatherContext->use(OpenWeatherCityQuery::fromModuleLabel($city));
     }
 
     private function paint(PixelBuffer $buffer, ContentElement $element, CarbonInterface $at): void

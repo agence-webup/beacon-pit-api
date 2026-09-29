@@ -8,6 +8,7 @@ use App\Support\Modules\ContentModuleSync;
 use App\Support\Preview\PanelPreview;
 use App\Support\Preview\PreviewSourceRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -42,7 +43,9 @@ class WeatherModuleOpenWeatherTest extends TestCase
                 'main' => ['temp' => 21.4, 'humidity' => 55],
                 'weather' => [['main' => 'Rain', 'description' => 'light rain']],
                 'wind' => ['speed' => 5],
+                'coord' => ['lat' => 48.29, 'lon' => 4.07],
             ]),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response('6'),
         ]);
 
         $registry = app(PreviewSourceRegistry::class);
@@ -51,9 +54,10 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('21C', $registry->resolve('weather.temperature', '{value}C', $at));
         $this->assertSame('RAIN', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertSame('55%', $registry->resolve('weather.humidity', '{value}%', $at));
-        $this->assertSame('18KM', $registry->resolve('weather.wind', '{value}KM', $at));
+        $this->assertSame('18KMH', $registry->resolve('weather.wind', '{value}KMH', $at));
+        $this->assertSame('UV6', $registry->resolve('weather.uv', 'UV{value}', $at));
 
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
     }
 
     #[Test]
@@ -65,7 +69,9 @@ class WeatherModuleOpenWeatherTest extends TestCase
                 'main' => ['temp' => 18.0, 'humidity' => 64],
                 'weather' => [['main' => 'Clouds', 'description' => 'broken clouds']],
                 'wind' => ['speed' => 3.5],
+                'coord' => ['lat' => 48.29, 'lon' => 4.07],
             ]),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response('3'),
         ]);
 
         $content = Content::factory()->create([
@@ -91,7 +97,34 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('CLOUDS', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertNotEmpty($preview->litPixels());
 
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request): bool => $request->data()['q'] === 'Troyes,FR');
+    }
+
+    #[Test]
+    public function render_content_uses_the_module_city_instead_of_the_global_default(): void
+    {
+        config(['services.openweather.city' => 'Troyes,FR']);
+
+        Http::fake([
+            'api.openweathermap.org/data/2.5/weather*' => Http::response([
+                'name' => 'Lyon',
+                'main' => ['temp' => 22.0, 'humidity' => 40],
+                'weather' => [['main' => 'Clear', 'description' => 'clear sky']],
+                'wind' => ['speed' => 2.0],
+                'coord' => ['lat' => 45.75, 'lon' => 4.85],
+            ]),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response('5'),
+        ]);
+
+        $content = Content::factory()->create();
+        $synced = app(ContentModuleSync::class)->sync($content, ContentType::Weather, [
+            'city' => 'LYON',
+        ]);
+
+        app(PanelPreview::class)->renderContent($synced);
+
+        Http::assertSent(fn (Request $request): bool => $request->data()['q'] === 'Lyon,FR');
     }
 
     #[Test]
@@ -106,7 +139,8 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('18C', $registry->resolve('weather.temperature', '{value}C', $at));
         $this->assertSame('NUAGEUX', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertSame('64%', $registry->resolve('weather.humidity', '{value}%', $at));
-        $this->assertSame('12KM', $registry->resolve('weather.wind', '{value}KM', $at));
+        $this->assertSame('12KMH', $registry->resolve('weather.wind', '{value}KMH', $at));
+        $this->assertSame('UV3', $registry->resolve('weather.uv', 'UV{value}', $at));
 
         Http::assertNothingSent();
     }

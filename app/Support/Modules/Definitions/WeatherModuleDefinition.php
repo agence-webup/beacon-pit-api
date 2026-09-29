@@ -27,7 +27,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche la ville, la température et les conditions. L’humidité et le vent détaillent l’écran.';
+        return 'Affiche la ville, la température et les conditions. Humidité, vent (km/h) et indice UV détaillent l’écran.';
     }
 
     public function contentType(): string
@@ -46,6 +46,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
             'show_conditions' => true,
             'show_humidity' => false,
             'show_wind' => false,
+            'show_uv' => false,
             'temperature_format' => '{value}C',
             'color' => '#FFFFFF',
         ];
@@ -62,6 +63,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
             'show_conditions' => ['boolean'],
             'show_humidity' => ['boolean'],
             'show_wind' => ['boolean'],
+            'show_uv' => ['boolean'],
             'temperature_format' => ['required', 'string', Rule::in(['{value}C', '{value}°'])],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ];
@@ -79,7 +81,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
                 'label' => 'Ville',
                 'required' => true,
                 'default' => 'TROYES',
-                'helperText' => 'Libellé affiché. Aucune ville n’est interrogée pour l’instant.',
+                'helperText' => 'Libellé affiché et ville interrogée chez OpenWeather (ex. TROYES → Troyes,FR).',
             ],
             [
                 'key' => 'temperature_format',
@@ -113,7 +115,13 @@ final class WeatherModuleDefinition implements ModuleDefinition
             [
                 'key' => 'show_wind',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Vent',
+                'label' => 'Vent (km/h)',
+                'default' => false,
+            ],
+            [
+                'key' => 'show_uv',
+                'component' => FilamentFieldType::Toggle,
+                'label' => 'Indice UV',
                 'default' => false,
             ],
             [
@@ -146,7 +154,9 @@ final class WeatherModuleDefinition implements ModuleDefinition
      */
     private function usesCompactLayout(array $parameters): bool
     {
-        return ! $this->enabled($parameters, 'show_humidity') && ! $this->enabled($parameters, 'show_wind');
+        return ! $this->enabled($parameters, 'show_humidity')
+            && ! $this->enabled($parameters, 'show_wind')
+            && ! $this->enabled($parameters, 'show_uv');
     }
 
     /**
@@ -203,7 +213,11 @@ final class WeatherModuleDefinition implements ModuleDefinition
         }
 
         if ($this->enabled($parameters, 'show_wind')) {
-            $lines[] = $this->metric('weather.wind', '{value}KM');
+            $lines[] = $this->metric('weather.wind', '{value}KMH');
+        }
+
+        if ($this->enabled($parameters, 'show_uv')) {
+            $lines[] = $this->metric('weather.uv', 'UV{value}');
         }
 
         if (count($lines) < 4) {
