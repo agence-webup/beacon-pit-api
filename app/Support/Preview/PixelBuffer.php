@@ -48,7 +48,7 @@ final class PixelBuffer
         return $this->pixels[$y][$x];
     }
 
-    public function toSvg(): string
+    public function toSvg(?int $displayWidth = null, ?int $displayHeight = null): string
     {
         $rects = '';
 
@@ -70,10 +70,12 @@ final class PixelBuffer
         }
 
         return sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %2$d" width="%1$d" height="%2$d" shape-rendering="crispEdges"><rect width="%1$d" height="%2$d" fill="#000000"/>%3$s</svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %2$d" width="%4$d" height="%5$d" shape-rendering="crispEdges"><rect width="%1$d" height="%2$d" fill="#000000"/>%3$s</svg>',
             $this->width,
             $this->height,
             $rects,
+            $displayWidth ?? $this->width,
+            $displayHeight ?? $this->height,
         );
     }
 

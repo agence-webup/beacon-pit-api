@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\Playlists\Schemas;
 
-use App\Support\PlaylistDirection;
-use App\Support\PlaylistDisplayMode;
+use App\Models\Playlist;
+use App\Support\Preview\PlaylistPreview;
 use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -30,36 +29,12 @@ class PlaylistInfolist
                             ->placeholder('—')
                             ->columnSpanFull(),
                     ]),
-                Section::make('Séquence de contenus')
+                Section::make('Aperçu de la séquence')
                     ->schema([
-                        RepeatableEntry::make('items')
+                        ViewEntry::make('sequence')
                             ->hiddenLabel()
-                            ->placeholder('Aucun contenu dans cette playlist.')
-                            ->table([
-                                TableColumn::make('Ordre'),
-                                TableColumn::make('Contenu'),
-                                TableColumn::make('Durée'),
-                                TableColumn::make('Mode'),
-                                TableColumn::make('Direction'),
-                                TableColumn::make('Activé'),
-                            ])
-                            ->schema([
-                                TextEntry::make('order')
-                                    ->hiddenLabel(),
-                                TextEntry::make('content.name')
-                                    ->hiddenLabel(),
-                                TextEntry::make('duration_seconds')
-                                    ->hiddenLabel()
-                                    ->suffix(' s'),
-                                TextEntry::make('display_mode')
-                                    ->hiddenLabel()
-                                    ->formatStateUsing(fn (string $state): string => PlaylistDisplayMode::label($state)),
-                                TextEntry::make('direction')
-                                    ->hiddenLabel()
-                                    ->formatStateUsing(fn (?string $state): string => PlaylistDirection::label($state)),
-                                IconEntry::make('enabled')
-                                    ->hiddenLabel()
-                                    ->boolean(),
+                            ->view('filament.playlists.sequence', fn (Playlist $record, PlaylistPreview $preview): array => [
+                                'frames' => $preview->frames($record),
                             ]),
                     ]),
                 Section::make('Dates')

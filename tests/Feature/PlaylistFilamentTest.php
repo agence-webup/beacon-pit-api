@@ -9,7 +9,11 @@ use App\Filament\Resources\Playlists\Pages\ViewPlaylist;
 use App\Filament\Resources\Playlists\RelationManagers\PlaylistItemsRelationManager;
 use App\Models\Content;
 use App\Models\Playlist;
+use App\Models\PlaylistItem;
 use App\Models\User;
+use App\Support\ContentType;
+use App\Support\Modules\ContentModuleSync;
+use App\Support\PlaylistDirection;
 use App\Support\PlaylistDisplayMode;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -131,6 +135,85 @@ class PlaylistFilamentTest extends TestCase
             'content_id' => $content->id,
             'order' => 1,
             'duration_seconds' => 20,
+        ]);
+    }
+
+    #[Test]
+    public function playlist_view_shows_each_module_content_in_succession(): void
+    {
+        $user = User::factory()->create();
+        $weather = Content::factory()->create(['name' => 'Météo']);
+        app(ContentModuleSync::class)->sync($weather, ContentType::Weather, []);
+        $playlist = Playlist::factory()->create();
+        PlaylistItem::factory()->for($playlist)->for($weather)->create([
+            'order' => 1,
+            'duration_seconds' => 12,
+            'display_mode' => PlaylistDisplayMode::Fade,
+            'enabled' => false,
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(ViewPlaylist::class, ['record' => $playlist->getRouteKey()])
+            ->assertSuccessful()
+            ->assertSee('Météo')
+            ->assertSee('12 s')
+            ->assertSee('Fondu')
+            ->assertSee('Désactivé')
+            ->assertSeeHtml('viewBox="0 0 64 32"')
+            ->assertSeeHtml('<rect x="4" y="14" width="1" height="1" fill="#FFFFFF"/>');
+    }
+
+    #[Test]
+    public function playlist_view_states_when_the_sequence_is_empty(): void
+    {
+        $user = User::factory()->create();
+        $playlist = Playlist::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(ViewPlaylist::class, ['record' => $playlist->getRouteKey()])
+            ->assertSee('Aucun contenu dans cette playlist.');
+    }
+
+    #[Test]
+    public function authenticated_user_can_add_a_module_content_and_see_its_preview(): void
+    {
+        $user = User::factory()->create();
+        $playlist = Playlist::factory()->create();
+        $weather = Content::factory()->create(['name' => 'Météo']);
+        app(ContentModuleSync::class)->sync($weather, ContentType::Weather, []);
+
+        $this->actingAs($user);
+
+        Livewire::test(PlaylistItemsRelationManager::class, [
+            'ownerRecord' => $playlist,
+            'pageClass' => EditPlaylist::class,
+        ])
+            ->callTableAction(CreateAction::class, data: [
+                'content_id' => $weather->id,
+                'order' => 1,
+                'duration_seconds' => 15,
+                'display_mode' => PlaylistDisplayMode::Slide,
+                'direction' => PlaylistDirection::Left,
+                'speed' => 2,
+                'enabled' => true,
+            ])
+            ->assertHasNoTableActionErrors()
+            ->assertSee('Météo')
+            ->assertSee('15 s')
+            ->assertSee('Glissement')
+            ->assertSeeHtml('<rect x="14" y="7" width="1" height="1" fill="#FFFFFF"/>');
+
+        $this->assertDatabaseHas('playlist_items', [
+            'playlist_id' => $playlist->id,
+            'content_id' => $weather->id,
+            'order' => 1,
+            'duration_seconds' => 15,
+            'display_mode' => PlaylistDisplayMode::Slide,
+            'direction' => PlaylistDirection::Left,
+            'speed' => 2,
+            'enabled' => true,
         ]);
     }
 }

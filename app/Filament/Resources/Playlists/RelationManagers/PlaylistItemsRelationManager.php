@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Playlists\RelationManagers;
 
+use App\Models\PlaylistItem;
 use App\Support\PlaylistDirection;
 use App\Support\PlaylistDisplayMode;
+use App\Support\Preview\PlaylistPreview;
 use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -16,7 +18,9 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 
@@ -91,9 +95,17 @@ class PlaylistItemsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('content.name')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('content.elements'))
             ->defaultSort('order')
             ->reorderable('order')
             ->columns([
+                ViewColumn::make('preview')
+                    ->label('Aperçu')
+                    ->view('filament.playlists.frame', fn (PlaylistItem $record, PlaylistPreview $preview): array => [
+                        'frame' => $preview->frame($record),
+                        'scale' => 2,
+                        'compact' => true,
+                    ]),
                 TextColumn::make('order')
                     ->label('Ordre')
                     ->sortable(),
