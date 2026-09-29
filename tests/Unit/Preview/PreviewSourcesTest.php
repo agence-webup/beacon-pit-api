@@ -7,6 +7,8 @@ use App\Support\ContentElementType;
 use App\Support\Preview\PanelPreview;
 use App\Support\Preview\PreviewSourceRegistry;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -16,6 +18,10 @@ class PreviewSourcesTest extends TestCase
     public function sample_sources_apply_a_value_mask_and_ignore_a_date_mask(): void
     {
         config(['app.display_timezone' => 'Europe/Paris']);
+        Cache::flush();
+        config(['services.openweather.key' => null]);
+        Http::fake();
+
         $registry = app(PreviewSourceRegistry::class);
         $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
 

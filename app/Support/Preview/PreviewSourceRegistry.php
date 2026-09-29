@@ -4,6 +4,7 @@ namespace App\Support\Preview;
 
 use App\Support\Preview\Contracts\PreviewSource;
 use App\Support\Preview\Sources\ClockPreviewSource;
+use App\Support\Preview\Sources\OpenWeatherPreviewSources;
 use App\Support\Preview\Sources\SamplePreviewSource;
 use Carbon\CarbonInterface;
 use InvalidArgumentException;
@@ -13,9 +14,9 @@ final class PreviewSourceRegistry
     /** @var array<string, PreviewSource> */
     private array $sources = [];
 
-    public function __construct()
+    public function __construct(OpenWeatherPreviewSources $weatherSources)
     {
-        foreach ($this->defaultSources() as $source) {
+        foreach ($this->defaultSources($weatherSources) as $source) {
             $this->register($source);
         }
     }
@@ -60,15 +61,12 @@ final class PreviewSourceRegistry
     /**
      * @return list<PreviewSource>
      */
-    private function defaultSources(): array
+    private function defaultSources(OpenWeatherPreviewSources $weatherSources): array
     {
         return [
             new ClockPreviewSource('datetime.time', 'H:i'),
             new ClockPreviewSource('datetime.date', 'd/m/Y'),
-            new SamplePreviewSource('weather.temperature', '18'),
-            new SamplePreviewSource('weather.conditions', 'NUAGEUX'),
-            new SamplePreviewSource('weather.humidity', '64'),
-            new SamplePreviewSource('weather.wind', '12'),
+            ...$weatherSources->sources(),
             new SamplePreviewSource('event.1.time', '14:30'),
             new SamplePreviewSource('event.1.title', 'REUNION'),
             new SamplePreviewSource('event.2.time', '16:00'),
