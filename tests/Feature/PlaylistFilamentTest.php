@@ -170,6 +170,9 @@ class PlaylistFilamentTest extends TestCase
             ->assertSee('12 s')
             ->assertSee('Fondu')
             ->assertSee('Désactivé')
+            ->assertSee('Créée le')
+            ->assertSee('Modifiée le')
+            ->assertDontSee('Dates')
             ->assertSeeHtml('viewBox="0 0 64 32"')
             ->assertSeeHtml('<rect x="4" y="14" width="1" height="1" fill="#FFFFFF"/>');
     }

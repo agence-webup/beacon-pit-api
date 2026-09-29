@@ -18,34 +18,32 @@ class PlaylistInfolist
             ->components([
                 Section::make('Informations générales')
                     ->columns(2)
+                    ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
                     ->schema([
                         TextEntry::make('name')
                             ->label('Nom'),
                         IconEntry::make('enabled')
                             ->label('Activée')
                             ->boolean(),
-                        TextEntry::make('description')
-                            ->label('Description')
-                            ->placeholder('—')
-                            ->columnSpanFull(),
-                    ]),
-                Section::make('Aperçu de la séquence')
-                    ->schema([
-                        ViewEntry::make('sequence')
-                            ->hiddenLabel()
-                            ->view('filament.playlists.sequence', fn (Playlist $record, PlaylistPreview $preview): array => [
-                                'frames' => $preview->frames($record),
-                            ]),
-                    ]),
-                Section::make('Dates')
-                    ->columns(2)
-                    ->schema([
                         TextEntry::make('created_at')
                             ->label('Créée le')
                             ->dateTime('d/m/Y H:i'),
                         TextEntry::make('updated_at')
                             ->label('Modifiée le')
                             ->dateTime('d/m/Y H:i'),
+                        TextEntry::make('description')
+                            ->label('Description')
+                            ->placeholder('—')
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Aperçu de la séquence')
+                    ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
+                    ->schema([
+                        ViewEntry::make('sequence')
+                            ->hiddenLabel()
+                            ->view('filament.playlists.sequence', fn (Playlist $record, PlaylistPreview $preview): array => [
+                                'frames' => $preview->frames($record),
+                            ]),
                     ]),
             ]);
     }
