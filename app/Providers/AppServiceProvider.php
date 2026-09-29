@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\Weather\OpenWeatherService;
 use App\Support\ContentElements\ContentElementRegistry;
 use App\Support\Display\DisplayConnectionRegistry;
 use App\Support\Modules\ModulePresetRegistry;
@@ -21,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DisplayConnectionRegistry::class);
         $this->app->singleton(ModuleRegistry::class);
         $this->app->singleton(ModulePresetRegistry::class);
+        $this->app->singleton(OpenWeatherService::class);
         $this->app->singleton(PreviewSourceRegistry::class);
     }
 
