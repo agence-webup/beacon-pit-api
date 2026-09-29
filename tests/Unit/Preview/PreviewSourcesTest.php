@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Unit\Preview;
+
+use App\Models\ContentElement;
+use App\Support\ContentElementType;
+use App\Support\Preview\PanelPreview;
+use App\Support\Preview\PreviewSourceRegistry;
+use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class PreviewSourcesTest extends TestCase
+{
+    #[Test]
+    public function sample_sources_apply_a_value_mask_and_ignore_a_date_mask(): void
+    {
+        config(['app.display_timezone' => 'Europe/Paris']);
+        $registry = app(PreviewSourceRegistry::class);
+        $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
+
+        $this->assertSame('18C', $registry->resolve('weather.temperature', '{value}C', $at));
+        $this->assertSame('18', $registry->resolve('weather.temperature', 'H:i', $at));
+        $this->assertSame('14:30', $registry->resolve('datetime.time', 'H:i', $at));
+        $this->assertSame('12 CMD', $registry->resolve('stats.orders.today.count', '{value} CMD', $at));
+        $this->assertSame('48', $registry->resolve('stats.orders.week.count', '{value}', $at));
+        $this->assertNull($registry->resolve('missing.source', '{value}', $at));
+    }
+
+    #[Test]
+    public function preview_draws_accented_letters_with_the_uppercase_font(): void
+    {
+        $preview = app(PanelPreview::class)->render([
+            new ContentElement([
+                'element_type' => ContentElementType::Text,
+                'position_x' => 0,
+                'position_y' => 0,
+                'width' => 8,
+                'height' => 8,
+                'data' => [
+                    'text' => 'é',
+                    'size' => 8,
+                    'align' => 'left',
+                    'color' => '#FFFFFF',
+                ],
+            ]),
+        ]);
+
+        $this->assertSame('#FFFFFF', $preview->get(0, 0));
+    }
+
+    #[Test]
+    public function preview_draws_a_known_icon_and_an_image_frame(): void
+    {
+        $preview = app(PanelPreview::class)->render([
+            new ContentElement([
+                'element_type' => ContentElementType::Icon,
+                'position_x' => 2,
+                'position_y' => 12,
+                'width' => 8,
+                'height' => 8,
+                'data' => ['icon' => 'cloud', 'size' => 8, 'color' => '#00FF00'],
+            ]),
+            new ContentElement([
+                'element_type' => ContentElementType::Image,
+                'position_x' => 8,
+                'position_y' => 4,
+                'width' => 48,
+                'height' => 24,
+                'color' => '#FFFFFF',
+                'data' => ['source' => 'storage', 'path' => null, 'fit' => 'contain'],
+            ]),
+        ]);
+
+        $this->assertSame('#00FF00', $preview->get(4, 14));
+        $this->assertSame('#FFFFFF', $preview->get(8, 4));
+        $this->assertNull($preview->get(10, 6));
+    }
+}

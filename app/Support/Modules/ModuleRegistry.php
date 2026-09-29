@@ -4,7 +4,15 @@ namespace App\Support\Modules;
 
 use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
+use App\Support\Modules\Definitions\AlertModuleDefinition;
+use App\Support\Modules\Definitions\ClockWeatherModuleDefinition;
 use App\Support\Modules\Definitions\DatetimeModuleDefinition;
+use App\Support\Modules\Definitions\DomoticsModuleDefinition;
+use App\Support\Modules\Definitions\EventModuleDefinition;
+use App\Support\Modules\Definitions\ImageModuleDefinition;
+use App\Support\Modules\Definitions\OrdersModuleDefinition;
+use App\Support\Modules\Definitions\TextModuleDefinition;
+use App\Support\Modules\Definitions\WeatherModuleDefinition;
 use Illuminate\Contracts\Validation\ValidationRule;
 use InvalidArgumentException;
 
@@ -133,6 +141,14 @@ final class ModuleRegistry
     {
         return [
             new DatetimeModuleDefinition,
+            new WeatherModuleDefinition,
+            new EventModuleDefinition,
+            new OrdersModuleDefinition,
+            new DomoticsModuleDefinition,
+            new AlertModuleDefinition,
+            new TextModuleDefinition,
+            new ImageModuleDefinition,
+            new ClockWeatherModuleDefinition,
         ];
     }
 }

@@ -4,7 +4,6 @@ namespace App\Support\Preview;
 
 use App\Models\ContentElement;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Carbon;
 
 /**
  * Turns a scene element into the string the panel should show.
@@ -14,6 +13,8 @@ use Illuminate\Support\Carbon;
  */
 final class PreviewValueResolver
 {
+    public function __construct(private PreviewSourceRegistry $sources) {}
+
     public function resolve(ContentElement $element, CarbonInterface $at): string
     {
         $data = is_array($element->data) ? $element->data : [];
@@ -21,7 +22,7 @@ final class PreviewValueResolver
         $format = is_string($data['format'] ?? null) && $data['format'] !== '' ? $data['format'] : null;
 
         if (is_string($source) && $source !== '') {
-            $resolved = $this->fromSource($source, $format, $at);
+            $resolved = $this->sources->resolve($source, $format, $at);
 
             if ($resolved !== null) {
                 return $resolved;
@@ -31,16 +32,5 @@ final class PreviewValueResolver
         $text = $data['text'] ?? null;
 
         return is_string($text) ? $text : '';
-    }
-
-    private function fromSource(string $source, ?string $format, CarbonInterface $at): ?string
-    {
-        $moment = Carbon::parse($at)->timezone((string) config('app.display_timezone'));
-
-        return match ($source) {
-            'datetime.time' => $moment->format($format ?? 'H:i'),
-            'datetime.date' => $moment->format($format ?? 'd/m/Y'),
-            default => null,
-        };
     }
 }

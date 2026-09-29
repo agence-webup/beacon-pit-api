@@ -17,7 +17,7 @@ class ModuleRegistryTest extends TestCase
     {
         $registry = app(ModuleRegistry::class);
 
-        $this->assertSame([ContentType::Datetime], $registry->types());
+        $this->assertContains(ContentType::Datetime, $registry->types());
         $this->assertSame(ContentType::Datetime, $registry->get(ContentType::Datetime)->contentType());
         $this->assertSame('Date / heure', $registry->labels()[ContentType::Datetime]);
     }
@@ -37,7 +37,8 @@ class ModuleRegistryTest extends TestCase
         $registry = new ModuleRegistry;
         $registry->register(new FixtureModuleDefinition);
 
-        $this->assertSame([ContentType::Datetime, 'fixture-text'], $registry->types());
+        $this->assertSame(ContentType::Datetime, $registry->types()[0]);
+        $this->assertSame('fixture-text', $registry->types()[array_key_last($registry->types())]);
         $this->assertInstanceOf(DatetimeModuleDefinition::class, $registry->all()[0]);
         $this->assertInstanceOf(FixtureModuleDefinition::class, $registry->get('fixture-text'));
         $this->assertSame('Texte fixe', $registry->labels()['fixture-text']);

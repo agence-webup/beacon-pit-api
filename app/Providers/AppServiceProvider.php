@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Support\ContentElements\ContentElementRegistry;
+use App\Support\Modules\ModulePresetRegistry;
 use App\Support\Modules\ModuleRegistry;
+use App\Support\Preview\PreviewSourceRegistry;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,6 +18,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ContentElementRegistry::class);
         $this->app->singleton(ModuleRegistry::class);
+        $this->app->singleton(ModulePresetRegistry::class);
+        $this->app->singleton(PreviewSourceRegistry::class);
     }
 
     /**

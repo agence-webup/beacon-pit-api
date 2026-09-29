@@ -19,6 +19,7 @@ final class PanelPreview
     public function __construct(
         private PreviewValueResolver $values,
         private BitmapFont $font,
+        private BitmapIcon $icons,
     ) {}
 
     /**
@@ -59,6 +60,18 @@ final class PanelPreview
 
         if ($element->element_type === ContentElementType::Pixel) {
             $buffer->set($element->position_x, $element->position_y, $this->color($element));
+
+            return;
+        }
+
+        if ($element->element_type === ContentElementType::Icon) {
+            $this->paintIcon($buffer, $element);
+
+            return;
+        }
+
+        if ($element->element_type === ContentElementType::Image) {
+            $this->paintImage($buffer, $element);
         }
     }
 
@@ -75,7 +88,7 @@ final class PanelPreview
 
     private function paintText(PixelBuffer $buffer, ContentElement $element, CarbonInterface $at): void
     {
-        $text = $this->values->resolve($element, $at);
+        $text = $this->font->normalize($this->values->resolve($element, $at));
 
         if ($text === '') {
             return;
@@ -172,6 +185,66 @@ final class PanelPreview
         }
 
         return '#FFFFFF';
+    }
+
+    private function paintIcon(PixelBuffer $buffer, ContentElement $element): void
+    {
+        $name = is_array($element->data) ? ($element->data['icon'] ?? null) : null;
+
+        if (! is_string($name) || ! $this->icons->has($name)) {
+            return;
+        }
+
+        $this->paintBitmap($buffer, $element, $this->icons->rows($name), $this->color($element));
+    }
+
+    private function paintImage(PixelBuffer $buffer, ContentElement $element): void
+    {
+        $color = $this->color($element);
+
+        for ($offsetX = 0; $offsetX < $element->width; $offsetX++) {
+            $buffer->set($element->position_x + $offsetX, $element->position_y, $color);
+            $buffer->set($element->position_x + $offsetX, $element->position_y + $element->height - 1, $color);
+        }
+
+        for ($offsetY = 0; $offsetY < $element->height; $offsetY++) {
+            $buffer->set($element->position_x, $element->position_y + $offsetY, $color);
+            $buffer->set($element->position_x + $element->width - 1, $element->position_y + $offsetY, $color);
+        }
+
+        if ($this->icons->has('image')) {
+            $this->paintBitmap($buffer, $element, $this->icons->rows('image'), $color);
+        }
+    }
+
+    /**
+     * @param  list<string>  $rows
+     */
+    private function paintBitmap(PixelBuffer $buffer, ContentElement $element, array $rows, string $color): void
+    {
+        $glyphHeight = count($rows);
+        $glyphWidth = $glyphHeight === 0 ? 0 : strlen($rows[0]);
+        $originX = $element->position_x + intdiv(max(0, $element->width - $glyphWidth), 2);
+        $originY = $element->position_y + intdiv(max(0, $element->height - $glyphHeight), 2);
+
+        foreach ($rows as $rowIndex => $row) {
+            $columns = strlen($row);
+
+            for ($column = 0; $column < $columns; $column++) {
+                if ($row[$column] !== '1') {
+                    continue;
+                }
+
+                $x = $originX + $column;
+                $y = $originY + $rowIndex;
+
+                if (! $this->contains($element, $x, $y)) {
+                    continue;
+                }
+
+                $buffer->set($x, $y, $color);
+            }
+        }
     }
 
     private function contains(ContentElement $element, int $x, int $y): bool
