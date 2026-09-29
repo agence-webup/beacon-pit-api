@@ -12,6 +12,8 @@ use App\Models\ContentElement;
 use App\Models\User;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
+use App\Support\Modules\ContentModuleFormState;
+use App\Support\Modules\ContentModuleSync;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -46,7 +48,8 @@ class ContentFilamentTest extends TestCase
 
         Livewire::test(CreateContent::class)
             ->fillForm([
-                'name' => 'Météo Reims',
+                'name' => 'Météo Troyes',
+                'preset' => ContentModuleFormState::Free,
                 'content_type' => ContentType::Weather,
                 'description' => 'Affichage météo',
                 'enabled' => true,
@@ -54,11 +57,13 @@ class ContentFilamentTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $this->assertDatabaseHas('contents', [
-            'name' => 'Météo Reims',
-            'content_type' => ContentType::Weather,
-            'enabled' => 1,
-        ]);
+        $content = Content::query()->where('name', 'Météo Troyes')->first();
+
+        $this->assertNotNull($content);
+        $this->assertSame(ContentType::Weather, $content->content_type);
+        $this->assertTrue($content->enabled);
+        $this->assertNull($content->settings);
+        $this->assertSame(0, $content->elements()->count());
     }
 
     #[Test]
@@ -286,5 +291,153 @@ class ContentFilamentTest extends TestCase
         $this->assertSame('#FF0000', $rectangle->data['color']);
         $this->assertFalse($rectangle->data['filled']);
         $this->assertSame(2, $rectangle->data['thickness']);
+    }
+
+    #[Test]
+    public function create_page_shows_presets_and_the_panel_preview(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(CreateContent::class)
+            ->assertSee('Horloge')
+            ->assertSee('Météo compacte')
+            ->assertSee('Éléments libres')
+            ->assertSee('Date / heure — aperçu du panneau 64×32.')
+            ->assertSeeHtml('viewBox="0 0 64 32"')
+            ->assertFormFieldExists('parameters.display')
+            ->assertFormFieldDoesNotExist('parameters.city');
+    }
+
+    #[Test]
+    public function module_parameters_and_preview_follow_the_selected_preset(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(CreateContent::class)
+            ->fillForm([
+                'preset' => 'weather',
+                'parameters' => [
+                    'color' => '#FF0000',
+                ],
+            ])
+            ->assertFormFieldExists('parameters.city')
+            ->assertFormFieldDoesNotExist('parameters.display')
+            ->assertSee('Météo — aperçu du panneau 64×32.')
+            ->assertSeeHtml('fill="#FF0000"');
+    }
+
+    #[Test]
+    public function authenticated_user_can_create_a_content_from_a_preset(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(CreateContent::class)
+            ->fillForm([
+                'name' => 'Horloge accueil',
+                'preset' => 'clock',
+                'enabled' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $content = Content::query()->where('name', 'Horloge accueil')->first();
+
+        $this->assertNotNull($content);
+        $this->assertSame(ContentType::Datetime, $content->content_type);
+        $this->assertSame(ContentType::Datetime, $content->moduleSettings()?->module);
+        $this->assertSame('time', $content->moduleSettings()?->parameters['display']);
+        $this->assertSame('datetime.time', $content->elements()->sole()->data['source']);
+    }
+
+    #[Test]
+    public function module_form_rejects_a_parameter_the_module_does_not_allow(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(CreateContent::class)
+            ->fillForm([
+                'name' => 'Météo',
+                'preset' => 'weather',
+                'parameters' => [
+                    'city' => str_repeat('A', 17),
+                ],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['parameters.city']);
+
+        $this->assertDatabaseCount('contents', 0);
+    }
+
+    #[Test]
+    public function authenticated_user_can_update_a_module_content_from_its_parameters(): void
+    {
+        $user = User::factory()->create();
+        $content = Content::factory()->create(['name' => 'Météo']);
+        app(ContentModuleSync::class)->sync($content, ContentType::Weather, [
+            'city' => 'TROYES',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(EditContent::class, ['record' => $content->getRouteKey()])
+            ->assertFormFieldExists('parameters.city')
+            ->assertFormFieldDoesNotExist('content_type')
+            ->fillForm([
+                'parameters' => [
+                    'city' => 'NANTES',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $content->refresh()->load('elements');
+
+        $this->assertSame('NANTES', $content->moduleSettings()?->parameters['city']);
+        $this->assertTrue($content->elements->contains(
+            fn (ContentElement $element): bool => ($element->data['text'] ?? null) === 'NANTES',
+        ));
+    }
+
+    #[Test]
+    public function module_content_hides_the_element_editor(): void
+    {
+        $user = User::factory()->create();
+        $content = Content::factory()->create();
+        app(ContentModuleSync::class)->sync($content, ContentType::Weather, []);
+
+        $this->actingAs($user);
+
+        $managers = Livewire::test(EditContent::class, ['record' => $content->getRouteKey()])
+            ->instance()
+            ->getRelationManagers();
+
+        $this->assertNotContains(ContentElementsRelationManager::class, array_values($managers));
+    }
+
+    #[Test]
+    public function content_view_shows_the_panel_for_a_module(): void
+    {
+        $user = User::factory()->create();
+        $content = Content::factory()->create(['name' => 'Météo du jour']);
+        app(ContentModuleSync::class)->sync($content, ContentType::Weather, [
+            'city' => 'TROYES',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(ViewContent::class, ['record' => $content->getRouteKey()])
+            ->assertSee('Météo')
+            ->assertSee('TROYES')
+            ->assertSee('Aperçu du panneau 64×32.')
+            ->assertSeeHtml('<rect x="14" y="7" width="1" height="1" fill="#FFFFFF"/>')
+            ->assertDontSee('Éléments graphiques');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Contents\Tables;
 use App\Filament\Resources\Contents\ContentResource;
 use App\Models\Content;
 use App\Support\ContentType;
+use App\Support\Modules\ModuleRegistry;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -26,6 +27,21 @@ class ContentsTable
                     ->badge()
                     ->sortable()
                     ->searchable(),
+                TextColumn::make('module')
+                    ->label('Module')
+                    ->state(function (Content $record): string {
+                        $settings = $record->moduleSettings();
+
+                        if ($settings === null) {
+                            return 'Éléments libres';
+                        }
+
+                        $modules = app(ModuleRegistry::class);
+
+                        return $modules->has($settings->module)
+                            ? $modules->get($settings->module)->label()
+                            : $settings->module;
+                    }),
                 IconColumn::make('enabled')
                     ->label('Activé')
                     ->boolean(),

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Contents\RelationManagers;
 
 use App\Filament\Resources\Contents\Schemas\ContentElementDataFields;
+use App\Models\Content;
 use App\Support\ContentElements\ContentElementRegistry;
 use App\Support\ContentElementType;
 use BackedEnum;
@@ -29,6 +30,15 @@ class ContentElementsRelationManager extends RelationManager
     protected static ?string $title = 'Éléments';
 
     protected static string|BackedEnum|null $icon = Heroicon::OutlinedSquaresPlus;
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        if (! parent::canViewForRecord($ownerRecord, $pageClass)) {
+            return false;
+        }
+
+        return ! $ownerRecord instanceof Content || $ownerRecord->moduleSettings() === null;
+    }
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {

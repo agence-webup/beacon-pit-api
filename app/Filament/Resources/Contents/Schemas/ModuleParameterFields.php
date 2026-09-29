@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Filament\Resources\Contents\Schemas;
+
+use App\Support\ContentElements\FilamentFieldType;
+use App\Support\Modules\ModuleRegistry;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use InvalidArgumentException;
+
+/**
+ * Builds the Filament controls declared by a module definition.
+ */
+final class ModuleParameterFields
+{
+    public function __construct(private ModuleRegistry $modules) {}
+
+    /**
+     * @return list<Field>
+     */
+    public function componentsFor(?string $module): array
+    {
+        if (! is_string($module) || ! $this->modules->has($module)) {
+            return [];
+        }
+
+        $definition = $this->modules->get($module);
+        $rules = $definition->parameterValidationRules();
+
+        return array_map(
+            fn (array $field): Field => $this->component($field, $rules[$field['key']] ?? []),
+            $definition->filamentFields(),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @param  list<mixed>  $rules
+     */
+    private function component(array $field, array $rules): Field
+    {
+        $name = 'parameters.'.$field['key'];
+
+        $component = match ($field['component']) {
+            FilamentFieldType::Text => TextInput::make($name),
+            FilamentFieldType::Textarea => Textarea::make($name),
+            FilamentFieldType::Select => Select::make($name)
+                ->options($field['options'] ?? [])
+                ->native(false),
+            FilamentFieldType::Color => TextInput::make($name)
+                ->placeholder('#FFFFFF'),
+            FilamentFieldType::Number => $this->number($name, $field),
+            FilamentFieldType::Toggle => Toggle::make($name),
+            default => throw new InvalidArgumentException("Unknown module field component [{$field['component']}]."),
+        };
+
+        $component->label((string) $field['label']);
+
+        if (is_array($field['default'] ?? null) && $component instanceof Select) {
+            $component->multiple();
+        }
+
+        if ($rules !== []) {
+            $component->rules($rules);
+        }
+
+        if (($field['required'] ?? false) && $field['component'] !== FilamentFieldType::Toggle) {
+            $component->required();
+        }
+
+        if (array_key_exists('default', $field)) {
+            $component->default($field['default']);
+        }
+
+        if (isset($field['helperText'])) {
+            $component->helperText($field['helperText']);
+        }
+
+        if (isset($field['placeholder']) && method_exists($component, 'placeholder')) {
+            $component->placeholder($field['placeholder']);
+        }
+
+        if (in_array($field['component'], [FilamentFieldType::Text, FilamentFieldType::Textarea, FilamentFieldType::Number, FilamentFieldType::Color], true)) {
+            $component->live(debounce: 400);
+        } else {
+            $component->live();
+        }
+
+        return $component;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     */
+    private function number(string $name, array $field): TextInput
+    {
+        $input = TextInput::make($name)->numeric();
+        $step = $field['step'] ?? null;
+
+        if (is_numeric($step) && floor((float) $step) !== (float) $step) {
+            $input->step($step);
+        } else {
+            $input->integer();
+        }
+
+        if (isset($field['min'])) {
+            $input->minValue($field['min']);
+        }
+
+        if (isset($field['max'])) {
+            $input->maxValue($field['max']);
+        }
+
+        return $input;
+    }
+}
