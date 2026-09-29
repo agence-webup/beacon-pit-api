@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class DisplaysRelationManager extends RelationManager
 {
+    use RefreshesPlaylistPage;
+
     protected static string $relationship = 'displayPlaylists';
 
     protected static ?string $title = 'Displays';
@@ -98,7 +100,10 @@ class DisplaysRelationManager extends RelationManager
                     ->boolean(),
             ])
             ->headerActions([
-                CreateAction::make(),
+                CreateAction::make()
+                    ->after(function (DisplaysRelationManager $livewire): void {
+                        $livewire->refreshPlaylistPage();
+                    }),
             ])
             ->recordActions([
                 EditAction::make()
@@ -106,7 +111,11 @@ class DisplaysRelationManager extends RelationManager
                     ->hiddenLabel()
                     ->tooltip('Modifier')
                     ->extraModalFooterActions([
-                        DeleteAction::make(),
+                        DeleteAction::make()
+                            ->cancelParentActions()
+                            ->after(function (DisplaysRelationManager $livewire): void {
+                                $livewire->refreshPlaylistPage();
+                            }),
                     ]),
             ])
             ->emptyStateHeading('Aucun display')

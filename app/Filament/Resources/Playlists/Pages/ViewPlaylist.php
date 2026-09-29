@@ -9,6 +9,8 @@ use Filament\Resources\Pages\ViewRecord;
 
 class ViewPlaylist extends ViewRecord
 {
+    use RefreshesPlaylistRelationCounters;
+
     protected static string $resource = PlaylistResource::class;
 
     protected function getHeaderActions(): array

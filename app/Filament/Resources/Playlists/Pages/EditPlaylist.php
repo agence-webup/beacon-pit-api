@@ -8,6 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditPlaylist extends EditRecord
 {
+    use RefreshesPlaylistRelationCounters;
+
     protected static string $resource = PlaylistResource::class;
 
     protected function getHeaderActions(): array

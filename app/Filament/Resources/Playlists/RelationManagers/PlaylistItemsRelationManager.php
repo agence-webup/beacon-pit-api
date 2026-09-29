@@ -26,6 +26,8 @@ use Illuminate\Validation\Rule;
 
 class PlaylistItemsRelationManager extends RelationManager
 {
+    use RefreshesPlaylistPage;
+
     protected static string $relationship = 'items';
 
     protected static ?string $title = 'Contenus de la playlist';
@@ -133,7 +135,10 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->boolean(),
             ])
             ->headerActions([
-                CreateAction::make(),
+                CreateAction::make()
+                    ->after(function (PlaylistItemsRelationManager $livewire): void {
+                        $livewire->refreshPlaylistPage();
+                    }),
             ])
             ->recordActions([
                 EditAction::make()
@@ -141,7 +146,11 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->hiddenLabel()
                     ->tooltip('Modifier')
                     ->extraModalFooterActions([
-                        DeleteAction::make(),
+                        DeleteAction::make()
+                            ->cancelParentActions()
+                            ->after(function (PlaylistItemsRelationManager $livewire): void {
+                                $livewire->refreshPlaylistPage();
+                            }),
                     ]),
             ])
             ->emptyStateHeading('Aucun contenu')

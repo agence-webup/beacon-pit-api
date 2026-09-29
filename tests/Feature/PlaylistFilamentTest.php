@@ -6,6 +6,7 @@ use App\Filament\Resources\Playlists\Pages\CreatePlaylist;
 use App\Filament\Resources\Playlists\Pages\EditPlaylist;
 use App\Filament\Resources\Playlists\Pages\ListPlaylists;
 use App\Filament\Resources\Playlists\Pages\ViewPlaylist;
+use App\Filament\Resources\Playlists\PlaylistResource;
 use App\Filament\Resources\Playlists\RelationManagers\PlaylistItemsRelationManager;
 use App\Models\Content;
 use App\Models\Playlist;
@@ -46,16 +47,25 @@ class PlaylistFilamentTest extends TestCase
 
         $this->actingAs($user);
 
-        Livewire::test(CreatePlaylist::class)
+        $component = Livewire::test(CreatePlaylist::class);
+
+        $playlist = Playlist::query()->sole();
+
+        $component->assertRedirect(PlaylistResource::getUrl('edit', ['record' => $playlist]));
+
+        Livewire::test(EditPlaylist::class, ['record' => $playlist->getRouteKey()])
+            ->assertSee('Contenus de la playlist')
+            ->assertSee('Displays')
             ->fillForm([
                 'name' => 'Rotation principale',
                 'description' => 'Séquence du hall',
                 'enabled' => true,
             ])
-            ->call('create')
+            ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('playlists', [
+            'id' => $playlist->id,
             'name' => 'Rotation principale',
             'enabled' => 1,
         ]);
@@ -215,5 +225,70 @@ class PlaylistFilamentTest extends TestCase
             'speed' => 2,
             'enabled' => true,
         ]);
+    }
+
+    #[Test]
+    public function deleting_a_playlist_item_closes_the_edit_modal(): void
+    {
+        $user = User::factory()->create();
+        $playlist = Playlist::factory()->create();
+        $item = PlaylistItem::factory()->for($playlist)->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(PlaylistItemsRelationManager::class, [
+            'ownerRecord' => $playlist,
+            'pageClass' => EditPlaylist::class,
+        ])
+            ->callTableAction(['edit', 'delete'], $item)
+            ->assertSet('mountedActions', [])
+            ->assertDispatched('refresh-playlist-counters');
+
+        $this->assertDatabaseMissing('playlist_items', [
+            'id' => $item->id,
+        ]);
+    }
+
+    #[Test]
+    public function playlist_content_counter_updates_when_an_item_is_added(): void
+    {
+        $user = User::factory()->create();
+        $playlist = Playlist::factory()->create();
+        $content = Content::factory()->create(['name' => 'Météo']);
+
+        $this->actingAs($user);
+
+        $page = Livewire::test(EditPlaylist::class, ['record' => $playlist->getRouteKey()]);
+
+        $this->assertSame(0, $this->playlistContentCount($page->html()));
+
+        Livewire::test(PlaylistItemsRelationManager::class, [
+            'ownerRecord' => $playlist,
+            'pageClass' => EditPlaylist::class,
+        ])
+            ->callTableAction(CreateAction::class, data: [
+                'content_id' => $content->id,
+                'order' => 1,
+                'duration_seconds' => 10,
+                'display_mode' => PlaylistDisplayMode::Static,
+                'enabled' => true,
+            ])
+            ->assertDispatched('refresh-playlist-counters');
+
+        $page->dispatch('refresh-playlist-counters');
+
+        $this->assertSame(1, $this->playlistContentCount($page->html()));
+    }
+
+    private function playlistContentCount(string $html): int
+    {
+        $this->assertMatchesRegularExpression(
+            '/Contenus de la playlist[\s\S]{0,800}fi-badge-label">\s*(\d+)\s*</',
+            $html,
+        );
+
+        preg_match('/Contenus de la playlist[\s\S]{0,800}fi-badge-label">\s*(\d+)\s*</', $html, $matches);
+
+        return (int) $matches[1];
     }
 }
