@@ -10,6 +10,7 @@ use App\Models\Display;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -136,5 +137,34 @@ class DisplayFilamentTest extends TestCase
 
         Livewire::test(ListDisplays::class)
             ->assertCanNotSeeTableRecords([$display]);
+    }
+
+    #[Test]
+    public function owner_can_generate_a_display_token_that_stays_hidden_on_the_view(): void
+    {
+        $user = User::factory()->create();
+        $display = Display::factory()->for($user)->create(['name' => 'Panneau hall']);
+        $plainText = 'display-token-plain-value-0123456789abcd';
+
+        $this->actingAs($user);
+        Str::createRandomStringsUsing(fn (): string => $plainText);
+
+        try {
+            Livewire::test(EditDisplay::class, ['record' => $display->getRouteKey()])
+                ->callAction('generateDisplayToken')
+                ->assertNotified('Token du Raspberry');
+        } finally {
+            Str::createRandomStringsNormally();
+        }
+
+        $display->refresh();
+
+        $this->assertTrue($display->verifyToken($plainText));
+        $this->assertNotSame($plainText, $display->token_hash);
+
+        Livewire::test(ViewDisplay::class, ['record' => $display->getRouteKey()])
+            ->assertSee('Configuré')
+            ->assertDontSee($plainText)
+            ->assertDontSee($display->token_hash);
     }
 }

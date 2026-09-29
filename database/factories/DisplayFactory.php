@@ -20,7 +20,6 @@ class DisplayFactory extends Factory
             'user_id' => User::factory(),
             'name' => fake()->words(2, true),
             'identifier' => 'display-'.fake()->unique()->numerify('##'),
-            'token_hash' => null,
             'width' => 64,
             'height' => 32,
             'enabled' => true,

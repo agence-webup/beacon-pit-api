@@ -51,9 +51,9 @@ class DisplayForm
                     ->columns(2),
                 Section::make('Connexion')
                     ->schema([
-                        Placeholder::make('connection_future')
+                        Placeholder::make('websocket_token')
                             ->hiddenLabel()
-                            ->content('L’authentification du Raspberry (token) sera configurée lors de la mise en place du WebSocket.'),
+                            ->content('Le token du Raspberry se génère depuis l’édition du display. Il n’est affiché qu’une seule fois.'),
                         TextInput::make('last_seen_at')
                             ->label('Dernière activité')
                             ->disabled()

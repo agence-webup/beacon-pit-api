@@ -45,6 +45,9 @@ class DisplayInfolist
                     ]),
                 Section::make('Connexion')
                     ->schema([
+                        TextEntry::make('websocket_token')
+                            ->label('Token Raspberry')
+                            ->state(fn (Display $record): string => filled($record->token_hash) ? 'Configuré' : 'Aucun token'),
                         TextEntry::make('last_seen_at')
                             ->label('Dernière activité')
                             ->state(fn (Display $record): string => $record->lastSeenLabel()),
