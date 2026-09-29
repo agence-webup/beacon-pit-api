@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Support\ContentElements\Definitions;
+
+use App\Support\ContentElements\FilamentFieldType;
+use App\Support\ContentElementType;
+use Illuminate\Contracts\Validation\ValidationRule;
+
+final class TextElementDefinition extends AbstractContentElementDefinition
+{
+    public function type(): string
+    {
+        return ContentElementType::Text;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function defaultData(): array
+    {
+        return [
+            'text' => '',
+            'source' => null,
+            'format' => null,
+            'font' => null,
+            'size' => 8,
+            'align' => 'left',
+            'color' => '#FFFFFF',
+        ];
+    }
+
+    /**
+     * @return array<string, list<ValidationRule|string>>
+     */
+    public function dataValidationRules(): array
+    {
+        return [
+            'text' => $this->optionalStringRules(1024),
+            'source' => $this->optionalStringRules(255),
+            'format' => $this->optionalStringRules(128),
+            'font' => $this->optionalStringRules(64),
+            'size' => $this->optionalPositiveIntegerRules(),
+            'align' => $this->optionalInRules(['left', 'center', 'right']),
+            'color' => $this->optionalHexColorRules(),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function filamentFields(): array
+    {
+        return [
+            [
+                'key' => 'text',
+                'component' => FilamentFieldType::Text,
+                'label' => 'Texte',
+                'helperText' => 'Texte statique affiché lorsque aucune source dynamique n’est définie.',
+            ],
+            [
+                'key' => 'source',
+                'component' => FilamentFieldType::Text,
+                'label' => 'Source dynamique',
+                'helperText' => 'Identifiant de source résolu côté Laravel (ex. weather.temperature).',
+            ],
+            [
+                'key' => 'format',
+                'component' => FilamentFieldType::Text,
+                'label' => 'Format',
+                'placeholder' => '{value}°C',
+            ],
+            [
+                'key' => 'font',
+                'component' => FilamentFieldType::Text,
+                'label' => 'Police',
+            ],
+            [
+                'key' => 'size',
+                'component' => FilamentFieldType::Number,
+                'label' => 'Taille',
+                'default' => 8,
+                'min' => 1,
+                'max' => 64,
+            ],
+            [
+                'key' => 'align',
+                'component' => FilamentFieldType::Select,
+                'label' => 'Alignement',
+                'default' => 'left',
+                'options' => [
+                    'left' => 'Gauche',
+                    'center' => 'Centre',
+                    'right' => 'Droite',
+                ],
+            ],
+            [
+                'key' => 'color',
+                'component' => FilamentFieldType::Color,
+                'label' => 'Couleur',
+                'default' => '#FFFFFF',
+            ],
+        ];
+    }
+}

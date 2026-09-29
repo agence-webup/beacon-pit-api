@@ -17,6 +17,12 @@ final class ContentElementType
 
     public const Image = 'image';
 
+    public const Line = 'line';
+
+    public const Pixel = 'pixel';
+
+    public const Group = 'group';
+
     /**
      * @return list<string>
      */
@@ -25,8 +31,11 @@ final class ContentElementType
         return [
             self::Text,
             self::Icon,
-            self::Rectangle,
             self::Image,
+            self::Rectangle,
+            self::Line,
+            self::Pixel,
+            self::Group,
         ];
     }
 
@@ -38,8 +47,11 @@ final class ContentElementType
         return [
             self::Text => 'Texte',
             self::Icon => 'Icône',
-            self::Rectangle => 'Rectangle',
             self::Image => 'Image',
+            self::Rectangle => 'Rectangle',
+            self::Line => 'Ligne',
+            self::Pixel => 'Pixel',
+            self::Group => 'Groupe',
         ];
     }
 
