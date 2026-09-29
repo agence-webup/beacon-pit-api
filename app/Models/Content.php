@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Modules\ModuleSettings;
 use Database\Factories\ContentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,12 +14,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * Ne représente ni un écran (Display) ni un pixel : c'est un contenu réutilisable
  * que Laravel pourra envoyer au Raspberry via playlist / WebSocket (à venir).
+ *
+ * Un contenu issu d'un module mémorise ses paramètres dans {@see $settings}
+ * afin de régénérer ses éléments sans les éditer un par un.
  */
 #[Fillable([
     'name',
     'content_type',
     'enabled',
     'description',
+    'settings',
 ])]
 class Content extends Model
 {
@@ -32,7 +37,13 @@ class Content extends Model
     {
         return [
             'enabled' => 'boolean',
+            'settings' => 'array',
         ];
+    }
+
+    public function moduleSettings(): ?ModuleSettings
+    {
+        return ModuleSettings::fromArray($this->settings);
     }
 
     public function elements(): HasMany

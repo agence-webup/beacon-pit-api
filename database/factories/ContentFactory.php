@@ -21,6 +21,7 @@ class ContentFactory extends Factory
             'content_type' => ContentType::Weather,
             'enabled' => true,
             'description' => fake()->optional()->sentence(),
+            'settings' => null,
         ];
     }
 }

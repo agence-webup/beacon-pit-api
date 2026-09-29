@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Support\Modules;
+
+use App\Support\ContentType;
+use App\Support\Modules\Contracts\ModuleDefinition;
+use Illuminate\Contracts\Validation\ValidationRule;
+use InvalidArgumentException;
+
+final class ModuleRegistry
+{
+    /** @var array<string, ModuleDefinition> */
+    private array $definitions = [];
+
+    public function __construct()
+    {
+        foreach ($this->defaultDefinitions() as $definition) {
+            $this->register($definition);
+        }
+    }
+
+    public function register(ModuleDefinition $definition): void
+    {
+        $key = $definition->key();
+
+        if ($key === '') {
+            throw new InvalidArgumentException('A display module definition must declare a non-empty key.');
+        }
+
+        if (isset($this->definitions[$key])) {
+            throw new InvalidArgumentException("Duplicate display module definition for key [{$key}].");
+        }
+
+        if (! in_array($definition->contentType(), ContentType::all(), true)) {
+            throw new InvalidArgumentException("Display module [{$key}] declares unknown content type [{$definition->contentType()}].");
+        }
+
+        $undefined = array_diff(
+            array_keys($definition->defaultParameters()),
+            array_keys($definition->parameterValidationRules()),
+        );
+
+        if ($undefined !== []) {
+            $keys = implode(', ', $undefined);
+
+            throw new InvalidArgumentException("Display module [{$key}] defaults [{$keys}] without validation rules.");
+        }
+
+        $this->definitions[$key] = $definition;
+    }
+
+    public function has(string $key): bool
+    {
+        return isset($this->definitions[$key]);
+    }
+
+    public function get(string $key): ModuleDefinition
+    {
+        if (! $this->has($key)) {
+            throw new InvalidArgumentException("Unknown display module [{$key}].");
+        }
+
+        return $this->definitions[$key];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        return array_keys($this->definitions);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function labels(): array
+    {
+        $labels = [];
+
+        foreach ($this->definitions as $key => $definition) {
+            $labels[$key] = $definition->label();
+        }
+
+        return $labels;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function descriptions(): array
+    {
+        $descriptions = [];
+
+        foreach ($this->definitions as $key => $definition) {
+            $descriptions[$key] = $definition->description();
+        }
+
+        return $descriptions;
+    }
+
+    /**
+     * @return list<ModuleDefinition>
+     */
+    public function all(): array
+    {
+        return array_values($this->definitions);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function defaultParametersFor(string $key): array
+    {
+        return $this->get($key)->defaultParameters();
+    }
+
+    /**
+     * @return array<string, list<ValidationRule|string>>
+     */
+    public function parameterValidationRulesFor(string $key): array
+    {
+        return $this->get($key)->parameterValidationRules();
+    }
+
+    /**
+     * Built-in modules are registered here, one class per module.
+     *
+     * @return list<ModuleDefinition>
+     */
+    private function defaultDefinitions(): array
+    {
+        return [];
+    }
+}
