@@ -26,6 +26,7 @@ class ContentInfolist
             ->components([
                 Section::make('Informations générales')
                     ->columns(2)
+                    ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
                     ->schema([
                         TextEntry::make('name')
                             ->label('Nom'),
@@ -33,6 +34,12 @@ class ContentInfolist
                             ->label('Type')
                             ->formatStateUsing(fn (string $state): string => ContentType::label($state))
                             ->badge(),
+                        TextEntry::make('created_at')
+                            ->label('Créé le')
+                            ->dateTime('d/m/Y H:i'),
+                        TextEntry::make('updated_at')
+                            ->label('Modifié le')
+                            ->dateTime('d/m/Y H:i'),
                         IconEntry::make('enabled')
                             ->label('Activé')
                             ->boolean(),
@@ -42,6 +49,7 @@ class ContentInfolist
                             ->columnSpanFull(),
                     ]),
                 Section::make('Panneau')
+                    ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
                     ->schema([
                         ViewEntry::make('panel')
                             ->hiddenLabel()
@@ -53,6 +61,8 @@ class ContentInfolist
                             ]),
                     ]),
                 Section::make('Réglages du module')
+                    ->columnSpanFull()
+                    ->columns(1)
                     ->visible(fn (Content $record): bool => $record->moduleSettings() !== null)
                     ->schema([
                         TextEntry::make('settings.module')
@@ -66,21 +76,23 @@ class ContentInfolist
 
                                 return $modules->has($state) ? $modules->get($state)->label() : $state;
                             }),
-                        TextEntry::make('settings.parameters')
+                        TextEntry::make('module_parameters')
                             ->label('Paramètres')
-                            ->formatStateUsing(function (Content $record): string {
+                            ->state(function (Content $record): array {
                                 $settings = $record->moduleSettings();
 
                                 if ($settings === null) {
-                                    return '—';
+                                    return [];
                                 }
 
-                                return app(ContentModuleFormState::class)->describe($settings->module, $settings->parameters);
+                                return app(ContentModuleFormState::class)->parameterLines($settings->module, $settings->parameters);
                             })
-                            ->columnSpanFull(),
+                            ->listWithLineBreaks()
+                            ->placeholder('—'),
                     ]),
                 Section::make('Éléments graphiques')
-                    ->visible(fn (Content $record): bool => $record->moduleSettings() === null)
+                    ->columnSpanFull()
+                    ->visible(fn (Content $record): bool => ContentModuleFormState::OffersFreeElements && $record->moduleSettings() === null)
                     ->schema([
                         RepeatableEntry::make('elements')
                             ->hiddenLabel()
@@ -114,16 +126,6 @@ class ContentInfolist
                                         return json_encode($state, JSON_UNESCAPED_UNICODE);
                                     }),
                             ]),
-                    ]),
-                Section::make('Dates')
-                    ->columns(2)
-                    ->schema([
-                        TextEntry::make('created_at')
-                            ->label('Créé le')
-                            ->dateTime('d/m/Y H:i'),
-                        TextEntry::make('updated_at')
-                            ->label('Modifié le')
-                            ->dateTime('d/m/Y H:i'),
                     ]),
             ]);
     }

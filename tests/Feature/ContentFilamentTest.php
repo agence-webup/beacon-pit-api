@@ -40,7 +40,7 @@ class ContentFilamentTest extends TestCase
     }
 
     #[Test]
-    public function authenticated_user_can_create_a_content(): void
+    public function create_form_rejects_free_elements(): void
     {
         $user = User::factory()->create();
 
@@ -55,15 +55,9 @@ class ContentFilamentTest extends TestCase
                 'enabled' => true,
             ])
             ->call('create')
-            ->assertHasNoFormErrors();
+            ->assertHasFormErrors(['preset']);
 
-        $content = Content::query()->where('name', 'Météo Troyes')->first();
-
-        $this->assertNotNull($content);
-        $this->assertSame(ContentType::Weather, $content->content_type);
-        $this->assertTrue($content->enabled);
-        $this->assertNull($content->settings);
-        $this->assertSame(0, $content->elements()->count());
+        $this->assertDatabaseCount('contents', 0);
     }
 
     #[Test]
@@ -302,9 +296,13 @@ class ContentFilamentTest extends TestCase
 
         Livewire::test(CreateContent::class)
             ->assertSee('Horloge')
-            ->assertSee('Météo compacte')
-            ->assertSee('Éléments libres')
+            ->assertSee('Météo')
+            ->assertDontSee('Météo détaillée')
+            ->assertDontSee('Météo compacte')
+            ->assertDontSee('Éléments libres')
+            ->assertDontSee('Personnaliser un module')
             ->assertSee('Date / heure — aperçu du panneau 64×32.')
+            ->assertSeeHtml('module-preview module-preview--divided')
             ->assertSeeHtml('viewBox="0 0 64 32"')
             ->assertFormFieldExists('parameters.display')
             ->assertFormFieldDoesNotExist('parameters.city');
@@ -328,6 +326,38 @@ class ContentFilamentTest extends TestCase
             ->assertFormFieldDoesNotExist('parameters.display')
             ->assertSee('Météo — aperçu du panneau 64×32.')
             ->assertSeeHtml('fill="#FF0000"');
+    }
+
+    #[Test]
+    public function weather_preset_saves_without_a_layout_field(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(CreateContent::class)
+            ->fillForm([
+                'name' => 'Météo du jour',
+                'preset' => 'weather',
+                'enabled' => true,
+            ])
+            ->assertFormFieldExists('parameters.city')
+            ->assertFormFieldExists('parameters.show_humidity')
+            ->assertFormFieldDoesNotExist('parameters.layout')
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $content = Content::query()->where('name', 'Météo du jour')->first();
+
+        $this->assertNotNull($content);
+        $this->assertArrayNotHasKey('layout', $content->moduleSettings()?->parameters ?? []);
+
+        Livewire::test(EditContent::class, ['record' => $content->getRouteKey()])
+            ->assertFormSet([
+                'preset' => 'weather',
+            ])
+            ->assertDontSee('Personnaliser un module')
+            ->assertDontSee('Éléments libres');
     }
 
     #[Test]
@@ -423,6 +453,21 @@ class ContentFilamentTest extends TestCase
     }
 
     #[Test]
+    public function edit_page_hides_free_elements_when_the_content_has_no_module(): void
+    {
+        $user = User::factory()->create();
+        $content = Content::factory()->create();
+
+        $this->actingAs($user);
+
+        $managers = Livewire::test(EditContent::class, ['record' => $content->getRouteKey()])
+            ->instance()
+            ->getRelationManagers();
+
+        $this->assertNotContains(ContentElementsRelationManager::class, array_values($managers));
+    }
+
+    #[Test]
     public function content_view_shows_the_panel_for_a_module(): void
     {
         $user = User::factory()->create();
@@ -436,8 +481,13 @@ class ContentFilamentTest extends TestCase
         Livewire::test(ViewContent::class, ['record' => $content->getRouteKey()])
             ->assertSee('Météo')
             ->assertSee('TROYES')
+            ->assertSee('Créé le')
+            ->assertSee('Modifié le')
+            ->assertSee('Ville : TROYES')
+            ->assertDontSee('Ville : TROYES ·')
             ->assertSee('Aperçu du panneau 64×32.')
             ->assertSeeHtml('<rect x="14" y="7" width="1" height="1" fill="#FFFFFF"/>')
-            ->assertDontSee('Éléments graphiques');
+            ->assertDontSee('Éléments graphiques')
+            ->assertDontSeeHtml('module-preview module-preview--divided');
     }
 }

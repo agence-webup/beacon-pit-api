@@ -46,6 +46,8 @@ interface ModuleDefinition
      *     step?: int|float,
      *     helperText?: string,
      *     placeholder?: string,
+     *     rows?: int,
+     *     columnSpan?: string,
      * }>
      */
     public function filamentFields(): array;

@@ -26,7 +26,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche une ou plusieurs mesures domotiques. Les valeurs d’exemple tiennent lieu de capteurs.';
+        return 'Affiche la température intérieure et la consommation instantanée.';
     }
 
     public function contentType(): string
@@ -40,7 +40,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
     public function defaultParameters(): array
     {
         return [
-            'metrics' => ['temperature'],
+            'metrics' => ['temperature', 'consumption'],
             'color' => '#FFFFFF',
         ];
     }
@@ -52,7 +52,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
     {
         return [
             'metrics' => ['required', 'array', 'min:1', 'max:4'],
-            'metrics.*' => ['required', 'string', 'distinct', Rule::in(['temperature', 'humidity', 'light', 'presence'])],
+            'metrics.*' => ['required', 'string', 'distinct', Rule::in(['temperature', 'consumption'])],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ];
     }
@@ -68,14 +68,12 @@ final class DomoticsModuleDefinition implements ModuleDefinition
                 'component' => FilamentFieldType::Select,
                 'label' => 'Mesures affichées',
                 'required' => true,
-                'default' => ['temperature'],
+                'default' => ['temperature', 'consumption'],
                 'options' => [
-                    'temperature' => 'Température',
-                    'humidity' => 'Humidité',
-                    'light' => 'Lumière',
-                    'presence' => 'Présence',
+                    'temperature' => 'Température intérieure',
+                    'consumption' => 'Consommation instantanée',
                 ],
-                'helperText' => 'Quatre mesures au maximum, pour tenir sur le panneau.',
+                'helperText' => 'Les deux mesures tiennent ensemble sur le panneau.',
             ],
             [
                 'key' => 'color',
@@ -93,7 +91,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
      */
     public function elements(array $parameters): array
     {
-        $metrics = is_array($parameters['metrics'] ?? null) ? $parameters['metrics'] : ['temperature'];
+        $metrics = is_array($parameters['metrics'] ?? null) ? $parameters['metrics'] : ['temperature', 'consumption'];
         $color = is_string($parameters['color'] ?? null) ? $parameters['color'] : '#FFFFFF';
         $lines = [];
 
@@ -104,7 +102,11 @@ final class DomoticsModuleDefinition implements ModuleDefinition
 
             $lines[] = [
                 'source' => "domotics.{$metric}",
-                'format' => '{value}',
+                'format' => match ($metric) {
+                    'temperature' => '{value}°',
+                    'consumption' => '{value}W',
+                    default => '{value}',
+                },
                 'text' => '',
             ];
         }

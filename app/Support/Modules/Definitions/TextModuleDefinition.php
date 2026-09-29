@@ -3,17 +3,17 @@
 namespace App\Support\Modules\Definitions;
 
 use App\Support\ContentElements\FilamentFieldType;
+use App\Support\ContentElementType;
 use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\ModuleElementBlueprint;
-use App\Support\Modules\PanelTextLayout;
+use App\Support\Modules\PanelWrappedText;
+use App\Support\Preview\Panel;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
 final class TextModuleDefinition implements ModuleDefinition
 {
-    public function __construct(private PanelTextLayout $layout = new PanelTextLayout) {}
-
     public function key(): string
     {
         return 'text';
@@ -26,7 +26,7 @@ final class TextModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche un texte court, centré ou aligné en haut ou en bas du panneau.';
+        return 'Affiche un texte. La taille et les retours à la ligne s’adaptent au message.';
     }
 
     public function contentType(): string
@@ -52,7 +52,7 @@ final class TextModuleDefinition implements ModuleDefinition
     public function parameterValidationRules(): array
     {
         return [
-            'message' => ['required', 'string', 'max:32'],
+            'message' => ['required', 'string', 'max:40'],
             'layout' => ['required', 'string', Rule::in(['center', 'top', 'bottom'])],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ];
@@ -66,10 +66,13 @@ final class TextModuleDefinition implements ModuleDefinition
         return [
             [
                 'key' => 'message',
-                'component' => FilamentFieldType::Text,
+                'component' => FilamentFieldType::Textarea,
                 'label' => 'Texte',
                 'required' => true,
                 'default' => 'BONJOUR',
+                'rows' => 4,
+                'columnSpan' => 'full',
+                'helperText' => 'Jusqu’à 40 caractères. Le texte revient à la ligne, et la taille diminue s’il est long.',
             ],
             [
                 'key' => 'layout',
@@ -107,13 +110,39 @@ final class TextModuleDefinition implements ModuleDefinition
             'bottom' => 'bottom',
             default => 'middle',
         };
+        $wrapped = new PanelWrappedText;
+        $lines = $wrapped->lines($message, 'BONJOUR');
+        $lineHeight = Panel::LineBox * $wrapped->scale($lines);
+        $total = $lineHeight * count($lines);
+        $y = match ($anchor) {
+            'top' => 1,
+            'bottom' => Panel::Height - $total - 1,
+            default => intdiv(Panel::Height - $total, 2),
+        };
+        $y = max(0, min($y, Panel::Height - $total));
+        $elements = [];
 
-        return $this->layout->place([
-            [
-                'text' => $message,
-                'source' => null,
-                'format' => null,
-            ],
-        ], $color, anchor: $anchor, align: 'center', x: 0, width: 64);
+        foreach ($lines as $line) {
+            $elements[] = new ModuleElementBlueprint(
+                elementType: ContentElementType::Text,
+                positionX: 0,
+                positionY: $y,
+                width: Panel::Width,
+                height: $lineHeight,
+                color: $color,
+                data: [
+                    'text' => $line,
+                    'source' => null,
+                    'format' => null,
+                    'size' => $lineHeight,
+                    'align' => 'center',
+                    'color' => $color,
+                ],
+                sortOrder: count($elements),
+            );
+            $y += $lineHeight;
+        }
+
+        return $elements;
     }
 }

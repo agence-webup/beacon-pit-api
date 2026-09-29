@@ -13,6 +13,14 @@ final class ContentModuleFormState
 
     public const Free = 'free';
 
+    /**
+     * Les modules personnalisés et les éléments libres restent dans le code,
+     * mais ne sont plus proposés : seuls les modèles préfabriqués le sont.
+     */
+    public const OffersCustomModules = false;
+
+    public const OffersFreeElements = false;
+
     public function __construct(
         private ModuleRegistry $modules,
         private ModulePresetRegistry $presets,
@@ -83,11 +91,56 @@ final class ContentModuleFormState
             return $data;
         }
 
-        $data['preset'] = self::Custom;
-        $data['module'] = $settings->module;
-        $data['parameters'] = $settings->parameters;
+        $preset = $this->matchingPresetKey($settings);
+
+        if ($preset !== null) {
+            $data['preset'] = $preset;
+            $data['module'] = $settings->module;
+            $data['parameters'] = $settings->parameters;
+
+            return $data;
+        }
+
+        if (self::OffersCustomModules) {
+            $data['preset'] = self::Custom;
+            $data['module'] = $settings->module;
+            $data['parameters'] = $settings->parameters;
+
+            return $data;
+        }
+
+        $data['preset'] = self::Free;
+        $data['module'] = null;
+        $data['parameters'] = [];
 
         return $data;
+    }
+
+    private function matchingPresetKey(ModuleSettings $settings): ?string
+    {
+        $match = null;
+        $specificity = -1;
+
+        foreach ($this->presets->all() as $preset) {
+            if ($preset->module !== $settings->module) {
+                continue;
+            }
+
+            foreach ($preset->parameters as $key => $value) {
+                if (($settings->parameters[$key] ?? null) !== $value) {
+                    continue 2;
+                }
+            }
+
+            if (count($preset->parameters) <= $specificity) {
+                continue;
+            }
+
+            $specificity = count($preset->parameters);
+            $match = $preset->key;
+        }
+
+        return $match;
     }
 
     /**
@@ -119,30 +172,35 @@ final class ContentModuleFormState
             ];
         }
 
-        $choices[] = [
-            'key' => self::Custom,
-            'label' => 'Personnaliser un module',
-            'description' => 'Choisir un module et régler ses paramètres.',
-            'svg' => null,
-        ];
+        if (self::OffersCustomModules) {
+            $choices[] = [
+                'key' => self::Custom,
+                'label' => 'Personnaliser un module',
+                'description' => 'Choisir un module et régler ses paramètres.',
+                'svg' => null,
+            ];
+        }
 
-        $choices[] = [
-            'key' => self::Free,
-            'label' => 'Éléments libres',
-            'description' => 'Composer le contenu avec les éléments graphiques, après l’enregistrement.',
-            'svg' => null,
-        ];
+        if (self::OffersFreeElements) {
+            $choices[] = [
+                'key' => self::Free,
+                'label' => 'Éléments libres',
+                'description' => 'Composer le contenu avec les éléments graphiques, après l’enregistrement.',
+                'svg' => null,
+            ];
+        }
 
         return $choices;
     }
 
     /**
      * @param  array<string, mixed>  $parameters
+     * @return list<string>
      */
-    public function describe(string $module, array $parameters): string
+    public function parameterLines(string $module, array $parameters): array
     {
         if (! $this->modules->has($module)) {
-            return '';
+            return [];
         }
 
         $definition = $this->modules->get($module);
@@ -153,7 +211,15 @@ final class ContentModuleFormState
             $lines[] = $field['label'].' : '.$this->displayValue($resolved[$field['key']] ?? null, $field);
         }
 
-        return implode(' · ', $lines);
+        return $lines;
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    public function describe(string $module, array $parameters): string
+    {
+        return implode(' · ', $this->parameterLines($module, $parameters));
     }
 
     /**

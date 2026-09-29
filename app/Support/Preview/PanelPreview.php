@@ -94,9 +94,11 @@ final class PanelPreview
             return;
         }
 
-        $scale = $this->scale($element);
+        $condensed = $this->isCondensed($element);
+        $scale = $condensed ? 1 : $this->scale($element);
+        $advance = $condensed ? 4 : BitmapFont::Advance * $scale;
         $color = $this->color($element);
-        $textWidth = $this->font->measure($text, $scale);
+        $textWidth = Str::length($text) * $advance;
         $glyphHeight = BitmapFont::Height * $scale;
         $cursorX = $this->alignedX($element, $textWidth);
         $cursorY = $element->position_y + intdiv(max(0, $element->height - $glyphHeight), 2);
@@ -104,16 +106,17 @@ final class PanelPreview
         $length = Str::length($text);
 
         for ($index = 0; $index < $length; $index++) {
-            $this->drawGlyph(
-                $buffer,
-                $element,
-                $this->font->rows(Str::substr($text, $index, 1)),
-                $cursorX,
-                $cursorY,
-                $scale,
-                $color,
-            );
-            $cursorX += BitmapFont::Advance * $scale;
+            $rows = $this->font->rows(Str::substr($text, $index, 1));
+
+            if ($condensed) {
+                $rows = array_map(
+                    fn (string $row): string => substr($row, 0, $advance),
+                    $rows,
+                );
+            }
+
+            $this->drawGlyph($buffer, $element, $rows, $cursorX, $cursorY, $scale, $color);
+            $cursorX += $advance;
         }
     }
 
@@ -166,10 +169,21 @@ final class PanelPreview
 
     private function scale(ContentElement $element): int
     {
-        $size = is_array($element->data) ? ($element->data['size'] ?? 8) : 8;
-        $size = is_numeric($size) ? (int) $size : 8;
+        return max(1, intdiv($this->fontSize($element), Panel::LineBox));
+    }
 
-        return max(1, intdiv($size, Panel::LineBox));
+    private function isCondensed(ContentElement $element): bool
+    {
+        $size = $this->fontSize($element);
+
+        return $size > 0 && $size < Panel::LineBox;
+    }
+
+    private function fontSize(ContentElement $element): int
+    {
+        $size = is_array($element->data) ? ($element->data['size'] ?? Panel::LineBox) : Panel::LineBox;
+
+        return is_numeric($size) ? (int) $size : Panel::LineBox;
     }
 
     private function color(ContentElement $element): string

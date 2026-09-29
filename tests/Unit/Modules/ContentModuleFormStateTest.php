@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Modules;
 
+use App\Support\ContentType;
 use App\Support\Modules\ContentModuleFormState;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -30,6 +31,58 @@ class ContentModuleFormStateTest extends TestCase
         ]);
 
         $this->assertSame('#FFFFFF', $resolved['parameters']['color']);
+    }
+
+    #[Test]
+    public function parameter_lines_list_each_field_once(): void
+    {
+        $lines = app(ContentModuleFormState::class)->parameterLines('weather', [
+            'city' => 'TROYES',
+        ]);
+
+        $this->assertSame('Ville : TROYES', $lines[0]);
+        $this->assertCount(7, $lines);
+    }
+
+    #[Test]
+    public function saved_weather_content_fills_the_weather_preset(): void
+    {
+        $filled = app(ContentModuleFormState::class)->fill([
+            'settings' => [
+                'module' => ContentType::Weather,
+                'parameters' => [
+                    'city' => 'TROYES',
+                ],
+            ],
+        ]);
+
+        $this->assertSame('weather', $filled['preset']);
+        $this->assertSame('TROYES', $filled['parameters']['city']);
+    }
+
+    #[Test]
+    public function saved_clock_content_fills_the_clock_preset(): void
+    {
+        $filled = app(ContentModuleFormState::class)->fill([
+            'settings' => [
+                'module' => ContentType::Datetime,
+                'parameters' => [
+                    'display' => 'time',
+                ],
+            ],
+        ]);
+
+        $this->assertSame('clock', $filled['preset']);
+    }
+
+    #[Test]
+    public function choices_offer_only_prefabricated_presets(): void
+    {
+        $keys = app(ContentModuleFormState::class)->choiceKeys();
+
+        $this->assertContains('weather', $keys);
+        $this->assertNotContains(ContentModuleFormState::Custom, $keys);
+        $this->assertNotContains(ContentModuleFormState::Free, $keys);
     }
 
     #[Test]

@@ -14,6 +14,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ViewField;
+use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -32,6 +33,7 @@ class ContentForm
         $preview = app(ModulePreview::class);
 
         return $schema
+            ->columns(1)
             ->components([
                 Section::make('Informations générales')
                     ->schema([
@@ -53,116 +55,139 @@ class ContentForm
                 Section::make('Affichage')
                     ->description('Le rectangle noir est le panneau 64×32.')
                     ->schema([
-                        ViewField::make('preset')
-                            ->label('Que souhaitez-vous afficher ?')
-                            ->view('filament.contents.module-choice')
-                            ->viewData(fn (): array => [
-                                'choices' => $formState->choices(),
-                            ])
-                            ->default('datetime')
-                            ->live()
-                            ->required()
-                            ->rules([
-                                Rule::in($formState->choiceKeys()),
-                            ])
-                            ->afterStateUpdated(function (Set $set, ?string $state) use ($formState): void {
-                                if (! is_string($state) || $state === ContentModuleFormState::Free || $state === ContentModuleFormState::Custom) {
-                                    $set('module', null);
-                                    $set('parameters', []);
+                        Group::make([
+                            ViewField::make('preset')
+                                ->label('Que souhaitez-vous afficher ?')
+                                ->view('filament.contents.module-choice')
+                                ->viewData(fn (): array => [
+                                    'choices' => $formState->choices(),
+                                    'cardMinWidth' => 240,
+                                ])
+                                ->default('datetime')
+                                ->live()
+                                ->required()
+                                ->rules(function (mixed $record) use ($formState): array {
+                                    $allowed = $formState->choiceKeys();
 
-                                    return;
-                                }
+                                    if ($record instanceof Content && $record->exists && $record->moduleSettings() === null) {
+                                        $allowed[] = ContentModuleFormState::Free;
+                                    }
 
-                                $resolved = $formState->resolve($state, null, []);
-                                $set('module', $resolved['module']);
-                                $set('parameters', $resolved['parameters']);
-                            })
+                                    return [
+                                        Rule::in($allowed),
+                                    ];
+                                })
+                                ->afterStateUpdated(function (Set $set, Get $get, ?string $state) use ($formState): void {
+                                    self::clearParameters($set, $get);
+
+                                    if (! is_string($state) || $state === ContentModuleFormState::Free || $state === ContentModuleFormState::Custom) {
+                                        $set('module', null);
+
+                                        return;
+                                    }
+
+                                    $resolved = $formState->resolve($state, null, []);
+                                    $set('module', $resolved['module']);
+                                    self::fillParameters($set, $resolved['parameters']);
+                                })
+                                ->columnSpanFull(),
+                            Select::make('module')
+                                ->label('Module')
+                                ->options($modules->labels())
+                                ->native(false)
+                                ->searchable()
+                                ->live()
+                                ->visible(fn (Get $get): bool => ContentModuleFormState::OffersCustomModules && $get('preset') === ContentModuleFormState::Custom)
+                                ->required(fn (Get $get): bool => ContentModuleFormState::OffersCustomModules && $get('preset') === ContentModuleFormState::Custom)
+                                ->dehydrated(fn (Get $get): bool => ContentModuleFormState::OffersCustomModules && $get('preset') === ContentModuleFormState::Custom)
+                                ->rules(fn (Get $get): array => ContentModuleFormState::OffersCustomModules && $get('preset') === ContentModuleFormState::Custom
+                                    ? [Rule::in($modules->types())]
+                                    : [])
+                                ->afterStateUpdated(function (Set $set, Get $get, ?string $state) use ($modules): void {
+                                    if ($get('preset') !== ContentModuleFormState::Custom) {
+                                        return;
+                                    }
+
+                                    self::clearParameters($set, $get);
+
+                                    if (! is_string($state) || ! $modules->has($state)) {
+                                        return;
+                                    }
+
+                                    self::fillParameters($set, $modules->defaultParametersFor($state));
+                                })
+                                ->columnSpanFull(),
+                        ])
                             ->columnSpanFull(),
-                        Select::make('module')
-                            ->label('Module')
-                            ->options($modules->labels())
-                            ->native(false)
-                            ->searchable()
-                            ->live()
-                            ->visible(fn (Get $get): bool => $get('preset') === ContentModuleFormState::Custom)
-                            ->required(fn (Get $get): bool => $get('preset') === ContentModuleFormState::Custom)
-                            ->dehydrated(fn (Get $get): bool => $get('preset') === ContentModuleFormState::Custom)
-                            ->rules(fn (Get $get): array => $get('preset') === ContentModuleFormState::Custom
-                                ? [Rule::in($modules->types())]
-                                : [])
-                            ->afterStateUpdated(function (Set $set, Get $get, ?string $state) use ($modules): void {
-                                if ($get('preset') !== ContentModuleFormState::Custom) {
-                                    return;
-                                }
+                        Section::make('Réglages')
+                            ->schema([
+                                Flex::make([
+                                    Group::make(function (Get $get) use ($formState, $parameters): array {
+                                        $module = self::selectedModule($get, $formState);
 
-                                if (! is_string($state) || ! $modules->has($state)) {
-                                    $set('parameters', []);
+                                        if ($module !== null) {
+                                            return $parameters->componentsFor($module);
+                                        }
 
-                                    return;
-                                }
+                                        if (! ContentModuleFormState::OffersFreeElements || $get('preset') !== ContentModuleFormState::Free) {
+                                            return [];
+                                        }
 
-                                $set('parameters', $modules->defaultParametersFor($state));
-                            })
-                            ->columnSpanFull(),
-                        View::make('filament.contents.module-preview')
-                            ->viewData(function (Get $get, mixed $record) use ($formState, $modules, $preview): array {
-                                $resolved = $formState->resolve(
-                                    is_string($get('preset')) ? $get('preset') : null,
-                                    is_string($get('module')) ? $get('module') : null,
-                                    is_array($get('parameters')) ? $get('parameters') : [],
-                                );
-
-                                if ($resolved['module'] !== null) {
-                                    $label = $modules->get($resolved['module'])->label();
-
-                                    return self::previewData(
-                                        $preview->svg($resolved['module'], $resolved['parameters']),
-                                        $label.' — aperçu du panneau 64×32.',
-                                    );
-                                }
-
-                                if ($record instanceof Content && $record->exists) {
-                                    return self::previewData(
-                                        app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
-                                        'Aperçu des éléments enregistrés, sur le panneau 64×32.',
-                                    );
-                                }
-
-                                return self::previewData(
-                                    $preview->svg(null),
-                                    'Le panneau reste vide tant qu’aucun élément n’est ajouté.',
-                                );
-                            })
-                            ->columnSpan(['default' => 1, 'lg' => 1]),
-                        Group::make(function (Get $get) use ($formState, $parameters): array {
-                            $module = self::selectedModule($get, $formState);
-
-                            if ($module !== null) {
-                                return $parameters->componentsFor($module);
-                            }
-
-                            if ($get('preset') !== ContentModuleFormState::Free) {
-                                return [];
-                            }
-
-                            return [
-                                Select::make('content_type')
-                                    ->label('Type')
-                                    ->options(ContentType::labels())
-                                    ->required()
-                                    ->native(false)
-                                    ->searchable()
-                                    ->rules([
-                                        Rule::in(ContentType::all()),
-                                    ])
-                                    ->helperText('Les éléments graphiques se règlent après l’enregistrement.'),
-                            ];
-                        })
-                            ->columns(2)
-                            ->columnSpan(['default' => 1, 'lg' => 2]),
+                                        return [
+                                            Select::make('content_type')
+                                                ->label('Type')
+                                                ->options(ContentType::labels())
+                                                ->required()
+                                                ->native(false)
+                                                ->searchable()
+                                                ->rules([
+                                                    Rule::in(ContentType::all()),
+                                                ])
+                                                ->helperText('Les éléments graphiques se règlent après l’enregistrement.'),
+                                        ];
+                                    })
+                                        ->columns(2)
+                                        ->extraAttributes(['class' => 'min-w-0 w-full lg:max-w-2xl']),
+                                    View::make('filament.contents.module-preview')
+                                        ->viewData(fn (Get $get, mixed $record): array => self::modulePreviewViewData(
+                                            $get,
+                                            $record,
+                                            $formState,
+                                            $modules,
+                                            $preview,
+                                        ))
+                                        ->grow(),
+                                ])
+                                    ->from('lg'),
+                            ])
+                            ->columnSpanFull()
+                            ->columns(1),
                     ])
-                    ->columns(['default' => 1, 'lg' => 3]),
+                    ->columns(1),
             ]);
+    }
+
+    private static function clearParameters(Set $set, Get $get): void
+    {
+        $current = $get('parameters');
+
+        if (! is_array($current)) {
+            return;
+        }
+
+        foreach (array_keys($current) as $key) {
+            $set('parameters.'.$key, null);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private static function fillParameters(Set $set, array $parameters): void
+    {
+        foreach ($parameters as $key => $value) {
+            $set('parameters.'.$key, $value);
+        }
     }
 
     private static function selectedModule(Get $get, ContentModuleFormState $formState): ?string
@@ -175,7 +200,45 @@ class ContentForm
     }
 
     /**
-     * @return array{svg: string, caption: string, width: int, height: int}
+     * @return array{svg: string, caption: string, width: int, height: int, divided: bool}
+     */
+    private static function modulePreviewViewData(
+        Get $get,
+        mixed $record,
+        ContentModuleFormState $formState,
+        ModuleRegistry $modules,
+        ModulePreview $preview,
+    ): array {
+        $resolved = $formState->resolve(
+            is_string($get('preset')) ? $get('preset') : null,
+            is_string($get('module')) ? $get('module') : null,
+            is_array($get('parameters')) ? $get('parameters') : [],
+        );
+
+        if ($resolved['module'] !== null) {
+            $label = $modules->get($resolved['module'])->label();
+
+            return self::previewData(
+                $preview->svg($resolved['module'], $resolved['parameters']),
+                $label.' — aperçu du panneau 64×32.',
+            );
+        }
+
+        if ($record instanceof Content && $record->exists) {
+            return self::previewData(
+                app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
+                'Aperçu des éléments enregistrés, sur le panneau 64×32.',
+            );
+        }
+
+        return self::previewData(
+            $preview->svg(null),
+            'Le panneau reste vide tant qu’aucun élément n’est ajouté.',
+        );
+    }
+
+    /**
+     * @return array{svg: string, caption: string, width: int, height: int, divided: bool}
      */
     private static function previewData(string $svg, string $caption): array
     {
@@ -184,6 +247,7 @@ class ContentForm
             'caption' => $caption,
             'width' => Panel::Width * 4,
             'height' => Panel::Height * 4,
+            'divided' => true,
         ];
     }
 }

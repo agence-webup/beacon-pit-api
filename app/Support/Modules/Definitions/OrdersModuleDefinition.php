@@ -43,6 +43,7 @@ final class OrdersModuleDefinition implements ModuleDefinition
             'period' => 'today',
             'metric' => 'count',
             'format' => 'label_value',
+            'layout' => 'center',
             'color' => '#FFFFFF',
         ];
     }
@@ -56,6 +57,7 @@ final class OrdersModuleDefinition implements ModuleDefinition
             'period' => ['required', 'string', Rule::in(['today', 'week', 'month'])],
             'metric' => ['required', 'string', Rule::in(['count', 'amount'])],
             'format' => ['required', 'string', Rule::in(['value', 'label_value'])],
+            'layout' => ['required', 'string', Rule::in(['center', 'top', 'bottom'])],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ];
     }
@@ -101,6 +103,18 @@ final class OrdersModuleDefinition implements ModuleDefinition
                 ],
             ],
             [
+                'key' => 'layout',
+                'component' => FilamentFieldType::Select,
+                'label' => 'Disposition',
+                'required' => true,
+                'default' => 'center',
+                'options' => [
+                    'center' => 'Centré',
+                    'top' => 'Haut',
+                    'bottom' => 'Bas',
+                ],
+            ],
+            [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
                 'label' => 'Couleur',
@@ -119,8 +133,9 @@ final class OrdersModuleDefinition implements ModuleDefinition
         $period = is_string($parameters['period'] ?? null) ? $parameters['period'] : 'today';
         $metric = is_string($parameters['metric'] ?? null) ? $parameters['metric'] : 'count';
         $format = is_string($parameters['format'] ?? null) ? $parameters['format'] : 'label_value';
+        $layout = is_string($parameters['layout'] ?? null) ? $parameters['layout'] : 'center';
         $color = is_string($parameters['color'] ?? null) ? $parameters['color'] : '#FFFFFF';
-        $unit = $metric === 'amount' ? 'EUR' : 'CMD';
+        $unit = $metric === 'amount' ? '€' : 'CMD';
         $mask = $format === 'label_value' ? "{value} {$unit}" : '{value}';
 
         return $this->layout->place([
@@ -129,6 +144,10 @@ final class OrdersModuleDefinition implements ModuleDefinition
                 'format' => $mask,
                 'text' => '',
             ],
-        ], $color, align: 'center', x: 0, width: 64);
+        ], $color, anchor: match ($layout) {
+            'top' => 'top',
+            'bottom' => 'bottom',
+            default => 'middle',
+        }, align: 'center', x: 0, width: 64);
     }
 }

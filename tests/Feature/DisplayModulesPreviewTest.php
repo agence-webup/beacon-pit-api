@@ -33,7 +33,7 @@ class DisplayModulesPreviewTest extends TestCase
         ]);
 
         $synced = app(ContentModuleSync::class)->sync($content, ContentType::Weather, [
-            'city' => 'REIMS',
+            'city' => 'TROYES',
         ]);
         $preview = app(PanelPreview::class)->renderContent(
             $synced,
@@ -42,7 +42,7 @@ class DisplayModulesPreviewTest extends TestCase
 
         $this->assertSame(ContentType::Weather, $synced->content_type);
         $this->assertSame(ContentType::Weather, $synced->moduleSettings()->module);
-        $this->assertSame('REIMS', $synced->moduleSettings()->parameters['city']);
+        $this->assertSame('TROYES', $synced->moduleSettings()->parameters['city']);
         $this->assertSame('weather.temperature', $synced->elements[1]->data['source']);
         $this->assertSame('#FFFFFF', $preview->get(14, 7));
         $this->assertSame('#FFFFFF', $preview->get(4, 14));
@@ -62,7 +62,7 @@ class DisplayModulesPreviewTest extends TestCase
     }
 
     #[Test]
-    public function invalid_weather_layout_is_rejected_without_changing_the_content(): void
+    public function invalid_weather_temperature_format_is_rejected_without_changing_the_content(): void
     {
         $content = Content::factory()->create([
             'content_type' => ContentType::Datetime,
@@ -71,11 +71,11 @@ class DisplayModulesPreviewTest extends TestCase
 
         try {
             app(ContentModuleSync::class)->sync($content, ContentType::Weather, [
-                'layout' => 'canvas',
+                'temperature_format' => 'kelvin',
             ]);
-            $this->fail('An unknown weather layout should be rejected.');
+            $this->fail('An unknown weather temperature format should be rejected.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('layout', $exception->errors());
+            $this->assertArrayHasKey('temperature_format', $exception->errors());
         }
 
         $content->refresh();

@@ -3,10 +3,13 @@
 namespace App\Support\Modules\Definitions;
 
 use App\Support\ContentElements\FilamentFieldType;
+use App\Support\ContentElementType;
 use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\ModuleElementBlueprint;
 use App\Support\Modules\PanelTextLayout;
+use App\Support\Preview\BitmapFont;
+use App\Support\Preview\Panel;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -117,28 +120,90 @@ final class EventModuleDefinition implements ModuleDefinition
         $count = max(1, min(3, (int) ($parameters['count'] ?? 2)));
         $format = is_string($parameters['format'] ?? null) ? $parameters['format'] : 'time_title';
         $color = is_string($parameters['color'] ?? null) ? $parameters['color'] : '#FFFFFF';
+
+        if ($format === 'time_title') {
+            return $this->pairedEvents($count, $color);
+        }
+
         $lines = [];
 
         for ($index = 1; $index <= $count; $index++) {
-            if ($format === 'time_title') {
-                $lines[] = [
-                    'source' => "event.{$index}.time",
-                    'format' => '{value}',
-                    'text' => '',
-                ];
-            }
-
             $lines[] = [
                 'source' => "event.{$index}.title",
                 'format' => '{value}',
                 'text' => '',
             ];
-
-            if (count($lines) >= 4) {
-                break;
-            }
         }
 
-        return $this->layout->place(array_slice($lines, 0, 4), $color, align: 'left');
+        return $this->layout->place($lines, $color, align: 'left');
+    }
+
+    /**
+     * Two events stack the hour above the title. Three events share one row each,
+     * because six full-size lines do not fit on the panel.
+     *
+     * @return list<ModuleElementBlueprint>
+     */
+    private function pairedEvents(int $count, string $color): array
+    {
+        if ($count <= 2) {
+            $lines = [];
+
+            for ($index = 1; $index <= $count; $index++) {
+                $lines[] = [
+                    'source' => "event.{$index}.time",
+                    'format' => '{value}',
+                    'text' => '',
+                ];
+                $lines[] = [
+                    'source' => "event.{$index}.title",
+                    'format' => '{value}',
+                    'text' => '',
+                ];
+            }
+
+            return $this->layout->place($lines, $color, align: 'left');
+        }
+
+        $rowHeight = Panel::LineBox;
+        $gap = Panel::LineGap;
+        $total = ($rowHeight * $count) + ($gap * ($count - 1));
+        $y = max(0, intdiv(Panel::Height - $total, 2));
+        $timeWidth = 5 * BitmapFont::Advance;
+        $titleX = $timeWidth + $gap;
+        $titleWidth = 5 * BitmapFont::Advance;
+        $elements = [];
+        $sortOrder = 0;
+
+        for ($index = 1; $index <= $count; $index++) {
+            $elements[] = $this->eventText("event.{$index}.time", 0, $y, $timeWidth, $sortOrder, $color);
+            $sortOrder++;
+            $elements[] = $this->eventText("event.{$index}.title", $titleX, $y, $titleWidth, $sortOrder, $color);
+            $sortOrder++;
+            $y += $rowHeight + $gap;
+        }
+
+        return $elements;
+    }
+
+    private function eventText(string $source, int $x, int $y, int $width, int $sortOrder, string $color): ModuleElementBlueprint
+    {
+        return new ModuleElementBlueprint(
+            elementType: ContentElementType::Text,
+            positionX: $x,
+            positionY: $y,
+            width: $width,
+            height: Panel::LineBox,
+            color: $color,
+            data: [
+                'text' => '',
+                'source' => $source,
+                'format' => '{value}',
+                'size' => Panel::LineBox,
+                'align' => 'left',
+                'color' => $color,
+            ],
+            sortOrder: $sortOrder,
+        );
     }
 }

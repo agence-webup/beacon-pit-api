@@ -170,14 +170,15 @@ final class BitmapFont
         '%' => ['11001', '11010', '00100', '01000', '10110', '00110', '00000'],
         '+' => ['00100', '00100', '11111', '00100', '00100', '00000', '00000'],
         '°' => ['01100', '10010', '10010', '01100', '00000', '00000', '00000'],
+        '€' => ['00111', '01000', '11110', '01000', '11110', '01000', '00111'],
     ];
 
     public function normalize(string $text): string
     {
-        $text = str_replace('°', '{DEG}', $text);
+        $text = str_replace(['°', '€'], ['{DEG}', '{EURO}'], $text);
         $text = Str::upper(Str::ascii($text));
 
-        return str_replace('{DEG}', '°', $text);
+        return str_replace(['{DEG}', '{EURO}'], ['°', '€'], $text);
     }
 
     public function measure(string $text, int $scale = 1): int

@@ -105,7 +105,7 @@ class DisplayModulesTest extends TestCase
         $this->assertSame('{value}C', $elements[1]->data['format']);
         $this->assertSame(12, $elements[1]->positionX);
         $this->assertSame(7, $elements[1]->positionY);
-        $this->assertSame('REIMS', $elements[2]->data['text']);
+        $this->assertSame('TROYES', $elements[2]->data['text']);
         $this->assertNull($elements[2]->data['source']);
     }
 
@@ -125,14 +125,13 @@ class DisplayModulesTest extends TestCase
     }
 
     #[Test]
-    public function weather_can_add_humidity_and_a_detailed_layout_drops_the_icon(): void
+    public function weather_humidity_and_wind_replace_the_icon_with_text_lines(): void
     {
         $definition = new WeatherModuleDefinition;
         $compact = $definition->elements(array_replace($definition->defaultParameters(), [
             'show_humidity' => true,
         ]));
         $detailed = $definition->elements(array_replace($definition->defaultParameters(), [
-            'layout' => 'detailed',
             'show_humidity' => true,
             'show_wind' => true,
         ]));
@@ -151,12 +150,16 @@ class DisplayModulesTest extends TestCase
     }
 
     #[Test]
-    public function events_follow_the_requested_count_and_stop_at_four_lines(): void
+    public function events_show_the_time_and_the_title_at_full_size(): void
     {
         $definition = app(ModuleRegistry::class)->get(ContentType::Event);
         $titles = $definition->elements(array_replace($definition->defaultParameters(), [
             'count' => 1,
             'format' => 'title',
+        ]));
+        $two = $definition->elements(array_replace($definition->defaultParameters(), [
+            'count' => 2,
+            'format' => 'time_title',
         ]));
         $three = $definition->elements(array_replace($definition->defaultParameters(), [
             'count' => 3,
@@ -164,8 +167,26 @@ class DisplayModulesTest extends TestCase
         ]));
 
         $this->assertSame(['event.1.title'], $this->sources($titles));
-        $this->assertCount(4, $three);
-        $this->assertSame('event.2.title', $three[3]->data['source']);
+        $this->assertSame(Panel::LineBox, $titles[0]->data['size']);
+
+        $this->assertSame(['event.1.time', 'event.1.title', 'event.2.time', 'event.2.title'], $this->sources($two));
+        $this->assertSame(Panel::LineBox, $two[0]->data['size']);
+        $this->assertGreaterThan($two[0]->positionY, $two[1]->positionY);
+        $this->assertSame($two[0]->positionX, $two[1]->positionX);
+
+        $preview = app(PanelPreview::class)->render($this->scene($two));
+
+        $this->assertSame('#FFFFFF', $preview->get(11, 4));
+
+        $this->assertCount(6, $three);
+        $this->assertSame(Panel::LineBox, $three[0]->data['size']);
+        $this->assertSame($three[0]->positionY, $three[1]->positionY);
+        $this->assertGreaterThan($three[0]->positionX + $three[0]->width, $three[1]->positionX);
+        $this->assertSame('event.3.title', $three[5]->data['source']);
+
+        foreach ($three as $element) {
+            $this->assertElementFits('events', $element);
+        }
     }
 
     #[Test]
@@ -184,17 +205,25 @@ class DisplayModulesTest extends TestCase
 
         $this->assertSame('stats.orders.week.amount', $week[0]->data['source']);
         $this->assertSame('{value}', $week[0]->data['format']);
+
+        $amount = $definition->elements(array_replace($definition->defaultParameters(), [
+            'metric' => 'amount',
+            'layout' => 'top',
+        ]));
+
+        $this->assertSame('{value} €', $amount[0]->data['format']);
+        $this->assertSame(1, $amount[0]->positionY);
     }
 
     #[Test]
     public function domotics_lists_only_the_selected_metrics(): void
     {
         $definition = app(ModuleRegistry::class)->get(ContentType::Domotics);
-        $elements = $definition->elements(array_replace($definition->defaultParameters(), [
-            'metrics' => ['temperature', 'presence'],
-        ]));
+        $elements = $definition->elements($definition->defaultParameters());
 
-        $this->assertSame(['domotics.temperature', 'domotics.presence'], $this->sources($elements));
+        $this->assertSame(['domotics.temperature', 'domotics.consumption'], $this->sources($elements));
+        $this->assertSame('{value}°', $elements[0]->data['format']);
+        $this->assertSame('{value}W', $elements[1]->data['format']);
     }
 
     #[Test]
@@ -210,13 +239,37 @@ class DisplayModulesTest extends TestCase
         $this->assertSame(ContentElementType::Rectangle, $elements[0]->elementType);
         $this->assertSame('#FF0000', $elements[0]->color);
         $this->assertSame('ALERTE', $elements[1]->data['text']);
-        $this->assertSame(8, $elements[1]->positionY);
+        $this->assertSame(13, $elements[1]->positionY);
 
         $preview = app(PanelPreview::class)->render($this->scene($elements));
 
         $this->assertSame('#FF0000', $preview->get(0, 0));
         $this->assertNull($preview->get(0, 2));
-        $this->assertSame('#FF0000', $preview->get(15, 8));
+        $this->assertSame('#FF0000', $preview->get(15, 13));
+    }
+
+    #[Test]
+    public function a_long_alert_wraps_onto_several_red_lines(): void
+    {
+        $elements = (new AlertModuleDefinition)->elements([
+            'message' => "FERMETURE\nEXCEPTIONNELLE",
+            'level' => 'warning',
+            'behavior' => 'static',
+        ]);
+
+        $texts = array_values(array_filter(array_map(
+            fn (ModuleElementBlueprint $element): ?string => $element->elementType === ContentElementType::Text
+                ? $element->data['text']
+                : null,
+            $elements,
+        )));
+
+        $this->assertSame(['FERMETURE', 'EXCEPTIONN', 'ELLE'], $texts);
+        $this->assertSame('#FF0000', $elements[1]->color);
+
+        foreach ($elements as $element) {
+            $this->assertElementFits('alert', $element);
+        }
     }
 
     #[Test]
@@ -239,10 +292,41 @@ class DisplayModulesTest extends TestCase
     }
 
     #[Test]
+    public function welcome_text_wraps_onto_several_lines(): void
+    {
+        $definition = new TextModuleDefinition;
+        $message = collect($definition->filamentFields())->firstWhere('key', 'message');
+        $elements = $definition->elements([
+            'message' => "FERMETURE\nEXCEPTIONNELLE",
+            'layout' => 'center',
+            'color' => '#FFFFFF',
+        ]);
+        $short = $definition->elements([
+            'message' => 'OK',
+            'layout' => 'center',
+            'color' => '#FFFFFF',
+        ]);
+
+        $this->assertSame('textarea', $message['component']);
+        $this->assertSame(['FERMETURE', 'EXCEPTIONN', 'ELLE'], array_map(
+            fn (ModuleElementBlueprint $element): string => $element->data['text'],
+            $elements,
+        ));
+        $this->assertSame(Panel::LineBox, $elements[0]->data['size']);
+        $this->assertSame('center', $elements[0]->data['align']);
+        $this->assertSame('OK', $short[0]->data['text']);
+        $this->assertSame(Panel::LineBox * 2, $short[0]->data['size']);
+
+        foreach ([...$elements, ...$short] as $element) {
+            $this->assertElementFits('text', $element);
+        }
+    }
+
+    #[Test]
     public function clock_and_weather_share_one_screen(): void
     {
         $elements = app(ModuleRegistry::class)->get('clock-weather')->elements([
-            'city' => 'REIMS',
+            'city' => 'TROYES',
             'color' => '#FFFFFF',
         ]);
 
@@ -254,8 +338,26 @@ class DisplayModulesTest extends TestCase
             fn (ModuleElementBlueprint $element): ?string => $element->data['source'],
             $elements,
         ));
-        $this->assertSame('REIMS', $elements[2]->data['text']);
+        $this->assertSame('TROYES', $elements[2]->data['text']);
         $this->assertSame(ContentType::Drawing, app(ModuleRegistry::class)->get('clock-weather')->contentType());
+    }
+
+    #[Test]
+    public function clock_and_weather_follows_the_formats_and_can_hide_the_city(): void
+    {
+        $elements = app(ModuleRegistry::class)->get('clock-weather')->elements([
+            'city' => 'TROYES',
+            'time_format' => 'H:i:s',
+            'temperature_format' => '{value}°',
+            'show_temperature' => true,
+            'show_city' => false,
+            'show_conditions' => true,
+            'color' => '#FFFFFF',
+        ]);
+
+        $this->assertSame(['datetime.time', 'weather.temperature', 'weather.conditions'], $this->sources($elements));
+        $this->assertSame('H:i:s', $elements[0]->data['format']);
+        $this->assertSame('{value}°', $elements[1]->data['format']);
     }
 
     private function assertElementFits(string $module, ModuleElementBlueprint $element): void

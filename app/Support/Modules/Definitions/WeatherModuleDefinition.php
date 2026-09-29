@@ -7,6 +7,7 @@ use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\ModuleElementBlueprint;
 use App\Support\Modules\PanelTextLayout;
+use App\Support\Preview\Panel;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +27,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche la température et, au choix, les conditions, l’humidité ou le vent.';
+        return 'Affiche la ville, la température et les conditions. L’humidité et le vent détaillent l’écran.';
     }
 
     public function contentType(): string
@@ -40,13 +41,12 @@ final class WeatherModuleDefinition implements ModuleDefinition
     public function defaultParameters(): array
     {
         return [
-            'city' => 'REIMS',
+            'city' => 'TROYES',
             'show_temperature' => true,
             'show_conditions' => true,
             'show_humidity' => false,
             'show_wind' => false,
             'temperature_format' => '{value}C',
-            'layout' => 'compact',
             'color' => '#FFFFFF',
         ];
     }
@@ -58,12 +58,11 @@ final class WeatherModuleDefinition implements ModuleDefinition
     {
         return [
             'city' => ['required', 'string', 'max:16'],
-            'show_temperature' => ['required', 'boolean'],
-            'show_conditions' => ['required', 'boolean'],
-            'show_humidity' => ['required', 'boolean'],
-            'show_wind' => ['required', 'boolean'],
+            'show_temperature' => ['boolean'],
+            'show_conditions' => ['boolean'],
+            'show_humidity' => ['boolean'],
+            'show_wind' => ['boolean'],
             'temperature_format' => ['required', 'string', Rule::in(['{value}C', '{value}°'])],
-            'layout' => ['required', 'string', Rule::in(['compact', 'detailed'])],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ];
     }
@@ -79,19 +78,8 @@ final class WeatherModuleDefinition implements ModuleDefinition
                 'component' => FilamentFieldType::Text,
                 'label' => 'Ville',
                 'required' => true,
-                'default' => 'REIMS',
+                'default' => 'TROYES',
                 'helperText' => 'Libellé affiché. Aucune ville n’est interrogée pour l’instant.',
-            ],
-            [
-                'key' => 'layout',
-                'component' => FilamentFieldType::Select,
-                'label' => 'Disposition',
-                'required' => true,
-                'default' => 'compact',
-                'options' => [
-                    'compact' => 'Compacte',
-                    'detailed' => 'Détaillée',
-                ],
             ],
             [
                 'key' => 'temperature_format',
@@ -145,12 +133,28 @@ final class WeatherModuleDefinition implements ModuleDefinition
     public function elements(array $parameters): array
     {
         $color = $this->color($parameters);
-        $layout = is_string($parameters['layout'] ?? null) ? $parameters['layout'] : 'compact';
 
-        if ($layout === 'detailed') {
-            return $this->layout->place($this->detailedLines($parameters), $color, align: 'left');
+        if ($this->usesCompactLayout($parameters)) {
+            return $this->compactElements($parameters, $color);
         }
 
+        return $this->layout->place($this->detailedLines($parameters), $color, align: 'left');
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private function usesCompactLayout(array $parameters): bool
+    {
+        return ! $this->enabled($parameters, 'show_humidity') && ! $this->enabled($parameters, 'show_wind');
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     * @return list<ModuleElementBlueprint>
+     */
+    private function compactElements(array $parameters, string $color): array
+    {
         $elements = [];
 
         if ($this->enabled($parameters, 'show_conditions')) {
@@ -163,19 +167,18 @@ final class WeatherModuleDefinition implements ModuleDefinition
             $lines[] = $this->metric('weather.temperature', $this->string($parameters, 'temperature_format', '{value}C'));
         }
 
-        $lines[] = $this->cityLine($this->string($parameters, 'city', 'REIMS'));
-
-        if ($this->enabled($parameters, 'show_humidity')) {
-            $lines[] = $this->metric('weather.humidity', '{value}%');
-        }
-
-        if ($this->enabled($parameters, 'show_wind')) {
-            $lines[] = $this->metric('weather.wind', '{value}KM');
-        }
+        $lines[] = $this->cityLine($this->string($parameters, 'city', 'TROYES'));
 
         return [
             ...$elements,
-            ...$this->layout->place($lines, $color, align: 'left', x: 12, width: 50, sortOffset: count($elements)),
+            ...$this->layout->place(
+                $lines,
+                $color,
+                align: 'left',
+                x: $elements === [] ? 1 : 12,
+                width: $elements === [] ? Panel::Width - 2 : 50,
+                sortOffset: count($elements),
+            ),
         ];
     }
 
@@ -204,7 +207,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
         }
 
         if (count($lines) < 4) {
-            array_unshift($lines, $this->cityLine($this->string($parameters, 'city', 'REIMS')));
+            $lines[] = $this->cityLine($this->string($parameters, 'city', 'TROYES'));
         }
 
         return array_slice($lines, 0, 4);

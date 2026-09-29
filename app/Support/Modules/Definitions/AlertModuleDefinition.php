@@ -7,6 +7,7 @@ use App\Support\ContentElementType;
 use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\ModuleElementBlueprint;
+use App\Support\Modules\PanelWrappedText;
 use App\Support\Preview\Panel;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,7 @@ final class AlertModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche un message court, avec un niveau et un comportement pour le futur rendu.';
+        return 'Affiche un message en rouge. La taille et les retours à la ligne s’adaptent au texte.';
     }
 
     public function contentType(): string
@@ -40,7 +41,7 @@ final class AlertModuleDefinition implements ModuleDefinition
     {
         return [
             'message' => 'ALERTE',
-            'level' => 'warning',
+            'level' => 'critical',
             'behavior' => 'static',
         ];
     }
@@ -51,7 +52,7 @@ final class AlertModuleDefinition implements ModuleDefinition
     public function parameterValidationRules(): array
     {
         return [
-            'message' => ['required', 'string', 'max:32'],
+            'message' => ['required', 'string', 'max:40'],
             'level' => ['required', 'string', Rule::in(['info', 'warning', 'critical'])],
             'behavior' => ['required', 'string', Rule::in(['static', 'blink'])],
         ];
@@ -65,23 +66,26 @@ final class AlertModuleDefinition implements ModuleDefinition
         return [
             [
                 'key' => 'message',
-                'component' => FilamentFieldType::Text,
+                'component' => FilamentFieldType::Textarea,
                 'label' => 'Message',
                 'required' => true,
                 'default' => 'ALERTE',
-                'helperText' => 'Le texte trop long est coupé par le bord du panneau.',
+                'rows' => 4,
+                'columnSpan' => 'full',
+                'helperText' => 'Jusqu’à 40 caractères. Le texte revient à la ligne, et la taille diminue s’il est long.',
             ],
             [
                 'key' => 'level',
                 'component' => FilamentFieldType::Select,
                 'label' => 'Niveau',
                 'required' => true,
-                'default' => 'warning',
+                'default' => 'critical',
                 'options' => [
                     'info' => 'Information',
                     'warning' => 'Avertissement',
                     'critical' => 'Critique',
                 ],
+                'helperText' => 'Le niveau est enregistré pour le renderer. L’aperçu reste rouge.',
             ],
             [
                 'key' => 'behavior',
@@ -105,15 +109,19 @@ final class AlertModuleDefinition implements ModuleDefinition
     public function elements(array $parameters): array
     {
         $message = is_string($parameters['message'] ?? null) ? $parameters['message'] : 'ALERTE';
-        $level = is_string($parameters['level'] ?? null) ? $parameters['level'] : 'warning';
-        $color = match ($level) {
-            'info' => '#00AAFF',
-            'critical' => '#FF0000',
-            default => '#FFAA00',
-        };
+        $color = '#FF0000';
+        $wrapped = new PanelWrappedText;
+        $lines = $wrapped->lines($message, 'ALERTE');
+        $scale = $wrapped->scale($lines);
+        $lineHeight = Panel::LineBox * $scale;
+        $total = $lineHeight * count($lines);
+        $bar = $total + 2 <= Panel::Height;
+        $available = $bar ? Panel::Height - 2 : Panel::Height;
+        $y = ($bar ? 2 : 0) + max(0, intdiv($available - $total, 2));
+        $elements = [];
 
-        return [
-            new ModuleElementBlueprint(
+        if ($bar) {
+            $elements[] = new ModuleElementBlueprint(
                 elementType: ContentElementType::Rectangle,
                 positionX: 0,
                 positionY: 0,
@@ -126,24 +134,30 @@ final class AlertModuleDefinition implements ModuleDefinition
                     'thickness' => 1,
                 ],
                 sortOrder: 0,
-            ),
-            new ModuleElementBlueprint(
+            );
+        }
+
+        foreach ($lines as $index => $line) {
+            $elements[] = new ModuleElementBlueprint(
                 elementType: ContentElementType::Text,
                 positionX: 0,
-                positionY: 8,
+                positionY: $y,
                 width: Panel::Width,
-                height: Panel::LineBox,
+                height: $lineHeight,
                 color: $color,
                 data: [
-                    'text' => $message,
+                    'text' => $line,
                     'source' => null,
                     'format' => null,
-                    'size' => Panel::LineBox,
+                    'size' => $lineHeight,
                     'align' => 'center',
                     'color' => $color,
                 ],
-                sortOrder: 1,
-            ),
-        ];
+                sortOrder: count($elements),
+            );
+            $y += $lineHeight;
+        }
+
+        return $elements;
     }
 }

@@ -12,6 +12,7 @@ use App\Filament\Resources\Contents\Schemas\ContentInfolist;
 use App\Filament\Resources\Contents\Tables\ContentsTable;
 use App\Models\Content;
 use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Modules\ContentModuleFormState;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -30,11 +31,11 @@ class ContentResource extends Resource
 
     protected static ?string $navigationLabel = 'Contenus';
 
-    protected static string | UnitEnum | null $navigationGroup = LedPanelNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Administration;
 
     protected static ?int $navigationSort = 20;
 
-    protected static string | BackedEnum | null $navigationIcon = Heroicon::OutlinedDocumentText;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -64,6 +65,10 @@ class ContentResource extends Resource
 
     public static function getRelations(): array
     {
+        if (! ContentModuleFormState::OffersFreeElements) {
+            return [];
+        }
+
         return [
             ContentElementsRelationManager::class,
         ];

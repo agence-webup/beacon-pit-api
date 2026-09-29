@@ -164,7 +164,7 @@ class ContentModuleSyncTest extends TestCase
         try {
             $this->syncer()->sync($content, 'fixture-text', [
                 'message' => 'Salon',
-                'city' => 'Reims',
+                'city' => 'Troyes',
             ]);
             $this->fail('Unexpected module parameters should be rejected.');
         } catch (ValidationException $exception) {

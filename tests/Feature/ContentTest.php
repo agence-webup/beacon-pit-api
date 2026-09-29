@@ -7,6 +7,7 @@ use App\Models\ContentElement;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,10 +19,10 @@ class ContentTest extends TestCase
     public function contents_table_is_created_by_migrations(): void
     {
         $this->assertTrue(
-            \Illuminate\Support\Facades\Schema::hasTable('contents'),
+            Schema::hasTable('contents'),
         );
         $this->assertTrue(
-            \Illuminate\Support\Facades\Schema::hasTable('content_elements'),
+            Schema::hasTable('content_elements'),
         );
     }
 
@@ -29,11 +30,11 @@ class ContentTest extends TestCase
     public function content_can_be_created_with_known_type(): void
     {
         $content = Content::factory()->create([
-            'name' => 'Météo Reims',
+            'name' => 'Météo Troyes',
             'content_type' => ContentType::Weather,
         ]);
 
-        $this->assertSame('Météo Reims', $content->name);
+        $this->assertSame('Météo Troyes', $content->name);
         $this->assertSame(ContentType::Weather, $content->content_type);
     }
 

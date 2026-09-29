@@ -83,6 +83,14 @@ final class ModuleParameterFields
             $component->placeholder($field['placeholder']);
         }
 
+        if ($component instanceof Textarea && isset($field['rows'])) {
+            $component->rows((int) $field['rows']);
+        }
+
+        if (($field['columnSpan'] ?? null) === 'full') {
+            $component->columnSpanFull();
+        }
+
         if (in_array($field['component'], [FilamentFieldType::Text, FilamentFieldType::Textarea, FilamentFieldType::Number, FilamentFieldType::Color], true)) {
             $component->live(debounce: 400);
         } else {
