@@ -4,6 +4,7 @@ namespace App\Support\Modules;
 
 use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
+use App\Support\Modules\Definitions\DatetimeModuleDefinition;
 use Illuminate\Contracts\Validation\ValidationRule;
 use InvalidArgumentException;
 
@@ -130,6 +131,8 @@ final class ModuleRegistry
      */
     private function defaultDefinitions(): array
     {
-        return [];
+        return [
+            new DatetimeModuleDefinition,
+        ];
     }
 }

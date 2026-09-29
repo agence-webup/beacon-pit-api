@@ -3,6 +3,7 @@
 namespace Tests\Unit\Modules;
 
 use App\Support\ContentType;
+use App\Support\Modules\Definitions\DatetimeModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
@@ -12,9 +13,13 @@ use Tests\TestCase;
 class ModuleRegistryTest extends TestCase
 {
     #[Test]
-    public function registry_starts_without_built_in_modules(): void
+    public function registry_registers_the_datetime_module(): void
     {
-        $this->assertSame([], app(ModuleRegistry::class)->types());
+        $registry = app(ModuleRegistry::class);
+
+        $this->assertSame([ContentType::Datetime], $registry->types());
+        $this->assertSame(ContentType::Datetime, $registry->get(ContentType::Datetime)->contentType());
+        $this->assertSame('Date / heure', $registry->labels()[ContentType::Datetime]);
     }
 
     #[Test]
@@ -32,12 +37,13 @@ class ModuleRegistryTest extends TestCase
         $registry = new ModuleRegistry;
         $registry->register(new FixtureModuleDefinition);
 
-        $this->assertSame(['fixture-text'], $registry->types());
-        $this->assertInstanceOf(FixtureModuleDefinition::class, $registry->all()[0]);
-        $this->assertSame(['fixture-text' => 'Texte fixe'], $registry->labels());
+        $this->assertSame([ContentType::Datetime, 'fixture-text'], $registry->types());
+        $this->assertInstanceOf(DatetimeModuleDefinition::class, $registry->all()[0]);
+        $this->assertInstanceOf(FixtureModuleDefinition::class, $registry->get('fixture-text'));
+        $this->assertSame('Texte fixe', $registry->labels()['fixture-text']);
         $this->assertSame(
-            ['fixture-text' => 'Module de test qui produit un texte.'],
-            $registry->descriptions(),
+            'Module de test qui produit un texte.',
+            $registry->descriptions()['fixture-text'],
         );
         $this->assertSame(['message' => 'Bonjour'], $registry->defaultParametersFor('fixture-text'));
         $this->assertSame(ContentType::Drawing, $registry->get('fixture-text')->contentType());
