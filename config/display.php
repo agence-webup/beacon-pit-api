@@ -19,18 +19,4 @@ return [
         'ping_interval' => (int) env('DISPLAY_WS_PING_INTERVAL', 30),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Pixel art webhook
-    |--------------------------------------------------------------------------
-    |
-    | The pixel art website pushes its drawings to POST /api/pixel-art with this
-    | token as a Bearer token. Without a token the endpoint refuses every call.
-    |
-    */
-
-    'pixel_art' => [
-        'token' => env('PIXEL_ART_TOKEN'),
-    ],
-
 ];

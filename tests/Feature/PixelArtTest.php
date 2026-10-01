@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuthorizedSender;
 use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayStream;
 use App\Models\PixelArt;
 use App\Support\Modules\ContentModuleSync;
 use App\Support\Preview\PanelPreview;
+use App\Support\SenderAbility;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -16,11 +18,14 @@ class PixelArtTest extends TestCase
 {
     use RefreshDatabase;
 
+    private string $token;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        config(['display.pixel_art.token' => 'secret']);
+        $sender = AuthorizedSender::factory()->allowing([SenderAbility::PixelArt])->create();
+        $this->token = $sender->generateToken();
     }
 
     /**
@@ -44,7 +49,7 @@ class PixelArtTest extends TestCase
     #[Test]
     public function the_website_payload_is_stored(): void
     {
-        $this->withToken('secret')->postJson('/api/pixel-art', $this->payload())
+        $this->withToken($this->token)->postJson('/api/pixel-art', $this->payload())
             ->assertCreated()
             ->assertJsonPath('pixels', 2);
 
@@ -57,7 +62,7 @@ class PixelArtTest extends TestCase
     #[Test]
     public function a_cell_sent_twice_keeps_its_last_color(): void
     {
-        $this->withToken('secret')->postJson('/api/pixel-art', ['drawing' => [
+        $this->withToken($this->token)->postJson('/api/pixel-art', ['drawing' => [
             ['x' => 1, 'y' => 1, 'r' => 255, 'g' => 0, 'b' => 0],
             ['x' => 1, 'y' => 1, 'r' => 0, 'g' => 255, 'b' => 0],
         ]])->assertCreated();
@@ -70,8 +75,6 @@ class PixelArtTest extends TestCase
     {
         $this->postJson('/api/pixel-art', $this->payload())->assertUnauthorized();
         $this->withToken('wrong')->postJson('/api/pixel-art', $this->payload())->assertUnauthorized();
-
-        config(['display.pixel_art.token' => null]);
         $this->withToken('')->postJson('/api/pixel-art', $this->payload())->assertUnauthorized();
 
         $this->assertSame(0, PixelArt::query()->count());
@@ -89,7 +92,7 @@ class PixelArtTest extends TestCase
             [],
             ['drawing' => null],
         ] as $body) {
-            $this->withToken('secret')->postJson('/api/pixel-art', $body)->assertUnprocessable();
+            $this->withToken($this->token)->postJson('/api/pixel-art', $body)->assertUnprocessable();
         }
 
         $this->assertSame(0, PixelArt::query()->count());
@@ -98,7 +101,7 @@ class PixelArtTest extends TestCase
     #[Test]
     public function an_empty_drawing_clears_the_panel_content(): void
     {
-        $this->withToken('secret')->postJson('/api/pixel-art', ['drawing' => []])->assertCreated();
+        $this->withToken($this->token)->postJson('/api/pixel-art', ['drawing' => []])->assertCreated();
 
         $this->assertSame([], app(PanelPreview::class)->renderContent($this->pixelArtContent())->litPixels());
     }
@@ -110,8 +113,8 @@ class PixelArtTest extends TestCase
 
         $this->assertSame([], app(PanelPreview::class)->renderContent($content)->litPixels());
 
-        $this->withToken('secret')->postJson('/api/pixel-art', $this->payload())->assertCreated();
-        $this->withToken('secret')->postJson('/api/pixel-art', $this->payload(255, 0, 0))->assertCreated();
+        $this->withToken($this->token)->postJson('/api/pixel-art', $this->payload())->assertCreated();
+        $this->withToken($this->token)->postJson('/api/pixel-art', $this->payload(255, 0, 0))->assertCreated();
 
         $this->assertSame(
             [[7, 6, '#FF0000'], [58, 10, '#FF0000']],
@@ -135,7 +138,7 @@ class PixelArtTest extends TestCase
             ]);
         }
 
-        $this->withToken('secret')->postJson('/api/pixel-art', $this->payload())->assertCreated();
+        $this->withToken($this->token)->postJson('/api/pixel-art', $this->payload())->assertCreated();
 
         $this->assertTrue(DisplayStream::query()->where('display_id', $showing->id)->first()->needs_refresh);
         $this->assertFalse(DisplayStream::query()->where('display_id', $elsewhere->id)->first()->needs_refresh);

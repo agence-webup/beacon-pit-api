@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\AlertController;
+use App\Http\Controllers\Api\ConsumptionReadingController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\PixelArtController;
-use App\Http\Middleware\EnsurePixelArtToken;
+use App\Http\Middleware\EnsureAuthorizedSender;
+use App\Support\SenderAbility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -9,5 +13,15 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
+// Webhooks pushed by external systems. Each one authenticates with its own authorized sender token.
 Route::post('/pixel-art', [PixelArtController::class, 'store'])
-    ->middleware(EnsurePixelArtToken::class);
+    ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::PixelArt);
+
+Route::post('/orders', [OrderController::class, 'store'])
+    ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Orders);
+
+Route::post('/alerts', [AlertController::class, 'store'])
+    ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Alerts);
+
+Route::post('/consumption', [ConsumptionReadingController::class, 'store'])
+    ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Consumption);
