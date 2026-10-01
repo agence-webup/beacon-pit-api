@@ -26,6 +26,8 @@ final class DisplayStreamRefresher
         private DynamicDisplayRefresh $refresh,
         private DisplayEventLog $events,
         private PlaylistPlayer $playlists,
+        private PlaylistScheduler $schedule,
+        private PlaylistAssignments $assignments,
     ) {}
 
     /**
@@ -46,7 +48,7 @@ final class DisplayStreamRefresher
             $queued += $this->refresh($stream, $moment);
         }
 
-        return $queued;
+        return $queued + $this->schedule->tick($moment);
     }
 
     /**
@@ -228,9 +230,16 @@ final class DisplayStreamRefresher
 
     private function clearAndForget(DisplayStream $stream, string $event, ?string $contentName, ?string $message): int
     {
-        $this->queue->clear((int) $stream->display_id);
-        $this->events->record((int) $stream->display_id, $event, $contentName, $message);
+        $displayId = (int) $stream->display_id;
+        $this->events->record($displayId, $event, $contentName, $message);
         $stream->delete();
+
+        // When the schedule takes over right away, blanking the panel first would only make it flash.
+        if ($this->assignments->activeFor($displayId) !== null) {
+            return 0;
+        }
+
+        $this->queue->clear($displayId);
 
         return 1;
     }

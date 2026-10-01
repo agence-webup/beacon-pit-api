@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Actions\BroadcastActions;
 use App\Models\Display;
+use App\Models\DisplayStream;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -54,12 +55,13 @@ class DisplaysStatusTable extends TableWidget
                             return 'Rien';
                         }
 
+                        $scheduled = $stream->source === DisplayStream::Scheduled ? ' (programmée)' : '';
                         $name = $stream->playlist === null
                             ? ($stream->content->name ?? 'Contenu supprimé')
                             : "Playlist {$stream->playlist->name} › ".($stream->content->name ?? '…');
 
                         return $stream->expires_at === null
-                            ? $name
+                            ? $name.$scheduled
                             : "{$name} (jusqu’à ".$stream->expires_at->timezone(config('app.display_timezone'))->format('H:i:s').')';
                     }),
             ])

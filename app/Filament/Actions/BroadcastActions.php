@@ -7,6 +7,7 @@ use App\Models\Display;
 use App\Models\Playlist;
 use App\Support\Display\DisplayBroadcaster;
 use App\Support\Display\DisplayBroadcastException;
+use App\Support\Display\PlaylistAssignments;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -149,12 +150,17 @@ final class BroadcastActions
             ->color('gray')
             ->requiresConfirmation()
             ->modalHeading('Effacer le panneau')
-            ->modalDescription('Le panneau devient noir et ne réaffichera rien tant qu’un contenu n’est pas diffusé.')
+            ->modalDescription('Le panneau devient noir et ne réaffichera rien tant qu’un contenu n’est pas diffusé, sauf si une playlist programmée est valable : elle reprend alors.')
             ->modalSubmitActionLabel('Effacer')
             ->action(function (Display $record): void {
                 app(DisplayBroadcaster::class)->stop($record);
 
-                Notification::make()->title('Panneau effacé')->success()->send();
+                $resumes = app(PlaylistAssignments::class)->activeFor($record) !== null;
+
+                Notification::make()
+                    ->title($resumes ? 'Playlist programmée reprise' : 'Panneau effacé')
+                    ->success()
+                    ->send();
             });
     }
 

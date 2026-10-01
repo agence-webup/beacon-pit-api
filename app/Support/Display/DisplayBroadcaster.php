@@ -5,6 +5,7 @@ namespace App\Support\Display;
 use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayEvent;
+use App\Models\DisplayPlaylist;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
 use App\Support\Preview\PanelPreview;
@@ -24,6 +25,7 @@ final class DisplayBroadcaster
         private DisplayFrameQueue $queue,
         private DisplayEventLog $events,
         private PlaylistPlayer $playlists,
+        private PlaylistAssignments $assignments,
     ) {}
 
     /**
@@ -76,7 +78,7 @@ final class DisplayBroadcaster
      *
      * @throws DisplayBroadcastException
      */
-    public function showPlaylist(Display $display, Playlist $playlist, ?int $duration = null): array
+    public function showPlaylist(Display $display, Playlist $playlist, ?int $duration = null, ?DisplayPlaylist $assignment = null): array
     {
         if (! $display->enabled) {
             throw new DisplayBroadcastException("Display [{$display->identifier}] is disabled.");
@@ -107,12 +109,14 @@ final class DisplayBroadcaster
         }
 
         $this->queue->push($display->id, $payload);
-        $this->streams->syncForQueuedPlaylist($display, $playlist, $item, $duration);
+        $this->streams->syncForQueuedPlaylist($display, $playlist, $item, $duration, assignment: $assignment);
         $this->events->record(
             $display->id,
             DisplayEvent::Shown,
             $playlist->name,
-            'Playlist — '.($duration === null ? 'jusqu’au prochain contenu' : "pendant {$duration} s"),
+            $assignment !== null
+                ? 'Playlist programmée'
+                : 'Playlist — '.($duration === null ? 'jusqu’au prochain contenu' : "pendant {$duration} s"),
         );
 
         return $payload;
@@ -124,7 +128,11 @@ final class DisplayBroadcaster
     public function stop(Display $display): void
     {
         DisplayStream::query()->where('display_id', $display->id)->delete();
-        $this->queue->clear($display->id);
         $this->events->record($display->id, DisplayEvent::Stopped);
+
+        // The scheduled playlist starts again by itself, so there is no need to blank the panel first.
+        if ($this->assignments->activeFor($display) === null) {
+            $this->queue->clear($display->id);
+        }
     }
 }

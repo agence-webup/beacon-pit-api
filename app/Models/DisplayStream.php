@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'display_id',
+    'source',
+    'display_playlist_id',
     'content_id',
     'playlist_id',
     'playlist_item_id',
@@ -34,6 +36,12 @@ use Illuminate\Support\Carbon;
 ])]
 class DisplayStream extends Model
 {
+    /** Sent by hand, from the admin or display:send. It wins over the schedule. */
+    public const Manual = 'manual';
+
+    /** Started by a playlist assignment ({@see DisplayPlaylist}). */
+    public const Scheduled = 'scheduled';
+
     /**
      * @return array<string, string>
      */
@@ -58,6 +66,11 @@ class DisplayStream extends Model
     public function content(): BelongsTo
     {
         return $this->belongsTo(Content::class);
+    }
+
+    public function assignment(): BelongsTo
+    {
+        return $this->belongsTo(DisplayPlaylist::class, 'display_playlist_id');
     }
 
     public function playlist(): BelongsTo

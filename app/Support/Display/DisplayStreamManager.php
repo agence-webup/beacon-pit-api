@@ -4,6 +4,7 @@ namespace App\Support\Display;
 
 use App\Models\Content;
 use App\Models\Display;
+use App\Models\DisplayPlaylist;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
@@ -27,12 +28,12 @@ final class DisplayStreamManager
     /**
      * @param  PlaylistItem  $item  The item whose content was just queued.
      */
-    public function syncForQueuedPlaylist(Display $display, Playlist $playlist, PlaylistItem $item, ?int $duration, ?Carbon $at = null): void
+    public function syncForQueuedPlaylist(Display $display, Playlist $playlist, PlaylistItem $item, ?int $duration, ?Carbon $at = null, ?DisplayPlaylist $assignment = null): void
     {
-        $this->sync($display, $item->content, $playlist, $item, $duration, $at ?? now());
+        $this->sync($display, $item->content, $playlist, $item, $duration, $at ?? now(), $assignment);
     }
 
-    private function sync(Display $display, Content $content, ?Playlist $playlist, ?PlaylistItem $item, ?int $duration, Carbon $moment): void
+    private function sync(Display $display, Content $content, ?Playlist $playlist, ?PlaylistItem $item, ?int $duration, Carbon $moment, ?DisplayPlaylist $assignment = null): void
     {
         $current = DisplayStream::query()->where('display_id', $display->id)->first();
 
@@ -43,6 +44,8 @@ final class DisplayStreamManager
         DisplayStream::query()->updateOrCreate(
             ['display_id' => $display->id],
             [
+                'source' => $assignment === null ? DisplayStream::Manual : DisplayStream::Scheduled,
+                'display_playlist_id' => $assignment?->id,
                 'content_id' => $content->id,
                 'playlist_id' => $playlist?->id,
                 'playlist_item_id' => $item?->id,
@@ -68,6 +71,11 @@ final class DisplayStreamManager
     {
         if ($current === null || $current->isExpired($moment)) {
             return [$current?->previous_content_id, $current?->previous_playlist_id, $current?->previous_expires_at];
+        }
+
+        // The schedule starts the playlist again by itself: nothing to hand back.
+        if ($current->source === DisplayStream::Scheduled) {
+            return [null, null, null];
         }
 
         if ($current->previous_content_id !== null) {
