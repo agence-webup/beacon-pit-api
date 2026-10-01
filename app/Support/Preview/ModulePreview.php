@@ -33,7 +33,7 @@ final class ModulePreview
             $definition->elements($resolved),
         );
 
-        return $this->preview->render($elements, $at);
+        return $this->preview->renderModuleElements($elements, $module, $resolved, $at);
     }
 
     /**

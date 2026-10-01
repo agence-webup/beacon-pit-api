@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Content;
+use App\Models\Playlist;
+use App\Models\PlaylistItem;
 use App\Support\ContentType;
 use App\Support\Modules\ContentModuleSync;
+use App\Support\Preview\ModulePreview;
 use App\Support\Preview\PanelPreview;
+use App\Support\Preview\PlaylistPreview;
 use App\Support\Preview\PreviewSourceRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -98,7 +102,7 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertNotEmpty($preview->litPixels());
 
         Http::assertSentCount(2);
-        Http::assertSent(fn (Request $request): bool => $request->data()['q'] === 'Troyes,FR');
+        Http::assertSent(fn (Request $request): bool => ($request->data()['q'] ?? null) === 'Troyes,FR');
     }
 
     #[Test]
@@ -124,7 +128,7 @@ class WeatherModuleOpenWeatherTest extends TestCase
 
         app(PanelPreview::class)->renderContent($synced);
 
-        Http::assertSent(fn (Request $request): bool => $request->data()['q'] === 'Lyon,FR');
+        Http::assertSent(fn (Request $request): bool => ($request->data()['q'] ?? null) === 'Lyon,FR');
     }
 
     #[Test]
@@ -143,5 +147,98 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('UV3', $registry->resolve('weather.uv', 'UV{value}', $at));
 
         Http::assertNothingSent();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fakeWeather(): array
+    {
+        return [
+            'api.openweathermap.org/data/2.5/weather*' => Http::response([
+                'name' => 'Paris',
+                'main' => ['temp' => 20.0, 'humidity' => 50],
+                'weather' => [['main' => 'Clear', 'description' => 'clear sky']],
+                'wind' => ['speed' => 1.0],
+                'coord' => ['lat' => 48.85, 'lon' => 2.35],
+            ]),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response('4'),
+        ];
+    }
+
+    private function sentCities(): array
+    {
+        return Http::recorded()
+            ->map(fn (array $pair): ?string => $pair[0]->data()['q'] ?? null)
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    #[Test]
+    public function playlist_preview_uses_each_weather_content_city(): void
+    {
+        Http::fake($this->fakeWeather());
+
+        $playlist = Playlist::factory()->create();
+
+        foreach (['PARIS', 'REIMS'] as $order => $city) {
+            $content = Content::factory()->create(['name' => "Météo {$city}"]);
+            app(ContentModuleSync::class)->sync($content, ContentType::Weather, ['city' => $city]);
+            PlaylistItem::factory()->for($playlist)->for($content)->create(['order' => $order + 1]);
+        }
+
+        app(PlaylistPreview::class)->frames($playlist->fresh());
+
+        $this->assertSame(['Paris,FR', 'Reims,FR'], $this->sentCities());
+    }
+
+    #[Test]
+    public function module_preview_uses_the_form_city(): void
+    {
+        Http::fake($this->fakeWeather());
+
+        app(ModulePreview::class)->render(ContentType::Weather, ['city' => 'PARIS']);
+
+        $this->assertSame(['Paris,FR'], $this->sentCities());
+    }
+
+    #[Test]
+    public function weather_city_does_not_leak_into_the_next_render(): void
+    {
+        Http::fake($this->fakeWeather());
+
+        $weather = Content::factory()->create();
+        app(ContentModuleSync::class)->sync($weather, ContentType::Weather, ['city' => 'PARIS']);
+        $other = Content::factory()->create();
+        app(ContentModuleSync::class)->sync($other, ContentType::Weather, ['city' => 'REIMS']);
+
+        $preview = app(PanelPreview::class);
+        $preview->renderContent($weather->fresh());
+        $preview->renderContent($other->fresh());
+        $this->assertSame(['Paris,FR', 'Reims,FR'], $this->sentCities());
+
+        Cache::flush();
+        Http::fake($this->fakeWeather());
+        app(PanelPreview::class)->render([]);
+        app(PreviewSourceRegistry::class)->resolve('weather.temperature', '{value}', Carbon::now());
+
+        $this->assertSame(['Troyes,FR'], $this->sentCities());
+    }
+
+    #[Test]
+    public function unknown_city_falls_back_to_the_sample_values(): void
+    {
+        Http::fake([
+            'api.openweathermap.org/data/2.5/weather*' => Http::response(['cod' => '404', 'message' => 'city not found'], 404),
+        ]);
+
+        $content = Content::factory()->create();
+        $synced = app(ContentModuleSync::class)->sync($content, ContentType::Weather, ['city' => 'ZZZZ']);
+
+        $preview = app(PanelPreview::class)->renderContent($synced);
+
+        $this->assertNotEmpty($preview->litPixels());
+        $this->assertSame('18C', app(PreviewSourceRegistry::class)->resolve('weather.temperature', '{value}C', Carbon::now()));
     }
 }

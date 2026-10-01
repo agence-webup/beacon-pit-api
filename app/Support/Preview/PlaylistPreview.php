@@ -32,7 +32,7 @@ final class PlaylistPreview
         $content = $item->content;
         $buffer = $content === null
             ? PixelBuffer::blank()
-            : $this->preview->render($content->elements, $at);
+            : $this->preview->renderContent($content, $at);
 
         return new PlaylistFrame(
             order: $item->order,

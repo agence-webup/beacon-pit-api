@@ -43,34 +43,43 @@ final class PanelPreview
     public function renderContent(Content $content, ?CarbonInterface $at = null): PixelBuffer
     {
         $content->load('elements');
-        $this->applyWeatherContext($content);
+        $settings = $content->moduleSettings();
+
+        return $this->renderModuleElements(
+            $content->elements,
+            $settings?->module,
+            $settings->parameters ?? [],
+            $at,
+        );
+    }
+
+    /**
+     * Render elements produced by a module, using the module's city for weather sources.
+     *
+     * @param  iterable<ContentElement>  $elements
+     * @param  array<string, mixed>  $parameters
+     */
+    public function renderModuleElements(iterable $elements, ?string $module, array $parameters, ?CarbonInterface $at = null): PixelBuffer
+    {
+        $this->applyWeatherContext($module, $parameters);
 
         try {
-            return $this->render($content->elements, $at);
+            return $this->render($elements, $at);
         } finally {
             $this->weatherContext->clear();
         }
     }
 
-    private function applyWeatherContext(Content $content): void
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private function applyWeatherContext(?string $module, array $parameters): void
     {
-        $settings = $content->moduleSettings();
+        $city = $parameters['city'] ?? null;
 
-        if ($settings === null) {
-            $this->weatherContext->clear();
-
-            return;
-        }
-
-        if (! in_array($settings->module, [ContentType::Weather, 'clock-weather'], true)) {
-            $this->weatherContext->clear();
-
-            return;
-        }
-
-        $city = $settings->parameters['city'] ?? null;
-
-        if (! is_string($city) || trim($city) === '') {
+        if (! in_array($module, [ContentType::Weather, 'clock-weather'], true)
+            || ! is_string($city)
+            || trim($city) === '') {
             $this->weatherContext->clear();
 
             return;
