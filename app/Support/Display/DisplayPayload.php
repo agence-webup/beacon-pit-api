@@ -25,11 +25,11 @@ final class DisplayPayload
     public const InfiniteDuration = 86400;
 
     /**
-     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
+     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, name?: string, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
      */
     public static function fromContent(Content $content, PixelBuffer $buffer, int $duration, ?string $id = null): array
     {
-        return self::make($buffer, self::modeFor($content), $duration, $id);
+        return self::make($buffer, self::modeFor($content), $duration, $id, $content->name);
     }
 
     /**
@@ -50,9 +50,10 @@ final class DisplayPayload
     }
 
     /**
-     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
+     * @param  string|null  $name  The content name, only used by the node to enrich its logs.
+     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, name?: string, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
      */
-    public static function make(PixelBuffer $buffer, string $mode, int $duration, ?string $id = null): array
+    public static function make(PixelBuffer $buffer, string $mode, int $duration, ?string $id = null, ?string $name = null): array
     {
         if ($mode !== self::Display && $mode !== self::Alert) {
             throw new InvalidArgumentException('Display mode must be DISPLAY or ALERT.');
@@ -78,6 +79,7 @@ final class DisplayPayload
             'id' => $id,
             'mode' => $mode,
             'duration' => $duration,
+            ...($name === null || $name === '' ? [] : ['name' => $name]),
             'width' => $buffer->width,
             'height' => $buffer->height,
             'pixels' => $buffer->litPixels(),

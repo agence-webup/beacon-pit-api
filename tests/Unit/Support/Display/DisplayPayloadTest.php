@@ -32,7 +32,7 @@ class DisplayPayloadTest extends TestCase
     {
         $buffer = new PixelBuffer;
         $buffer->set(10, 5, '#FF0000');
-        $content = new Content(['content_type' => ContentType::Drawing]);
+        $content = new Content(['content_type' => ContentType::Drawing, 'name' => 'Accueil']);
 
         $payload = DisplayPayload::fromContent($content, $buffer, 30, 'welcome-001');
 
@@ -42,6 +42,7 @@ class DisplayPayloadTest extends TestCase
             'id' => 'welcome-001',
             'mode' => 'DISPLAY',
             'duration' => 30,
+            'name' => 'Accueil',
             'width' => 64,
             'height' => 32,
             'pixels' => [
@@ -52,6 +53,14 @@ class DisplayPayloadTest extends TestCase
         $this->assertIsInt($payload['duration']);
         $this->assertIsInt($payload['pixels'][0][0]);
         $this->assertIsInt($payload['pixels'][0][1]);
+    }
+
+    #[Test]
+    public function a_frame_without_a_content_name_leaves_the_name_out(): void
+    {
+        $payload = DisplayPayload::make(PixelBuffer::blank(), DisplayPayload::Display, 30);
+
+        $this->assertArrayNotHasKey('name', $payload);
     }
 
     #[Test]

@@ -49,6 +49,7 @@ final class DisplayFrameDispatcher
             Log::info('Display frame sent', [
                 'display_id' => $frame->display_id,
                 'id' => $frame->frame_id,
+                'name' => $payload['name'] ?? null,
                 'pixels' => is_array($payload['pixels'] ?? null) ? count($payload['pixels']) : 0,
             ]);
 
