@@ -137,6 +137,16 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
 
+## Note pour le dev
+
+Le serveur WebSocket garde le code PHP en mémoire : après une modification du code (rendu, flux d'affichage, WebSocket…), le recharger avec :
+
+```bash
+./vendor/bin/sail restart display-websocket
+```
+
+Le Raspberry se reconnecte seul en quelques secondes et reçoit à nouveau le contenu affiché. Les changements de contenu faits dans l'admin n'ont pas besoin de ce redémarrage.
+
 ## Dépôt Git
 
 Dépôt **local** pour l’instant : pas de remote GitHub configuré par défaut. Ne pas versionner `.env`, `vendor/`, `node_modules/` ni autres secrets (voir `.gitignore`).
