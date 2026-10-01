@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Something worth remembering about a display: a change of what it shows, or an error.
+ *
+ * Re-renders of a dynamic content (a clock ticking) are not events.
+ */
+#[Fillable(['display_id', 'type', 'content_name', 'message', 'created_at'])]
+class DisplayEvent extends Model
+{
+    use MassPrunable;
+
+    public const UPDATED_AT = null;
+
+    /** A content was sent to the panel. */
+    public const Shown = 'shown';
+
+    /** A temporary content ended and the panel went back to the previous one. */
+    public const Restored = 'restored';
+
+    /** A temporary content ended and the panel was blanked. */
+    public const Ended = 'ended';
+
+    /** The panel was blanked from the admin. */
+    public const Stopped = 'stopped';
+
+    /** The displayed content was disabled or deleted and the panel was blanked. */
+    public const Removed = 'removed';
+
+    /** The panel or the server refused a frame. */
+    public const Error = 'error';
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['created_at' => 'datetime'];
+    }
+
+    public function display(): BelongsTo
+    {
+        return $this->belongsTo(Display::class);
+    }
+
+    /**
+     * @return Builder<DisplayEvent>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subDays(30));
+    }
+
+    public static function label(string $type): string
+    {
+        return match ($type) {
+            self::Shown => 'Diffusion',
+            self::Restored => 'Retour au contenu',
+            self::Ended => 'Fin de diffusion',
+            self::Stopped => 'Panneau effacé',
+            self::Removed => 'Contenu retiré',
+            self::Error => 'Erreur',
+            default => $type,
+        };
+    }
+
+    public static function color(string $type): string
+    {
+        return match ($type) {
+            self::Shown, self::Restored => 'success',
+            self::Error => 'danger',
+            self::Removed => 'warning',
+            default => 'gray',
+        };
+    }
+}

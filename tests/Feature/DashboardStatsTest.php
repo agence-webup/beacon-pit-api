@@ -5,15 +5,23 @@ namespace Tests\Feature;
 use App\Filament\Widgets\DisplaysStatusTable;
 use App\Filament\Widgets\OfflineDisplaysAlert;
 use App\Filament\Widgets\PanelStatsOverview;
+use App\Filament\Widgets\RecentActivityTable;
 use App\Models\Content;
 use App\Models\Display;
+use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
 use App\Models\User;
+use App\Support\ContentType;
+use App\Support\Display\DisplayBroadcaster;
+use App\Support\Display\DisplayEventLog;
+use App\Support\Display\DisplayFrameReceipt;
+use App\Support\Display\DisplayStreamRefresher;
 use App\Support\Modules\ContentModuleSync;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -125,6 +133,69 @@ class DashboardStatsTest extends TestCase
         Livewire::test(DisplaysStatusTable::class)->callTableAction('stopDisplay', $display);
 
         $this->assertSame(0, DisplayStream::query()->count());
+    }
+
+    #[Test]
+    public function the_activity_feed_lists_changes_and_errors_but_not_clock_refreshes(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-01 10:00:00'));
+        $display = Display::factory()->for($this->user)->create(['name' => 'Hall']);
+        $clock = Content::factory()->create(['name' => 'Horloge', 'enabled' => true]);
+        app(ContentModuleSync::class)->sync($clock, ContentType::Datetime, ['display' => 'time', 'time_format' => 'H:i:s']);
+        $alert = Content::factory()->create(['name' => 'Alerte', 'enabled' => true]);
+        app(ContentModuleSync::class)->sync($alert, 'text', ['message' => 'ALERTE']);
+
+        $this->artisan('display:send', ['identifier' => $display->identifier, 'content' => (string) $clock->id])->assertSuccessful();
+        DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+
+        for ($i = 0; $i < 5; $i++) {
+            DisplayStream::query()->update(['last_refreshed_at' => now()]);
+            $this->travel(1)->seconds();
+            app(DisplayStreamRefresher::class)->refreshDue();
+            DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+        }
+
+        $this->artisan('display:send', ['identifier' => $display->identifier, 'content' => (string) $alert->id, '--duration' => 5])->assertSuccessful();
+        $this->travel(6)->seconds();
+        app(DisplayStreamRefresher::class)->refreshDue();
+
+        app(DisplayFrameReceipt::class)->rejected($display, ['protocol_version' => 1, 'message' => 'Invalid pixel color']);
+
+        $this->assertSame(
+            [DisplayEvent::Shown, DisplayEvent::Shown, DisplayEvent::Restored, DisplayEvent::Error],
+            DisplayEvent::query()->orderBy('id')->pluck('type')->all(),
+        );
+        $this->assertGreaterThan(5, DisplayFrame::query()->count());
+
+        Livewire::test(RecentActivityTable::class)
+            ->assertSee('Diffusion')
+            ->assertSee('Retour au contenu')
+            ->assertSee('Alerte')
+            ->assertSee('Invalid pixel color');
+    }
+
+    #[Test]
+    public function the_feed_records_stops_removed_contents_and_hides_other_users_events(): void
+    {
+        $display = Display::factory()->for($this->user)->create();
+        $foreign = Display::factory()->create();
+        $content = Content::factory()->create(['name' => 'Texte', 'enabled' => true]);
+        app(ContentModuleSync::class)->sync($content, 'text', ['message' => 'BONJOUR']);
+        app(DisplayEventLog::class)->record($foreign->id, DisplayEvent::Error, null, 'Secret d’un autre client');
+
+        app(DisplayBroadcaster::class)->show($display, $content);
+        $content->fresh()->update(['enabled' => false]);
+        app(DisplayStreamRefresher::class)->refreshDue();
+        app(DisplayBroadcaster::class)->stop($display);
+
+        $this->assertSame(
+            [DisplayEvent::Shown, DisplayEvent::Removed, DisplayEvent::Stopped],
+            DisplayEvent::query()->where('display_id', $display->id)->orderBy('id')->pluck('type')->all(),
+        );
+
+        Livewire::test(RecentActivityTable::class)
+            ->assertSee('Contenu désactivé')
+            ->assertDontSee('Secret d’un autre client');
     }
 
     private function frame(Display $display, string $status): DisplayFrame

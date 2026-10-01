@@ -3,6 +3,7 @@
 namespace App\Support\Display;
 
 use App\Models\Content;
+use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
 use App\Models\DisplayStream;
 use App\Support\Preview\PanelPreview;
@@ -22,6 +23,7 @@ final class DisplayStreamRefresher
         private PanelPreview $preview,
         private DisplayFrameQueue $queue,
         private DynamicDisplayRefresh $refresh,
+        private DisplayEventLog $events,
     ) {}
 
     /**
@@ -77,7 +79,12 @@ final class DisplayStreamRefresher
         $content = $stream->content;
 
         if ($content === null || ! $content->enabled) {
-            return $this->clearAndForget($stream);
+            return $this->clearAndForget(
+                $stream,
+                DisplayEvent::Removed,
+                $content?->name,
+                $content === null ? 'Contenu supprimé' : 'Contenu désactivé',
+            );
         }
 
         $edited = $stream->needs_refresh;
@@ -94,7 +101,7 @@ final class DisplayStreamRefresher
         $payload = $this->payload($stream, $content, $moment);
 
         if ($payload === null) {
-            return $this->clearAndForget($stream);
+            return $this->clearAndForget($stream, DisplayEvent::Error, $content->name, 'Rendu impossible');
         }
 
         $unchanged = $edited
@@ -128,13 +135,14 @@ final class DisplayStreamRefresher
      */
     private function endTemporary(DisplayStream $stream, Carbon $moment): int
     {
+        $ended = $stream->content;
         $previous = $stream->previous_content_id === null ? null : Content::query()->find($stream->previous_content_id);
         $previousExpiresAt = $stream->previous_expires_at;
 
         if ($previous === null
             || ! $previous->enabled
             || ($previousExpiresAt !== null && $moment->gte($previousExpiresAt))) {
-            return $this->clearAndForget($stream);
+            return $this->clearAndForget($stream, DisplayEvent::Ended, $ended?->name, 'Durée écoulée');
         }
 
         $stream->forceFill([
@@ -148,13 +156,15 @@ final class DisplayStreamRefresher
             'needs_refresh' => true,
         ])->save();
         $stream->setRelation('content', $previous);
+        $this->events->record((int) $stream->display_id, DisplayEvent::Restored, $previous->name, $ended === null ? null : "Fin de « {$ended->name} »");
 
         return $this->refresh($stream, $moment, force: true);
     }
 
-    private function clearAndForget(DisplayStream $stream): int
+    private function clearAndForget(DisplayStream $stream, string $event, ?string $contentName, ?string $message): int
     {
         $this->queue->clear((int) $stream->display_id);
+        $this->events->record((int) $stream->display_id, $event, $contentName, $message);
         $stream->delete();
 
         return 1;

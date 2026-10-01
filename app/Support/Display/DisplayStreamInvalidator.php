@@ -4,6 +4,7 @@ namespace App\Support\Display;
 
 use App\Models\Content;
 use App\Models\ContentElement;
+use App\Models\DisplayEvent;
 use App\Models\DisplayStream;
 
 /**
@@ -14,7 +15,10 @@ use App\Models\DisplayStream;
  */
 final class DisplayStreamInvalidator
 {
-    public function __construct(private DisplayFrameQueue $queue) {}
+    public function __construct(
+        private DisplayFrameQueue $queue,
+        private DisplayEventLog $events,
+    ) {}
 
     public function contentSaved(Content $content): void
     {
@@ -34,8 +38,9 @@ final class DisplayStreamInvalidator
         DisplayStream::query()
             ->where('content_id', $content->id)
             ->get()
-            ->each(function (DisplayStream $stream): void {
+            ->each(function (DisplayStream $stream) use ($content): void {
                 $this->queue->clear((int) $stream->display_id);
+                $this->events->record((int) $stream->display_id, DisplayEvent::Removed, $content->name, 'Contenu supprimé');
                 $stream->delete();
             });
     }

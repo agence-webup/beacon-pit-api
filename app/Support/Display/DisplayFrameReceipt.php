@@ -3,6 +3,7 @@
 namespace App\Support\Display;
 
 use App\Models\Display;
+use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
 use Illuminate\Support\Facades\Log;
 
@@ -90,6 +91,8 @@ final class DisplayFrameReceipt
                 'error_message' => $text,
             ])->save();
         }
+
+        app(DisplayEventLog::class)->record((int) $display->id, DisplayEvent::Error, null, $text);
 
         Log::warning('Display frame rejected', [
             'display_id' => $display->id,

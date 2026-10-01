@@ -4,6 +4,7 @@ namespace App\Support\Display;
 
 use App\Models\Content;
 use App\Models\Display;
+use App\Models\DisplayEvent;
 use App\Models\DisplayStream;
 use App\Support\Preview\PanelPreview;
 use InvalidArgumentException;
@@ -20,6 +21,7 @@ final class DisplayBroadcaster
         private PanelPreview $preview,
         private DisplayStreamManager $streams,
         private DisplayFrameQueue $queue,
+        private DisplayEventLog $events,
     ) {}
 
     /**
@@ -54,6 +56,12 @@ final class DisplayBroadcaster
 
         $this->queue->push($display->id, $payload);
         $this->streams->syncForQueuedContent($display, $content, $duration);
+        $this->events->record(
+            $display->id,
+            DisplayEvent::Shown,
+            $content->name,
+            $duration === null ? 'Jusqu’au prochain contenu' : "Pendant {$duration} s",
+        );
 
         return $payload;
     }
@@ -65,5 +73,6 @@ final class DisplayBroadcaster
     {
         DisplayStream::query()->where('display_id', $display->id)->delete();
         $this->queue->clear($display->id);
+        $this->events->record($display->id, DisplayEvent::Stopped);
     }
 }

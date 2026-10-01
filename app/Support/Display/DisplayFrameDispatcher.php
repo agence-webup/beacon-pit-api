@@ -2,6 +2,7 @@
 
 namespace App\Support\Display;
 
+use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
 use App\Models\DisplayStream;
 use Illuminate\Support\Facades\Log;
@@ -11,7 +12,10 @@ use Illuminate\Support\Facades\Log;
  */
 final class DisplayFrameDispatcher
 {
-    public function __construct(private DisplayConnectionRegistry $connections) {}
+    public function __construct(
+        private DisplayConnectionRegistry $connections,
+        private DisplayEventLog $events,
+    ) {}
 
     public function flush(): int
     {
@@ -69,6 +73,8 @@ final class DisplayFrameDispatcher
             'status' => DisplayFrame::Rejected,
             'error_message' => $message,
         ])->save();
+
+        $this->events->record((int) $frame->display_id, DisplayEvent::Error, null, $message);
 
         Log::warning('Display frame rejected', [
             'display_id' => $frame->display_id,
