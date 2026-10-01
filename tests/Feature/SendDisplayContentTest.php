@@ -6,6 +6,7 @@ use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayFrame;
 use App\Support\ContentType;
+use App\Support\Display\DisplayPayload;
 use App\Support\Modules\ContentModuleSync;
 use App\Support\Preview\PanelPreview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,7 +47,7 @@ class SendDisplayContentTest extends TestCase
         $this->assertSame(1, $frame->payload['protocol_version']);
         $this->assertIsInt($frame->payload['protocol_version']);
         $this->assertSame('DISPLAY', $frame->payload['mode']);
-        $this->assertSame(30, $frame->payload['duration']);
+        $this->assertSame(DisplayPayload::InfiniteDuration, $frame->payload['duration']);
         $this->assertIsInt($frame->payload['duration']);
         $this->assertSame(64, $frame->payload['width']);
         $this->assertSame(32, $frame->payload['height']);

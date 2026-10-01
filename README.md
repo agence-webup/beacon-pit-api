@@ -111,11 +111,23 @@ Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défau
 ./vendor/bin/sail artisan display:websocket     # laisser ouvert
 ```
 
-Envoyer un contenu à un panneau connecté :
+Afficher un contenu sur un panneau :
 
 ```bash
-./vendor/bin/sail artisan display:send <identifier> "<contenu>"
+./vendor/bin/sail artisan display:send <identifier> "<contenu>"                  # reste affiché jusqu'au prochain envoi
+./vendor/bin/sail artisan display:send <identifier> "<contenu>" --duration=30    # temporaire : revient au contenu précédent
 ```
+
+Chaque display garde un **état voulu** (table `display_streams`) que le processus `display:websocket` maintient :
+
+- sans `--duration`, le contenu reste affiché indéfiniment (le payload annonce 86400 s, la durée est informative côté Node) ;
+- modifier un contenu (ou ses éléments) affiché met à jour tous les panneaux concernés en ~1 s, sans renvoyer de commande ; aucune trame n'est envoyée si le rendu n'a pas changé ;
+- un contenu temporaire redonne la main au contenu qu'il recouvrait à la fin de sa durée, ou efface le panneau s'il n'y en avait pas ;
+- désactiver ou supprimer le contenu affiché efface le panneau ;
+- à la reconnexion du Raspberry, l'état voulu est renvoyé ;
+- les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
+
+Après une mise à jour du code, relancer `display:websocket` (le processus garde l'ancien code en mémoire).
 
 Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, c'est presque toujours que `display:websocket` n'est pas lancé. Checklist complète (SSH, Cursor, dépannage) : README de `led-panel-node`.
 

@@ -48,7 +48,7 @@ class DisplayStreamRefreshTest extends TestCase
     }
 
     #[Test]
-    public function display_send_starts_a_stream_for_a_clock_but_not_for_static_text(): void
+    public function display_send_records_the_wanted_state_for_a_clock_and_for_static_text(): void
     {
         Display::factory()->create(['identifier' => 'panel-64x32', 'enabled' => true]);
         $clock = $this->clockContent();
@@ -72,7 +72,11 @@ class DisplayStreamRefreshTest extends TestCase
             'content' => (string) $welcome->id,
         ])->assertSuccessful();
 
-        $this->assertSame(0, DisplayStream::query()->count());
+        $stream = DisplayStream::query()->sole();
+        $this->assertSame($welcome->id, $stream->content_id);
+        $this->assertNull($stream->duration_seconds);
+        $this->assertNull($stream->expires_at);
+        $this->assertNull($stream->refresh_interval_seconds);
         $this->assertSame(2, DisplayFrame::query()->count());
     }
 
@@ -133,6 +137,194 @@ class DisplayStreamRefreshTest extends TestCase
         $this->assertNotSame($first['id'], $second['id']);
         $this->assertNotSame($first['pixels'], $second['pixels']);
         $this->assertSame(2, DisplayFrame::query()->where('status', DisplayFrame::Sent)->count());
+    }
+
+    #[Test]
+    public function a_content_without_duration_stays_on_the_display_and_is_never_expired(): void
+    {
+        $display = Display::factory()->create(['identifier' => 'panel-64x32']);
+        $content = $this->textContent('BONJOUR');
+
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $content->id])
+            ->assertSuccessful();
+
+        $this->travel(7)->days();
+
+        $this->assertSame(0, app(DisplayStreamRefresher::class)->refreshDue());
+        $this->assertSame($content->id, DisplayStream::query()->where('display_id', $display->id)->sole()->content_id);
+    }
+
+    #[Test]
+    public function editing_the_displayed_content_replaces_the_waiting_frame_with_a_fresh_one(): void
+    {
+        Display::factory()->create(['identifier' => 'panel-64x32']);
+        $content = $this->textContent('BONJOUR');
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $content->id])
+            ->assertSuccessful();
+        $first = DisplayFrame::query()->sole();
+
+        app(ContentModuleSync::class)->sync($content->fresh(), 'text', ['message' => 'AU REVOIR']);
+
+        $this->assertTrue(DisplayStream::query()->sole()->needs_refresh);
+        $this->assertSame(1, app(DisplayStreamRefresher::class)->refreshDue());
+
+        $frame = DisplayFrame::query()->sole();
+        $this->assertNotSame($first->frame_id, $frame->frame_id);
+        $this->assertNotSame($first->payload['pixels'], $frame->payload['pixels']);
+        $this->assertFalse(DisplayStream::query()->sole()->needs_refresh);
+        $this->assertSame(0, app(DisplayStreamRefresher::class)->refreshDue());
+    }
+
+    #[Test]
+    public function saving_a_content_without_visible_change_does_not_resend_the_frame(): void
+    {
+        $display = Display::factory()->create(['identifier' => 'panel-64x32']);
+        $content = $this->textContent('BONJOUR');
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $content->id])
+            ->assertSuccessful();
+        DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+
+        $content->fresh()->update(['description' => 'Nouvelle description']);
+
+        $this->assertSame(0, app(DisplayStreamRefresher::class)->refreshDue());
+        $this->assertSame(1, DisplayFrame::query()->where('display_id', $display->id)->count());
+        $this->assertFalse(DisplayStream::query()->sole()->needs_refresh);
+    }
+
+    #[Test]
+    public function an_edit_shows_on_every_display_showing_the_content(): void
+    {
+        Display::factory()->create(['identifier' => 'panel-a']);
+        Display::factory()->create(['identifier' => 'panel-b']);
+        $content = $this->textContent('BONJOUR');
+
+        foreach (['panel-a', 'panel-b'] as $identifier) {
+            $this->artisan('display:send', ['identifier' => $identifier, 'content' => (string) $content->id])->assertSuccessful();
+        }
+
+        app(ContentModuleSync::class)->sync($content->fresh(), 'text', ['message' => 'AU REVOIR']);
+
+        $this->assertSame(2, app(DisplayStreamRefresher::class)->refreshDue());
+        $this->assertSame(2, DisplayFrame::query()->count());
+    }
+
+    #[Test]
+    public function disabling_or_deleting_the_displayed_content_clears_the_panel(): void
+    {
+        $display = Display::factory()->create(['identifier' => 'panel-64x32']);
+        $content = $this->textContent('BONJOUR');
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $content->id])
+            ->assertSuccessful();
+
+        $content->fresh()->update(['enabled' => false]);
+
+        $this->assertSame(1, app(DisplayStreamRefresher::class)->refreshDue());
+        $this->assertSame('clear', DisplayFrame::query()->sole()->payload['type']);
+        $this->assertSame(0, DisplayStream::query()->count());
+
+        $other = $this->textContent('SALUT');
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $other->id])
+            ->assertSuccessful();
+
+        $other->delete();
+
+        $clears = DisplayFrame::query()->where('display_id', $display->id)->where('status', DisplayFrame::Pending)->get();
+        $this->assertSame('clear', $clears->last()->payload['type']);
+        $this->assertSame(0, DisplayStream::query()->count());
+    }
+
+    #[Test]
+    public function a_temporary_content_gives_the_panel_back_to_the_previous_one(): void
+    {
+        $this->travelTo(Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris'));
+        Display::factory()->create(['identifier' => 'panel-64x32']);
+        $base = $this->textContent('BASE');
+        $alert = $this->textContent('ALERTE');
+
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $base->id])->assertSuccessful();
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $alert->id, '--duration' => 30])->assertSuccessful();
+
+        $stream = DisplayStream::query()->sole();
+        $this->assertSame($alert->id, $stream->content_id);
+        $this->assertSame($base->id, $stream->previous_content_id);
+        DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+
+        $this->travel(29)->seconds();
+        $this->assertSame(0, app(DisplayStreamRefresher::class)->refreshDue());
+
+        $this->travel(2)->seconds();
+        $this->assertSame(1, app(DisplayStreamRefresher::class)->refreshDue());
+
+        $restored = DisplayFrame::query()->where('status', DisplayFrame::Pending)->sole();
+        $this->assertSame(
+            app(PanelPreview::class)->renderContent($base->fresh())->litPixels(),
+            $restored->payload['pixels'],
+        );
+        $stream = DisplayStream::query()->sole();
+        $this->assertSame($base->id, $stream->content_id);
+        $this->assertNull($stream->previous_content_id);
+        $this->assertNull($stream->expires_at);
+    }
+
+    #[Test]
+    public function a_temporary_content_with_nothing_underneath_clears_the_panel_when_it_ends(): void
+    {
+        $this->travelTo(Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris'));
+        Display::factory()->create(['identifier' => 'panel-64x32']);
+        $alert = $this->textContent('ALERTE');
+
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $alert->id, '--duration' => 10])->assertSuccessful();
+        DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+
+        $this->travel(11)->seconds();
+
+        $this->assertSame(1, app(DisplayStreamRefresher::class)->refreshDue());
+        $this->assertSame('clear', DisplayFrame::query()->where('status', DisplayFrame::Pending)->sole()->payload['type']);
+        $this->assertSame(0, DisplayStream::query()->count());
+    }
+
+    #[Test]
+    public function a_second_temporary_content_still_returns_to_the_original_content(): void
+    {
+        Display::factory()->create(['identifier' => 'panel-64x32']);
+        $base = $this->textContent('BASE');
+
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $base->id])->assertSuccessful();
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $this->textContent('A')->id, '--duration' => 30])->assertSuccessful();
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $this->textContent('B')->id, '--duration' => 30])->assertSuccessful();
+
+        $this->assertSame($base->id, DisplayStream::query()->sole()->previous_content_id);
+    }
+
+    #[Test]
+    public function a_reconnecting_panel_gets_the_wanted_state_again(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $content = $this->textContent('BONJOUR');
+        $this->artisan('display:send', ['identifier' => 'panel-64x32', 'content' => (string) $content->id])->assertSuccessful();
+        DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
+        $messages = $this->readTextMessages($client);
+
+        $this->assertCount(1, $messages);
+        $this->assertSame('display', $messages[0]['type']);
+        $this->assertSame(
+            app(PanelPreview::class)->renderContent($content->fresh())->litPixels(),
+            $messages[0]['pixels'],
+        );
+        $this->assertSame($display->id, DisplayStream::query()->sole()->display_id);
+    }
+
+    private function textContent(string $message): Content
+    {
+        $content = Content::factory()->create(['name' => "Texte {$message}", 'enabled' => true]);
+
+        return app(ContentModuleSync::class)->sync($content, 'text', ['message' => $message]);
     }
 
     private function clockContent(): Content

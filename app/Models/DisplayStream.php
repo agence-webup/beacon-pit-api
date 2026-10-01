@@ -8,17 +8,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Active dynamic content on a display until {@see expires_at}.
+ * What a display currently shows: its wanted state.
  *
- * The WebSocket process re-renders this content on each refresh interval.
+ * A null {@see expires_at} means the content stays until something else replaces it.
+ * A temporary content remembers the {@see previous_content_id} it covers so the
+ * panel can go back to it. The WebSocket process re-renders the content when it is
+ * edited ({@see needs_refresh}) or when its refresh interval elapses.
  */
 #[Fillable([
     'display_id',
     'content_id',
+    'previous_content_id',
+    'previous_expires_at',
     'duration_seconds',
     'refresh_interval_seconds',
     'expires_at',
     'last_refreshed_at',
+    'needs_refresh',
 ])]
 class DisplayStream extends Model
 {
@@ -32,6 +38,8 @@ class DisplayStream extends Model
             'refresh_interval_seconds' => 'integer',
             'expires_at' => 'datetime',
             'last_refreshed_at' => 'datetime',
+            'previous_expires_at' => 'datetime',
+            'needs_refresh' => 'boolean',
         ];
     }
 
@@ -43,6 +51,11 @@ class DisplayStream extends Model
     public function content(): BelongsTo
     {
         return $this->belongsTo(Content::class);
+    }
+
+    public function previousContent(): BelongsTo
+    {
+        return $this->belongsTo(Content::class, 'previous_content_id');
     }
 
     public function isExpired(?Carbon $at = null): bool

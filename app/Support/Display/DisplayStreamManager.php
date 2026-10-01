@@ -8,31 +8,54 @@ use App\Models\DisplayStream;
 use Illuminate\Support\Carbon;
 
 /**
- * Starts or stops dynamic refresh when a content is queued for a display.
+ * Records what a display is meant to show once a content is queued for it.
+ *
+ * Without a duration the content stays until something else replaces it. A content
+ * with a duration is temporary: it remembers the content it covers so the panel goes back to it.
  */
 final class DisplayStreamManager
 {
     public function __construct(private DynamicDisplayRefresh $refresh) {}
 
-    public function syncForQueuedContent(Display $display, Content $content, int $duration, ?Carbon $at = null): void
+    public function syncForQueuedContent(Display $display, Content $content, ?int $duration, ?Carbon $at = null): void
     {
-        DisplayStream::query()->where('display_id', $display->id)->delete();
+        $moment = $at ?? now();
+        $current = DisplayStream::query()->where('display_id', $display->id)->first();
 
-        $interval = $this->refresh->intervalSeconds($content);
+        [$previousId, $previousExpiresAt] = $duration === null
+            ? [null, null]
+            : $this->covered($current, $moment);
 
-        if ($interval === null) {
-            return;
+        DisplayStream::query()->updateOrCreate(
+            ['display_id' => $display->id],
+            [
+                'content_id' => $content->id,
+                'previous_content_id' => $previousId,
+                'previous_expires_at' => $previousExpiresAt,
+                'duration_seconds' => $duration,
+                'refresh_interval_seconds' => $this->refresh->intervalSeconds($content),
+                'expires_at' => $duration === null ? null : $moment->copy()->addSeconds($duration),
+                'last_refreshed_at' => null,
+                'needs_refresh' => false,
+            ],
+        );
+    }
+
+    /**
+     * The content a new temporary content will cover, and until when it stays valid.
+     *
+     * @return array{0: int|null, 1: Carbon|null}
+     */
+    private function covered(?DisplayStream $current, Carbon $moment): array
+    {
+        if ($current === null || $current->isExpired($moment)) {
+            return [$current?->previous_content_id, $current?->previous_expires_at];
         }
 
-        $moment = $at ?? now();
+        if ($current->previous_content_id !== null) {
+            return [$current->previous_content_id, $current->previous_expires_at];
+        }
 
-        DisplayStream::query()->create([
-            'display_id' => $display->id,
-            'content_id' => $content->id,
-            'duration_seconds' => $duration,
-            'refresh_interval_seconds' => $interval,
-            'expires_at' => $moment->copy()->addSeconds($duration),
-            'last_refreshed_at' => null,
-        ]);
+        return $current->expires_at === null ? [$current->content_id, null] : [null, null];
     }
 }

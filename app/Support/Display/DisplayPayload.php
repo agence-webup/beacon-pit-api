@@ -19,11 +19,29 @@ final class DisplayPayload
     public const Alert = 'ALERT';
 
     /**
+     * Protocol v1 requires a positive duration, and the node only treats it as informational.
+     * A content with no end is announced with a full day.
+     */
+    public const InfiniteDuration = 86400;
+
+    /**
      * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
      */
     public static function fromContent(Content $content, PixelBuffer $buffer, int $duration, ?string $id = null): array
     {
         return self::make($buffer, self::modeFor($content), $duration, $id);
+    }
+
+    /**
+     * @return array{type: string, protocol_version: int, id: string}
+     */
+    public static function clear(?string $id = null): array
+    {
+        return [
+            'type' => 'clear',
+            'protocol_version' => DisplayWebSocketSession::Version,
+            'id' => $id ?? (string) Str::uuid(),
+        ];
     }
 
     public static function modeFor(Content $content): string

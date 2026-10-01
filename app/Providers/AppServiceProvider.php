@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Content;
+use App\Models\ContentElement;
 use App\Services\Weather\OpenWeatherService;
 use App\Support\ContentElements\ContentElementRegistry;
 use App\Support\Display\DisplayConnectionRegistry;
+use App\Support\Display\DisplayStreamInvalidator;
 use App\Support\Modules\ModulePresetRegistry;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\PreviewSourceRegistry;
@@ -34,5 +37,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         FilamentTimezone::set(config('app.display_timezone'));
+
+        Content::saved(fn (Content $content) => app(DisplayStreamInvalidator::class)->contentSaved($content));
+        Content::deleting(fn (Content $content) => app(DisplayStreamInvalidator::class)->contentDeleting($content));
+        ContentElement::saved(fn (ContentElement $element) => app(DisplayStreamInvalidator::class)->elementChanged($element));
+        ContentElement::deleted(fn (ContentElement $element) => app(DisplayStreamInvalidator::class)->elementChanged($element));
     }
 }

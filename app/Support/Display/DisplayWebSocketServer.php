@@ -113,7 +113,14 @@ final class DisplayWebSocketServer
                 continue;
             }
 
+            $displayId = $client->displayId();
+            $reconnected = $displayId !== null && $this->connections->get($displayId) !== $client;
+
             $this->connections->sync($client);
+
+            if ($reconnected) {
+                $this->streams->resend($displayId);
+            }
         }
 
         $this->streams->refreshDue();

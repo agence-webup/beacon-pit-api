@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Content;
 use App\Models\Display;
-use App\Models\DisplayFrame;
+use App\Support\Display\DisplayFrameQueue;
 use App\Support\Display\DisplayPayload;
 use App\Support\Display\DisplayStreamManager;
 use App\Support\Preview\PanelPreview;
@@ -13,13 +13,13 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
-#[Signature('display:send {identifier : Display identifier} {content : Content id, name, or module message} {--duration=30 : Seconds stored on the display frame}')]
-#[Description('Queue one content frame for a connected display (protocol v1)')]
+#[Signature('display:send {identifier : Display identifier} {content : Content id, name, or module message} {--duration= : Seconds to show it, then go back to the previous content. Omit to keep it until replaced}')]
+#[Description('Show a content on a display (protocol v1); it stays until replaced unless a duration is given')]
 class SendDisplayContent extends Command
 {
     private ?string $contentError = null;
 
-    public function handle(PanelPreview $preview, DisplayStreamManager $streams): int
+    public function handle(PanelPreview $preview, DisplayStreamManager $streams, DisplayFrameQueue $queue): int
     {
         $identifier = (string) $this->argument('identifier');
         $display = Display::query()->where('identifier', $identifier)->first();
@@ -50,35 +50,32 @@ class SendDisplayContent extends Command
             return self::FAILURE;
         }
 
-        $duration = filter_var($this->option('duration'), FILTER_VALIDATE_INT);
+        $duration = $this->option('duration') === null
+            ? null
+            : filter_var($this->option('duration'), FILTER_VALIDATE_INT);
 
-        if ($duration === false || $duration < 1) {
+        if ($duration === false || ($duration !== null && $duration < 1)) {
             $this->components->error('Duration must be a positive integer number of seconds.');
 
             return self::FAILURE;
         }
 
         try {
-            $payload = DisplayPayload::fromContent($content, $preview->renderContent($content), $duration);
+            $payload = DisplayPayload::fromContent($content, $preview->renderContent($content), $duration ?? DisplayPayload::InfiniteDuration);
         } catch (InvalidArgumentException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
-        DisplayFrame::query()->create([
-            'display_id' => $display->id,
-            'frame_id' => $payload['id'],
-            'payload' => $payload,
-            'status' => DisplayFrame::Pending,
-        ]);
+        $queue->push($display->id, $payload);
 
         $streams->syncForQueuedContent($display, $content, $duration);
 
         $pixels = count($payload['pixels']);
 
         $this->components->info("Queued frame {$payload['id']} for {$display->identifier}.");
-        $this->line("{$content->name}: {$pixels} pixels, {$duration}s.");
+        $this->line("{$content->name}: {$pixels} pixels, ".($duration === null ? 'until replaced' : "{$duration}s").'.');
 
         if ($display->token_hash === null) {
             $this->components->warn('This display has no token yet. Generate one in the admin before the panel can connect.');

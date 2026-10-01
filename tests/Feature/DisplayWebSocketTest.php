@@ -483,7 +483,7 @@ class DisplayWebSocketTest extends TestCase
         $invalid = DisplayFrame::query()->create([
             'display_id' => $display->id,
             'frame_id' => '33333333-3333-4333-8333-333333333333',
-            'payload' => ['type' => 'clear', 'id' => '33333333-3333-4333-8333-333333333333'],
+            'payload' => ['type' => 'unknown', 'id' => '33333333-3333-4333-8333-333333333333'],
             'status' => DisplayFrame::Pending,
         ]);
 

@@ -18,7 +18,7 @@ class Dashboard extends BaseDashboard
 
     protected static ?string $title = 'Administration LED Panel';
 
-    public function getSubheading(): string | Htmlable | null
+    public function getSubheading(): string|Htmlable|null
     {
         return 'Gestion et supervision du panneau LED';
     }
