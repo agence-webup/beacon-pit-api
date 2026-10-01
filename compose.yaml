@@ -11,7 +11,6 @@ services:
         ports:
             - '${APP_PORT:-80}:80'
             - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
-            - '${DISPLAY_WS_PORT:-8080}:${DISPLAY_WS_PORT:-8080}'
         environment:
             WWWUSER: '${WWWUSER}'
             LARAVEL_SAIL: 1
@@ -26,6 +25,41 @@ services:
             - mysql
             - redis
             - mailpit
+    display-websocket:
+        image: 'sail-8.5/app'
+        # Raspberry panels connect here. Restart it after changing PHP code: sail restart display-websocket
+        command: ['php', '/var/www/html/artisan', 'display:websocket']
+        restart: unless-stopped
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
+        ports:
+            - '${DISPLAY_WS_PORT:-8080}:${DISPLAY_WS_PORT:-8080}'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            - laravel.test
+            - mysql
+            - redis
+    scheduler:
+        image: 'sail-8.5/app'
+        command: ['php', '/var/www/html/artisan', 'schedule:work']
+        restart: unless-stopped
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            - laravel.test
+            - mysql
+            - redis
     mysql:
         image: 'mysql:8.4'
         ports:

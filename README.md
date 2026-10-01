@@ -104,12 +104,19 @@ Créer un utilisateur administrateur Filament (local uniquement, ne pas committe
 
 ## Serveur WebSocket du panneau
 
-Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défaut **8080**, chemin `/ws`). Ce serveur **n'est pas démarré par `sail up`** : le lancer dans un terminal dédié, à chaque session :
+Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défaut **8080**, chemin `/ws`). Deux services Docker dédiés démarrent avec `sail up -d` et redémarrent seuls (`restart: unless-stopped`) :
+
+| Service | Rôle |
+| --- | --- |
+| `display-websocket` | `artisan display:websocket` : accepte les Raspberry et envoie les trames. Le processus garde le code en mémoire : `./vendor/bin/sail restart display-websocket` après une modification PHP. |
+| `scheduler` | `artisan schedule:work` : tâches planifiées (purge quotidienne des événements de plus de 30 jours). |
 
 ```bash
 ./vendor/bin/sail up -d
-./vendor/bin/sail artisan display:websocket     # laisser ouvert
+./vendor/bin/sail logs -f display-websocket
 ```
+
+Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, vérifier que le service `display-websocket` tourne (`sail ps`). Checklist complète (SSH, Cursor, dépannage) : README de `led-panel-node`.
 
 Afficher un contenu sur un panneau :
 
@@ -129,9 +136,6 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - à la reconnexion du Raspberry, l'état voulu est renvoyé ;
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
-Après une mise à jour du code, relancer `display:websocket` (le processus garde l'ancien code en mémoire).
-
-Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, c'est presque toujours que `display:websocket` n'est pas lancé. Checklist complète (SSH, Cursor, dépannage) : README de `led-panel-node`.
 
 ## Dépôt Git
 
