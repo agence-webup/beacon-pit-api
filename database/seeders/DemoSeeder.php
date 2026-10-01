@@ -5,141 +5,164 @@ namespace Database\Seeders;
 use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayPlaylist;
+use App\Models\DisplayStream;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\User;
-use App\Support\ContentType;
 use App\Support\Modules\ContentModuleSync;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\PlaylistDirection;
 use App\Support\PlaylistDisplayMode;
 use Illuminate\Database\Seeder;
 
+/**
+ * One display and one playlist that walks through every variant of every available module.
+ *
+ * Each content is named "<Module> · <variant>" so the panel and the admin tell what is on screen.
+ * Safe to run again: the previous demo is replaced. Contents the seeder did not create are left alone.
+ * Events, orders and home automation are not seeded while they wait for their external source.
+ */
 class DemoSeeder extends Seeder
 {
+    private const Prefix = 'Démo · ';
+
+    private const PlaylistName = 'Démo · Tous les modèles';
+
+    /** Names used by the previous version of this seeder. */
+    private const LegacyContents = [
+        'Horloge', 'Date et heure', 'Météo Troyes', 'Commandes du jour', 'Chiffre du jour',
+        'Prochains événements', 'Trois événements', 'Domotique', 'Alerte fermeture',
+        'Texte d’accueil', 'Horloge et météo', 'Cadre image',
+    ];
+
+    private const LegacyPlaylists = ['Accueil', 'Boutique', 'Technique'];
+
     public function run(): void
     {
-        $user = User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $user = User::query()->firstOrCreate(
+            ['email' => 'test@example.com'],
+            ['name' => 'Test User', 'password' => bcrypt('password')],
+        );
 
-        $display = Display::factory()->for($user)->create([
-            'name' => 'Panneau accueil',
-            'identifier' => 'panel-64x32',
-            'width' => 64,
-            'height' => 32,
-            'enabled' => true,
-            'last_seen_at' => now(),
-        ]);
+        $display = Display::query()->firstOrCreate(
+            ['identifier' => 'panel-64x32'],
+            [
+                'user_id' => $user->id,
+                'name' => 'Panneau accueil',
+                'width' => 64,
+                'height' => 32,
+                'enabled' => true,
+            ],
+        );
 
-        $contents = $this->contents();
+        $this->purge($display);
 
-        $accueil = $this->playlist('Accueil', 'Horloge, météo, texte et alerte.', [
-            [$contents['clock'], 12, PlaylistDisplayMode::Static, null, null],
-            [$contents['weather'], 15, PlaylistDisplayMode::Fade, null, null],
-            [$contents['welcome'], 10, PlaylistDisplayMode::Static, null, null],
-            [$contents['alert'], 8, PlaylistDisplayMode::Slide, PlaylistDirection::Left, 2],
-        ]);
-
-        $boutique = $this->playlist('Boutique', 'Commandes, chiffre d’affaires et événements.', [
-            [$contents['orders'], 10, PlaylistDisplayMode::Static, null, null],
-            [$contents['revenue'], 10, PlaylistDisplayMode::Static, null, null],
-            [$contents['events'], 15, PlaylistDisplayMode::Scroll, PlaylistDirection::Up, 1],
-        ]);
-
-        $technique = $this->playlist('Technique', 'Horloge météo et image. Domotique et événements reviendront avec leurs sources.', [
-            [$contents['domotics'], 12, PlaylistDisplayMode::Static, null, null],
-            [$contents['clockWeather'], 12, PlaylistDisplayMode::Fade, null, null],
-            [$contents['eventsThree'], 15, PlaylistDisplayMode::Slide, PlaylistDirection::Right, 2],
-            [$contents['image'], 8, PlaylistDisplayMode::Static, null, null],
-        ]);
-
-        DisplayPlaylist::query()->create([
-            'display_id' => $display->id,
-            'playlist_id' => $accueil->id,
-            'priority' => 10,
+        $playlist = Playlist::query()->create([
+            'name' => self::PlaylistName,
+            'description' => 'Chaque modèle dans chacune de ses variantes, avec les 4 modes de transition. Le nom du contenu est dans le journal de l’écran.',
             'enabled' => true,
         ]);
 
-        // Empty while orders and events wait for their external source.
-        if ($boutique !== null) {
-            DisplayPlaylist::query()->create([
-                'display_id' => $display->id,
-                'playlist_id' => $boutique->id,
-                'starts_at' => now()->startOfDay(),
-                'ends_at' => now()->addMonth()->endOfDay(),
-                'priority' => 5,
+        foreach ($this->items() as $order => [$name, $module, $parameters, $description, $mode, $direction, $speed]) {
+            $content = $this->content(self::Prefix.$name, $module, $parameters, $description);
+
+            PlaylistItem::query()->create([
+                'playlist_id' => $playlist->id,
+                'content_id' => $content->id,
+                'order' => $order + 1,
+                'duration_seconds' => 6,
+                'display_mode' => $mode,
+                'direction' => $direction,
+                'speed' => $speed,
                 'enabled' => true,
             ]);
         }
 
         DisplayPlaylist::query()->create([
             'display_id' => $display->id,
-            'playlist_id' => $technique->id,
+            'playlist_id' => $playlist->id,
             'priority' => 1,
-            'enabled' => false,
+            'enabled' => true,
         ]);
     }
 
     /**
-     * Contents of the modules waiting for their external source ({@see ContentType::awaitingExternalData()}) are null.
-     *
-     * @return array<string, Content|null>
+     * @return list<array{0: string, 1: string, 2: array<string, mixed>, 3: string, 4: string, 5: string|null, 6: int|null}>
      */
-    private function contents(): array
+    private function items(): array
     {
+        $static = PlaylistDisplayMode::Static;
+
         return [
-            'clock' => $this->content('Horloge', 'datetime', [
-                'display' => 'time',
-            ], 'Heure seule, centrée.'),
-            'datetime' => $this->content('Date et heure', 'datetime', [], 'Heure et date centrées.'),
-            'weather' => $this->content('Météo Troyes', 'weather', [
-                'city' => 'TROYES',
-                'show_humidity' => true,
-                'show_wind' => true,
-                'temperature_format' => '{value}°',
-            ], 'Météo détaillée de Troyes.'),
-            'orders' => $this->content('Commandes du jour', 'stats', [], 'Nombre de commandes du jour.'),
-            'revenue' => $this->content('Chiffre du jour', 'stats', [
-                'metric' => 'amount',
-                'format' => 'label_value',
-            ], 'Montant du jour en euros.'),
-            'events' => $this->content('Prochains événements', 'event', [
-                'count' => 2,
-                'format' => 'time_title',
-            ], 'Deux événements avec leur heure.'),
-            'eventsThree' => $this->content('Trois événements', 'event', [
-                'count' => 3,
-                'format' => 'time_title',
-            ], 'Trois événements sur une ligne chacun.'),
-            'domotics' => $this->content('Domotique', 'domotics', [], 'Température intérieure et consommation.'),
-            'alert' => $this->content('Alerte fermeture', 'alert', [
-                'message' => "FERMETURE\nEXCEPTIONNELLE",
-                'level' => 'critical',
-            ], 'Message long, en rouge.'),
-            'welcome' => $this->content('Texte d’accueil', 'text', [
-                'message' => 'BIENVENUE A TROYES',
-                'layout' => 'center',
-            ], 'Texte avec retour à la ligne.'),
-            'clockWeather' => $this->content('Horloge et météo', 'clock-weather', [
-                'city' => 'TROYES',
-                'show_conditions' => true,
-                'temperature_format' => '{value}°',
-            ], 'Heure, température, conditions et ville.'),
-            'image' => $this->content('Cadre image', 'image', [], 'Cadre prêt pour une image.'),
+            // Date / heure : les trois affichages, les quatre dispositions, les formats et une couleur.
+            ['Date/heure · heure', 'datetime', ['display' => 'time'], 'Heure seule, centrée.', $static, null, null],
+            ['Date/heure · heure avec secondes', 'datetime', ['display' => 'time', 'time_format' => 'H:i:s'], 'Heure avec secondes : le panneau se rafraîchit chaque seconde.', $static, null, null],
+            ['Date/heure · date courte', 'datetime', ['display' => 'date', 'date_format' => 'd/m'], 'Date seule au format jj/mm.', $static, null, null],
+            ['Date/heure · date et heure', 'datetime', [], 'Réglage par défaut : date et heure centrées.', $static, null, null],
+            ['Date/heure · en haut', 'datetime', ['layout' => 'top'], 'Date et heure alignées en haut.', $static, null, null],
+            ['Date/heure · en bas', 'datetime', ['layout' => 'bottom', 'color' => '#00FFFF'], 'Date et heure en bas, en cyan.', $static, null, null],
+            ['Date/heure · côte à côte', 'datetime', ['layout' => 'split', 'date_format' => 'd/m', 'color' => '#FFFF00'], 'Date à gauche, heure à droite, en jaune.', $static, null, null],
+
+            // Météo : sobre, par défaut, complète.
+            ['Météo · température seule', 'weather', ['show_conditions' => false], 'Ville et température uniquement.', PlaylistDisplayMode::Fade, null, null],
+            ['Météo · par défaut', 'weather', [], 'Température et conditions.', PlaylistDisplayMode::Fade, null, null],
+            ['Météo · complète', 'weather', ['show_humidity' => true, 'show_wind' => true, 'show_uv' => true, 'temperature_format' => '{value}°', 'color' => '#00FF00'], 'Humidité, vent et UV, température au format 18°, en vert.', PlaylistDisplayMode::Fade, null, null],
+
+            // Horloge et météo.
+            ['Horloge météo · par défaut', 'clock-weather', [], 'Heure, température et ville.', $static, null, null],
+            ['Horloge météo · complète', 'clock-weather', ['time_format' => 'H:i:s', 'show_conditions' => true, 'temperature_format' => '{value}°', 'color' => '#FFA500'], 'Heure avec secondes, conditions et ville, en orange.', $static, null, null],
+            ['Horloge météo · sans ville', 'clock-weather', ['show_city' => false], 'Heure et température sans la ville.', $static, null, null],
+
+            // Texte : trois dispositions, une couleur, un texte long qui se replie.
+            ['Texte · centré', 'text', ['message' => 'BIENVENUE A TROYES'], 'Texte centré, retour à la ligne automatique.', PlaylistDisplayMode::Slide, PlaylistDirection::Left, 2],
+            ['Texte · en haut', 'text', ['message' => 'EN HAUT', 'layout' => 'top'], 'Texte aligné en haut.', PlaylistDisplayMode::Slide, PlaylistDirection::Right, 2],
+            ['Texte · en bas', 'text', ['message' => 'EN BAS', 'layout' => 'bottom', 'color' => '#FF00FF'], 'Texte aligné en bas, en magenta.', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 2],
+            ['Texte · long', 'text', ['message' => 'UN TEXTE LONG PASSE A LA LIGNE'], 'Texte plus long : il passe à la ligne et la taille diminue.', PlaylistDisplayMode::Scroll, PlaylistDirection::Up, 1],
+
+            // Alertes : les trois niveaux et le clignotement.
+            ['Alerte · information', 'alert', ['message' => 'INFORMATION', 'level' => 'info'], 'Niveau information.', $static, null, null],
+            ['Alerte · avertissement', 'alert', ['message' => 'ATTENTION', 'level' => 'warning'], 'Niveau avertissement.', $static, null, null],
+            ['Alerte · critique', 'alert', ['message' => "FERMETURE\nEXCEPTIONNELLE", 'level' => 'critical'], 'Niveau critique, message sur deux lignes. Envoyée en mode ALERT.', $static, null, null],
+            ['Alerte · clignotante', 'alert', ['message' => 'URGENT', 'level' => 'critical', 'behavior' => 'blink'], 'Le clignotement sera appliqué par le renderer.', $static, null, null],
+
+            // Image : cadre seul, sans fichier.
+            ['Image · cadre', 'image', [], 'Cadre prêt pour une image du stockage (aucun fichier ici).', $static, null, null],
         ];
+    }
+
+    /**
+     * Removes the previous demo: its playlist, its contents and what the display currently shows.
+     */
+    private function purge(Display $display): void
+    {
+        DisplayStream::query()->where('display_id', $display->id)->delete();
+
+        $playlists = Playlist::query()
+            ->where('name', self::PlaylistName)
+            ->orWhereIn('name', self::LegacyPlaylists)
+            ->get();
+
+        foreach ($playlists as $playlist) {
+            $playlist->items()->delete();
+            DisplayPlaylist::query()->where('playlist_id', $playlist->id)->delete();
+            $playlist->delete();
+        }
+
+        Content::query()
+            ->where('name', 'like', self::Prefix.'%')
+            ->orWhereIn('name', self::LegacyContents)
+            ->get()
+            ->each(function (Content $content): void {
+                $content->elements()->delete();
+                $content->delete();
+            });
     }
 
     /**
      * @param  array<string, mixed>  $parameters
      */
-    private function content(string $name, string $module, array $parameters, string $description): ?Content
+    private function content(string $name, string $module, array $parameters, string $description): Content
     {
-        if (! app(ModuleRegistry::class)->has($module)) {
-            return null;
-        }
-
         $definition = app(ModuleRegistry::class)->get($module);
 
         $content = Content::query()->create([
@@ -150,39 +173,5 @@ class DemoSeeder extends Seeder
         ]);
 
         return app(ContentModuleSync::class)->sync($content, $module, $parameters);
-    }
-
-    /**
-     * @param  list<array{0: Content|null, 1: int, 2: string, 3: string|null, 4: int|null}>  $items
-     * @return Playlist|null Null when none of its contents is available.
-     */
-    private function playlist(string $name, string $description, array $items): ?Playlist
-    {
-        $items = array_values(array_filter($items, fn (array $item): bool => $item[0] !== null));
-
-        if ($items === []) {
-            return null;
-        }
-
-        $playlist = Playlist::query()->create([
-            'name' => $name,
-            'description' => $description,
-            'enabled' => true,
-        ]);
-
-        foreach ($items as $order => [$content, $duration, $mode, $direction, $speed]) {
-            PlaylistItem::query()->create([
-                'playlist_id' => $playlist->id,
-                'content_id' => $content->id,
-                'order' => $order + 1,
-                'duration_seconds' => $duration,
-                'display_mode' => $mode,
-                'direction' => $direction,
-                'speed' => $speed,
-                'enabled' => true,
-            ]);
-        }
-
-        return $playlist;
     }
 }
