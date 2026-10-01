@@ -20,8 +20,10 @@ Route::post('/pixel-art', [PixelArtController::class, 'store'])
 Route::post('/orders', [OrderController::class, 'store'])
     ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Orders);
 
-Route::post('/alerts', [AlertController::class, 'store'])
-    ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Alerts);
+Route::middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Alerts)->group(function () {
+    Route::post('/alerts', [AlertController::class, 'store']);
+    Route::post('/alerts/{externalId}/resolve', [AlertController::class, 'resolve']);
+});
 
 Route::post('/consumption', [ConsumptionReadingController::class, 'store'])
     ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Consumption);

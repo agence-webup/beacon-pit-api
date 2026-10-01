@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Alert;
+use App\Models\ConsumptionReading;
 use App\Models\DisplayEvent;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -9,4 +11,4 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('model:prune', ['--model' => [DisplayEvent::class]])->daily();
+Schedule::command('model:prune', ['--model' => [DisplayEvent::class, Alert::class, ConsumptionReading::class]])->daily();

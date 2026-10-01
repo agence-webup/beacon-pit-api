@@ -5,27 +5,34 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreConsumptionReadingRequest;
 use App\Models\AuthorizedSender;
+use App\Support\Consumption\ConsumptionRecorder;
 use App\Support\ConsumptionKind;
+use App\Support\ConsumptionMetric;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
 class ConsumptionReadingController extends Controller
 {
-    public function store(StoreConsumptionReadingRequest $request): JsonResponse
+    /**
+     * Records a reading as a sample: 201 when it opens a new time slot, 200 when it is merged into the current one.
+     */
+    public function store(StoreConsumptionReadingRequest $request, ConsumptionRecorder $recorder): JsonResponse
     {
         $data = $request->validated();
         $kind = $data['kind'] ?? ConsumptionKind::Electricity;
 
-        $reading = AuthorizedSender::fromRequest($request)->consumptionReadings()->create([
-            'location' => $data['location'],
-            'kind' => $kind,
-            'value' => $data['value'],
-            'unit' => $data['unit'] ?? ConsumptionKind::defaultUnit($kind),
-            'measured_at' => isset($data['measured_at'])
+        ['reading' => $reading, 'created' => $created] = $recorder->record(
+            AuthorizedSender::fromRequest($request),
+            $data['location'],
+            $kind,
+            $data['metric'] ?? ConsumptionMetric::Instant,
+            (float) $data['value'],
+            $data['unit'] ?? ConsumptionKind::defaultUnit($kind),
+            isset($data['measured_at'])
                 ? Carbon::parse($data['measured_at'])->setTimezone(config('app.timezone'))
                 : now(),
-        ]);
+        );
 
-        return response()->json(['id' => $reading->id], 201);
+        return response()->json(['id' => $reading->id], $created ? 201 : 200);
     }
 }

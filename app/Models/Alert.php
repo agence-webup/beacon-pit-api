@@ -5,18 +5,24 @@ namespace App\Models;
 use App\Support\AlertLevel;
 use Database\Factories\AlertFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An alert raised by a sender, with a level ({@see AlertLevel}) and a short title for the panel.
+ *
+ * An alert is active until it is resolved, by the sender (through its `external_id`) or from the admin.
+ * Raising the same `external_id` again updates the alert and reopens it.
  */
-#[Fillable(['authorized_sender_id', 'level', 'title', 'detail', 'occurred_at'])]
+#[Fillable(['authorized_sender_id', 'external_id', 'level', 'title', 'detail', 'occurred_at', 'resolved_at'])]
 class Alert extends Model
 {
     /** @use HasFactory<AlertFactory> */
-    use HasFactory;
+    use HasFactory, MassPrunable;
 
     /**
      * @return array<string, string>
@@ -25,7 +31,39 @@ class Alert extends Model
     {
         return [
             'occurred_at' => 'datetime',
+            'resolved_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<Alert>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->whereNull('resolved_at');
+    }
+
+    public function isActive(): bool
+    {
+        return $this->resolved_at === null;
+    }
+
+    public function resolve(): void
+    {
+        if ($this->isActive()) {
+            $this->forceFill(['resolved_at' => now()])->save();
+        }
+    }
+
+    /**
+     * Resolved alerts are dropped after a while; active ones are always kept.
+     *
+     * @return Builder<Alert>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('resolved_at', '<', now()->subDays(max(1, (int) config('senders.alert_retention_days', 90))));
     }
 
     public function sender(): BelongsTo

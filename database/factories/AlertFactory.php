@@ -19,10 +19,12 @@ class AlertFactory extends Factory
     {
         return [
             'authorized_sender_id' => AuthorizedSender::factory(),
+            'external_id' => null,
             'level' => fake()->randomElement(AlertLevel::all()),
             'title' => fake()->sentence(3),
             'detail' => fake()->optional()->sentence(),
             'occurred_at' => now(),
+            'resolved_at' => null,
         ];
     }
 }

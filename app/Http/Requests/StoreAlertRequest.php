@@ -14,6 +14,7 @@ class StoreAlertRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'external_id' => ['nullable', 'string', 'max:100'],
             'level' => ['required', Rule::in(AlertLevel::all())],
             'title' => ['required', 'string', 'max:120'],
             'detail' => ['nullable', 'string', 'max:2000'],
