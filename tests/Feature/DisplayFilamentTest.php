@@ -101,6 +101,54 @@ class DisplayFilamentTest extends TestCase
     }
 
     #[Test]
+    public function the_brightness_and_the_night_window_can_be_set(): void
+    {
+        $user = User::factory()->create();
+        $display = Display::factory()->for($user)->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(EditDisplay::class, ['record' => $display->getRouteKey()])
+            ->fillForm([
+                'brightness' => 70,
+                'night_mode_enabled' => true,
+                'night_starts_at' => '22:00',
+                'night_ends_at' => '07:30',
+                'night_brightness' => 10,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('displays', [
+            'id' => $display->id,
+            'brightness' => 70,
+            'night_mode_enabled' => 1,
+            'night_starts_at' => '22:00',
+            'night_ends_at' => '07:30',
+            'night_brightness' => 10,
+        ]);
+    }
+
+    #[Test]
+    public function the_night_window_is_required_with_the_night_mode_and_the_brightness_is_bounded(): void
+    {
+        $user = User::factory()->create();
+        $display = Display::factory()->for($user)->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(EditDisplay::class, ['record' => $display->getRouteKey()])
+            ->fillForm([
+                'brightness' => 101,
+                'night_mode_enabled' => true,
+                'night_starts_at' => null,
+                'night_ends_at' => null,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['brightness', 'night_starts_at', 'night_ends_at']);
+    }
+
+    #[Test]
     public function authenticated_user_can_view_a_display(): void
     {
         $user = User::factory()->create();

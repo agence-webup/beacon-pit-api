@@ -43,6 +43,19 @@ class DisplayInfolist
                             ->label('Hauteur')
                             ->suffix(' px'),
                     ]),
+                Section::make('Luminosité')
+                    ->columns(3)
+                    ->schema([
+                        TextEntry::make('brightness')
+                            ->label('Luminosité')
+                            ->suffix(' %'),
+                        TextEntry::make('night_window')
+                            ->label('Mode nuit')
+                            ->state(fn (Display $record): string => $record->nightModeLabel()),
+                        TextEntry::make('effective_brightness')
+                            ->label('Luminosité actuelle')
+                            ->state(fn (Display $record): string => $record->effectiveBrightness() === 0 ? 'Éteint' : $record->effectiveBrightness().' %'),
+                    ]),
                 Section::make('Connexion')
                     ->schema([
                         TextEntry::make('websocket_token')

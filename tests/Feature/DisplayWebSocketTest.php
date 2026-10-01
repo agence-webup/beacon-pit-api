@@ -13,6 +13,7 @@ use App\Support\Display\WebSocketFrame;
 use App\Support\Modules\ContentModuleSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
@@ -466,6 +467,97 @@ class DisplayWebSocketTest extends TestCase
         app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
 
         $this->assertSame([], $this->readAvailableText($client));
+    }
+
+    #[Test]
+    public function a_dimmed_panel_receives_its_brightness_when_it_connects(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $display->update(['brightness' => 40]);
+
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
+        $messages = $this->readTextMessages($client);
+
+        $this->assertCount(1, $messages);
+        $this->assertSame('brightness', $messages[0]['type']);
+        $this->assertSame(1, $messages[0]['protocol_version']);
+        $this->assertSame(40, $messages[0]['brightness']);
+        $this->assertNotEmpty($messages[0]['id']);
+        $this->assertSame(DisplayFrame::Sent, DisplayFrame::query()->where('frame_id', $messages[0]['id'])->sole()->status);
+
+        app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
+
+        $this->assertSame([], $this->readAvailableText($client));
+    }
+
+    #[Test]
+    public function a_panel_at_full_brightness_is_not_sent_anything_when_it_connects(): void
+    {
+        $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        app(DisplayWebSocketServer::class)->refreshConnections([$connection]);
+
+        $this->assertSame([], $this->readAvailableText($client));
+        $this->assertSame(0, DisplayFrame::query()->count());
+    }
+
+    #[Test]
+    public function the_panel_goes_dark_and_comes_back_with_the_night_window(): void
+    {
+        config(['app.display_timezone' => 'Europe/Paris']);
+        $this->travelTo(Carbon::parse('2026-10-01 21:59:30', 'Europe/Paris'));
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $display->update([
+            'brightness' => 90,
+            'night_mode_enabled' => true,
+            'night_starts_at' => '22:00',
+            'night_ends_at' => '07:00',
+            'night_brightness' => 0,
+        ]);
+
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $server = app(DisplayWebSocketServer::class);
+
+        $server->refreshConnections([$connection]);
+        $this->assertSame([90], array_column($this->readTextMessages($client), 'brightness'));
+
+        $this->travel(1)->minute();
+        $server->refreshConnections([$connection]);
+        $this->assertSame([0], array_column($this->readTextMessages($client), 'brightness'));
+
+        $server->refreshConnections([$connection]);
+        $this->assertSame([], $this->readAvailableText($client));
+
+        $this->travelTo(Carbon::parse('2026-10-02 07:00:05', 'Europe/Paris'));
+        $server->refreshConnections([$connection]);
+        $this->assertSame([90], array_column($this->readTextMessages($client), 'brightness'));
+    }
+
+    #[Test]
+    public function editing_the_brightness_reaches_a_connected_panel(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $server = app(DisplayWebSocketServer::class);
+        $server->refreshConnections([$connection]);
+
+        $display->update(['brightness' => 25]);
+        $server->refreshConnections([$connection]);
+
+        $this->assertSame([25], array_column($this->readTextMessages($client), 'brightness'));
     }
 
     #[Test]

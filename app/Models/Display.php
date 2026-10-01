@@ -27,6 +27,11 @@ use Illuminate\Support\Str;
     'identifier',
     'width',
     'height',
+    'brightness',
+    'night_mode_enabled',
+    'night_starts_at',
+    'night_ends_at',
+    'night_brightness',
     'enabled',
     'last_seen_at',
 ])]
@@ -46,6 +51,10 @@ class Display extends Model
             'last_seen_at' => 'datetime',
             'width' => 'integer',
             'height' => 'integer',
+            'brightness' => 'integer',
+            'night_mode_enabled' => 'boolean',
+            'night_brightness' => 'integer',
+            'applied_brightness' => 'integer',
         ];
     }
 
@@ -89,6 +98,58 @@ class Display extends Model
     public function isOnline(): bool
     {
         return $this->enabled && $this->last_seen_at?->greaterThanOrEqualTo(self::onlineThreshold()) === true;
+    }
+
+    /**
+     * The brightness the panel should have now: its setting, or the night one inside the night window.
+     */
+    public function effectiveBrightness(?Carbon $at = null): int
+    {
+        return $this->isInNightWindow($at) ? (int) $this->night_brightness : (int) $this->brightness;
+    }
+
+    /**
+     * Whether the night mode is on and the time falls in its window, which may cross midnight.
+     */
+    public function isInNightWindow(?Carbon $at = null): bool
+    {
+        if (! $this->night_mode_enabled) {
+            return false;
+        }
+
+        $start = self::minutesOfDay($this->night_starts_at);
+        $end = self::minutesOfDay($this->night_ends_at);
+
+        if ($start === null || $end === null || $start === $end) {
+            return false;
+        }
+
+        $local = ($at ?? now())->copy()->timezone(config('app.display_timezone'));
+        $minutes = $local->hour * 60 + $local->minute;
+
+        return $start < $end
+            ? $minutes >= $start && $minutes < $end
+            : $minutes >= $start || $minutes < $end;
+    }
+
+    public function nightModeLabel(): string
+    {
+        if (! $this->night_mode_enabled || $this->night_starts_at === null || $this->night_ends_at === null) {
+            return 'Désactivé';
+        }
+
+        $level = (int) $this->night_brightness === 0 ? 'éteint' : "{$this->night_brightness} %";
+
+        return "{$this->night_starts_at} → {$this->night_ends_at} ({$level})";
+    }
+
+    private static function minutesOfDay(?string $time): ?int
+    {
+        if ($time === null || ! preg_match('/^(\d{1,2}):(\d{2})/', $time, $parts)) {
+            return null;
+        }
+
+        return ((int) $parts[1]) * 60 + (int) $parts[2];
     }
 
     public function formattedDimensions(): string

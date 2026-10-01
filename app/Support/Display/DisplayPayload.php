@@ -44,6 +44,24 @@ final class DisplayPayload
         ];
     }
 
+    /**
+     * @param  int  $brightness  A percentage, 0 switches the panel off.
+     * @return array{type: string, protocol_version: int, id: string, brightness: int}
+     */
+    public static function brightness(int $brightness, ?string $id = null): array
+    {
+        if ($brightness < 0 || $brightness > 100) {
+            throw new InvalidArgumentException('Display brightness must be between 0 and 100.');
+        }
+
+        return [
+            'type' => 'brightness',
+            'protocol_version' => DisplayWebSocketSession::Version,
+            'id' => $id ?? (string) Str::uuid(),
+            'brightness' => $brightness,
+        ];
+    }
+
     public static function modeFor(Content $content): string
     {
         return $content->content_type === ContentType::Alert ? self::Alert : self::Display;

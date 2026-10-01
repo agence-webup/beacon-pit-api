@@ -4,8 +4,10 @@ namespace App\Filament\Resources\Displays\Schemas;
 
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class DisplayForm
@@ -47,6 +49,52 @@ class DisplayForm
                         Toggle::make('enabled')
                             ->label('Activé')
                             ->default(true),
+                    ])
+                    ->columns(2),
+                Section::make('Luminosité')
+                    ->schema([
+                        TextInput::make('brightness')
+                            ->label('Luminosité')
+                            ->required()
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(100)
+                            ->suffix('%')
+                            ->default(100),
+                        Toggle::make('night_mode_enabled')
+                            ->label('Mode nuit')
+                            ->helperText('Baisse ou éteint le panneau pendant une plage horaire (heure de Paris).')
+                            ->live()
+                            ->default(false),
+                        TimePicker::make('night_starts_at')
+                            ->label('Début de la nuit')
+                            ->seconds(false)
+                            ->format('H:i')
+                            // The window is stored as typed: it is read in the display timezone, not converted.
+                            ->timezone(config('app.timezone'))
+                            ->required(fn (Get $get): bool => (bool) $get('night_mode_enabled'))
+                            ->visible(fn (Get $get): bool => (bool) $get('night_mode_enabled')),
+                        TimePicker::make('night_ends_at')
+                            ->label('Fin de la nuit')
+                            ->seconds(false)
+                            ->format('H:i')
+                            // The window is stored as typed: it is read in the display timezone, not converted.
+                            ->timezone(config('app.timezone'))
+                            ->required(fn (Get $get): bool => (bool) $get('night_mode_enabled'))
+                            ->different('night_starts_at')
+                            ->visible(fn (Get $get): bool => (bool) $get('night_mode_enabled')),
+                        TextInput::make('night_brightness')
+                            ->label('Luminosité la nuit')
+                            ->helperText('0 % éteint complètement le panneau.')
+                            ->required(fn (Get $get): bool => (bool) $get('night_mode_enabled'))
+                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(100)
+                            ->suffix('%')
+                            ->default(0)
+                            ->visible(fn (Get $get): bool => (bool) $get('night_mode_enabled')),
                     ])
                     ->columns(2),
                 Section::make('Connexion')

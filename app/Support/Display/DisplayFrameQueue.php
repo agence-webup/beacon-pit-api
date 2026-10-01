@@ -5,7 +5,7 @@ namespace App\Support\Display;
 use App\Models\DisplayFrame;
 
 /**
- * Queues protocol v1 messages (display or clear) for the WebSocket process to send.
+ * Queues protocol v1 messages (display, clear or brightness) for the WebSocket process to send.
  */
 final class DisplayFrameQueue
 {
@@ -29,6 +29,20 @@ final class DisplayFrameQueue
         ]);
     }
 
+    /**
+     * Queue a brightness change; a brightness still waiting for the panel is obsolete and dropped.
+     */
+    public function pushBrightness(int $displayId, int $brightness): DisplayFrame
+    {
+        DisplayFrame::query()
+            ->where('display_id', $displayId)
+            ->where('status', DisplayFrame::Pending)
+            ->where('payload->type', 'brightness')
+            ->delete();
+
+        return $this->push($displayId, DisplayPayload::brightness($brightness));
+    }
+
     public function clear(int $displayId): DisplayFrame
     {
         return $this->push($displayId, DisplayPayload::clear(), replacePending: true);
@@ -43,6 +57,7 @@ final class DisplayFrameQueue
     {
         $payload = DisplayFrame::query()
             ->where('display_id', $displayId)
+            ->where('payload->type', '!=', 'brightness')
             ->orderByDesc('id')
             ->value('payload');
 

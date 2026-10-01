@@ -2,6 +2,7 @@
 
 namespace App\Support\Display;
 
+use App\Models\Display;
 use RuntimeException;
 
 /**
@@ -14,6 +15,7 @@ final class DisplayWebSocketServer
         private DisplayConnectionRegistry $connections,
         private DisplayFrameDispatcher $frames,
         private DisplayStreamRefresher $streams,
+        private DisplayBrightness $brightness,
     ) {}
 
     public function listen(string $host, int $port, string $path, int $pingInterval): void
@@ -118,6 +120,10 @@ final class DisplayWebSocketServer
 
             $this->connections->sync($client);
 
+            if ($displayId !== null) {
+                $this->syncBrightness($displayId, $reconnected);
+            }
+
             if ($reconnected) {
                 $this->streams->resend($displayId);
             }
@@ -135,5 +141,20 @@ final class DisplayWebSocketServer
         }
 
         return $open;
+    }
+
+    private function syncBrightness(int $displayId, bool $reconnected): void
+    {
+        $display = Display::query()->find($displayId);
+
+        if ($display === null) {
+            return;
+        }
+
+        if ($reconnected) {
+            $this->brightness->resend($display);
+        } else {
+            $this->brightness->sync($display);
+        }
     }
 }

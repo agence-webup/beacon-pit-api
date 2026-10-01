@@ -29,7 +29,7 @@ final class DisplayFrameDispatcher
         foreach ($frames as $frame) {
             $payload = $frame->payload;
 
-            if (! is_array($payload) || ! in_array($payload['type'] ?? null, ['display', 'clear'], true)) {
+            if (! is_array($payload) || ! in_array($payload['type'] ?? null, ['display', 'clear', 'brightness'], true)) {
                 $this->reject($frame, 'Invalid queued payload');
 
                 continue;
