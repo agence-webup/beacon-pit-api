@@ -2,6 +2,7 @@
 
 namespace App\Support\Preview;
 
+use App\Support\ContentType;
 use App\Support\Preview\Contracts\PreviewSource;
 use App\Support\Preview\Sources\ClockPreviewSource;
 use App\Support\Preview\Sources\OpenWeatherPreviewSources;
@@ -14,10 +15,17 @@ final class PreviewSourceRegistry
     /** @var array<string, PreviewSource> */
     private array $sources = [];
 
-    public function __construct(OpenWeatherPreviewSources $weatherSources)
+    public function __construct(OpenWeatherPreviewSources $weatherSources, bool $includeSampleData = false)
     {
         foreach ($this->defaultSources($weatherSources) as $source) {
             $this->register($source);
+        }
+
+        // Sample values for the modules still waiting for their external source.
+        if ($includeSampleData) {
+            foreach ($this->sampleSources() as $source) {
+                $this->register($source);
+            }
         }
     }
 
@@ -67,6 +75,17 @@ final class PreviewSourceRegistry
             new ClockPreviewSource('datetime.time', 'H:i'),
             new ClockPreviewSource('datetime.date', 'd/m/Y'),
             ...$weatherSources->sources(),
+        ];
+    }
+
+    /**
+     * Fake data of the modules in {@see ContentType::awaitingExternalData()}, not registered by default.
+     *
+     * @return list<PreviewSource>
+     */
+    private function sampleSources(): array
+    {
+        return [
             new SamplePreviewSource('event.1.time', '14:30'),
             new SamplePreviewSource('event.1.title', 'REUNION'),
             new SamplePreviewSource('event.2.time', '16:00'),

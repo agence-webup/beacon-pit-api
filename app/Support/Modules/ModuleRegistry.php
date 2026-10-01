@@ -21,9 +21,16 @@ final class ModuleRegistry
     /** @var array<string, ModuleDefinition> */
     private array $definitions = [];
 
-    public function __construct()
+    /**
+     * @param  bool  $includeAwaitingData  Also register the modules waiting for their external source ({@see ContentType::awaitingExternalData()}).
+     */
+    public function __construct(bool $includeAwaitingData = false)
     {
         foreach ($this->defaultDefinitions() as $definition) {
+            if (! $includeAwaitingData && ContentType::isAwaitingExternalData($definition->key())) {
+                continue;
+            }
+
             $this->register($definition);
         }
     }

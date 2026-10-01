@@ -10,9 +10,13 @@ final class ModulePresetRegistry
     /** @var array<string, ModulePreset> */
     private array $presets = [];
 
-    public function __construct()
+    public function __construct(bool $includeAwaitingData = false)
     {
         foreach ($this->defaultPresets() as $preset) {
+            if (! $includeAwaitingData && ContentType::isAwaitingExternalData($preset->module)) {
+                continue;
+            }
+
             $this->register($preset);
         }
     }

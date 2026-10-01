@@ -6,6 +6,7 @@ use App\Models\ContentElement;
 use App\Support\ContentElementType;
 use App\Support\Preview\PanelPreview;
 use App\Support\Preview\PreviewSourceRegistry;
+use App\Support\Preview\Sources\OpenWeatherPreviewSources;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -28,9 +29,23 @@ class PreviewSourcesTest extends TestCase
         $this->assertSame('18C', $registry->resolve('weather.temperature', '{value}C', $at));
         $this->assertSame('18', $registry->resolve('weather.temperature', 'H:i', $at));
         $this->assertSame('14:30', $registry->resolve('datetime.time', 'H:i', $at));
-        $this->assertSame('12 CMD', $registry->resolve('stats.orders.today.count', '{value} CMD', $at));
-        $this->assertSame('48', $registry->resolve('stats.orders.week.count', '{value}', $at));
         $this->assertNull($registry->resolve('missing.source', '{value}', $at));
+    }
+
+    #[Test]
+    public function sample_data_of_the_modules_awaiting_an_external_source_is_not_served_by_default(): void
+    {
+        $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
+        $default = app(PreviewSourceRegistry::class);
+        $withSamples = new PreviewSourceRegistry(app(OpenWeatherPreviewSources::class), includeSampleData: true);
+
+        foreach (['stats.orders.today.count', 'event.1.title', 'domotics.temperature'] as $key) {
+            $this->assertFalse($default->has($key));
+            $this->assertNull($default->resolve($key, '{value}', $at));
+        }
+
+        $this->assertSame('12 CMD', $withSamples->resolve('stats.orders.today.count', '{value} CMD', $at));
+        $this->assertSame('48', $withSamples->resolve('stats.orders.week.count', '{value}', $at));
     }
 
     #[Test]

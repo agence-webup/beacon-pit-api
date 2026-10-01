@@ -11,10 +11,12 @@ use App\Support\Modules\Definitions\OrdersModuleDefinition;
 use App\Support\Modules\Definitions\TextModuleDefinition;
 use App\Support\Modules\Definitions\WeatherModuleDefinition;
 use App\Support\Modules\ModuleElementBlueprint;
+use App\Support\Modules\ModulePresetRegistry;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\Panel;
 use App\Support\Preview\PanelPreview;
 use App\Support\Preview\PreviewSourceRegistry;
+use App\Support\Preview\Sources\OpenWeatherPreviewSources;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\Test;
@@ -23,19 +25,35 @@ use Tests\TestCase;
 class DisplayModulesTest extends TestCase
 {
     #[Test]
-    public function registry_registers_every_ready_to_use_module(): void
+    public function registry_registers_the_modules_that_do_not_wait_for_an_external_source(): void
     {
         $this->assertSame([
             ContentType::Datetime,
             ContentType::Weather,
-            ContentType::Event,
-            ContentType::Stats,
-            ContentType::Domotics,
             ContentType::Alert,
             'text',
             'image',
             'clock-weather',
         ], app(ModuleRegistry::class)->types());
+    }
+
+    #[Test]
+    public function the_modules_awaiting_an_external_source_are_kept_but_not_registered(): void
+    {
+        $this->assertSame(
+            [ContentType::Event, ContentType::Stats, ContentType::Domotics],
+            ContentType::awaitingExternalData(),
+        );
+        $this->assertNotContains(ContentType::Event, array_keys(ContentType::selectableLabels()));
+        $this->assertFalse(app(ModuleRegistry::class)->has(ContentType::Domotics));
+        $this->assertFalse(app(ModulePresetRegistry::class)->has('orders-today'));
+        $this->assertNull(app(PreviewSourceRegistry::class)->resolve('domotics.temperature', null, now()));
+
+        $all = new ModuleRegistry(includeAwaitingData: true);
+
+        $this->assertTrue($all->has(ContentType::Event));
+        $this->assertTrue($all->has(ContentType::Stats));
+        $this->assertTrue($all->has(ContentType::Domotics));
     }
 
     #[Test]
@@ -152,7 +170,7 @@ class DisplayModulesTest extends TestCase
     #[Test]
     public function events_show_the_time_and_the_title_at_full_size(): void
     {
-        $definition = app(ModuleRegistry::class)->get(ContentType::Event);
+        $definition = (new ModuleRegistry(includeAwaitingData: true))->get(ContentType::Event);
         $titles = $definition->elements(array_replace($definition->defaultParameters(), [
             'count' => 1,
             'format' => 'title',
@@ -174,6 +192,10 @@ class DisplayModulesTest extends TestCase
         $this->assertGreaterThan($two[0]->positionY, $two[1]->positionY);
         $this->assertSame($two[0]->positionX, $two[1]->positionX);
 
+        $this->app->singleton(
+            PreviewSourceRegistry::class,
+            fn (): PreviewSourceRegistry => new PreviewSourceRegistry(app(OpenWeatherPreviewSources::class), includeSampleData: true),
+        );
         $preview = app(PanelPreview::class)->render($this->scene($two));
 
         $this->assertSame('#FFFFFF', $preview->get(11, 4));
@@ -218,7 +240,7 @@ class DisplayModulesTest extends TestCase
     #[Test]
     public function domotics_lists_only_the_selected_metrics(): void
     {
-        $definition = app(ModuleRegistry::class)->get(ContentType::Domotics);
+        $definition = (new ModuleRegistry(includeAwaitingData: true))->get(ContentType::Domotics);
         $elements = $definition->elements($definition->defaultParameters());
 
         $this->assertSame(['domotics.temperature', 'domotics.consumption'], $this->sources($elements));

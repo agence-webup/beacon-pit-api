@@ -7,6 +7,7 @@ use App\Models\ContentElement;
 use App\Support\ContentType;
 use App\Support\Modules\ContentModuleSync;
 use App\Support\Modules\ModulePresetRegistry;
+use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\PanelPreview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -51,7 +52,8 @@ class DisplayModulesPreviewTest extends TestCase
     #[Test]
     public function orders_preset_syncs_a_stats_content(): void
     {
-        $preset = app(ModulePresetRegistry::class)->get('orders-today');
+        $this->app->singleton(ModuleRegistry::class, fn (): ModuleRegistry => new ModuleRegistry(includeAwaitingData: true));
+        $preset = (new ModulePresetRegistry(includeAwaitingData: true))->get('orders-today');
         $content = Content::factory()->create();
 
         $synced = app(ContentModuleSync::class)->sync($content, $preset->module, $preset->parameters);

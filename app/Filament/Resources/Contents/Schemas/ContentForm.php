@@ -136,7 +136,7 @@ class ContentForm
                                         return [
                                             Select::make('content_type')
                                                 ->label('Type')
-                                                ->options(ContentType::labels())
+                                                ->options(ContentType::selectableLabels())
                                                 ->required()
                                                 ->native(false)
                                                 ->searchable()
