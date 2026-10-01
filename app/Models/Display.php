@@ -5,11 +5,14 @@ namespace App\Models;
 use Database\Factories\DisplayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -64,6 +67,28 @@ class Display extends Model
     public function stream(): HasOne
     {
         return $this->hasOne(DisplayStream::class);
+    }
+
+    /**
+     * A panel is online while it keeps answering the WebSocket pings (a few intervals of tolerance).
+     */
+    public static function onlineThreshold(): Carbon
+    {
+        return now()->subSeconds(max(1, (int) config('display.websocket.ping_interval', 30)) * 3);
+    }
+
+    /**
+     * @param  Builder<Display>  $query
+     */
+    #[Scope]
+    protected function online(Builder $query): void
+    {
+        $query->where('enabled', true)->where('last_seen_at', '>=', self::onlineThreshold());
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->enabled && $this->last_seen_at?->greaterThanOrEqualTo(self::onlineThreshold()) === true;
     }
 
     public function formattedDimensions(): string

@@ -2,15 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\PanelStatsOverview;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
  * Accueil de l’administration LED Panel.
  *
- * Widgets métier à ajouter lorsque les données existeront, par exemple :
- * état des displays, dernières connexions, affichage actuel, alertes actives,
- * derniers événements, activité récente.
+ * Les tuiles de chiffres clés sont dans {@see PanelStatsOverview}.
  */
 class Dashboard extends BaseDashboard
 {

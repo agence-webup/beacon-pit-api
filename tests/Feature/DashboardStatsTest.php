@@ -1,0 +1,139 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Widgets\DisplaysStatusTable;
+use App\Filament\Widgets\OfflineDisplaysAlert;
+use App\Filament\Widgets\PanelStatsOverview;
+use App\Models\Content;
+use App\Models\Display;
+use App\Models\DisplayFrame;
+use App\Models\DisplayStream;
+use App\Models\Playlist;
+use App\Models\User;
+use App\Support\Modules\ContentModuleSync;
+use Filament\Widgets\AccountWidget;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class DashboardStatsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
+    }
+
+    #[Test]
+    public function the_dashboard_renders_the_stat_tiles(): void
+    {
+        $this->get('/admin')->assertOk()->assertSeeLivewire(PanelStatsOverview::class);
+    }
+
+    #[Test]
+    public function a_display_is_online_only_while_it_keeps_being_seen(): void
+    {
+        config(['display.websocket.ping_interval' => 30]);
+        $recent = Display::factory()->for($this->user)->create(['last_seen_at' => now()->subSeconds(60)]);
+        $stale = Display::factory()->for($this->user)->create(['last_seen_at' => now()->subMinutes(10)]);
+        $never = Display::factory()->for($this->user)->create(['last_seen_at' => null]);
+        $disabled = Display::factory()->for($this->user)->create(['last_seen_at' => now(), 'enabled' => false]);
+
+        $this->assertTrue($recent->isOnline());
+        $this->assertFalse($stale->isOnline());
+        $this->assertFalse($never->isOnline());
+        $this->assertFalse($disabled->isOnline());
+        $this->assertSame([$recent->id], Display::query()->online()->pluck('id')->all());
+    }
+
+    #[Test]
+    public function the_tiles_summarise_displays_contents_playlists_and_frames(): void
+    {
+        $online = Display::factory()->for($this->user)->create(['last_seen_at' => now()]);
+        Display::factory()->for($this->user)->create(['last_seen_at' => null]);
+        $foreign = Display::factory()->create(['last_seen_at' => now()]);
+        $content = Content::factory()->create(['name' => 'Horloge', 'enabled' => true]);
+        Content::factory()->create(['enabled' => false]);
+        Playlist::factory()->count(3)->create();
+        DisplayStream::query()->create(['display_id' => $online->id, 'content_id' => $content->id]);
+
+        foreach ([DisplayFrame::Acknowledged, DisplayFrame::Sent, DisplayFrame::Rejected] as $status) {
+            $this->frame($online, $status);
+        }
+        $this->frame($foreign, DisplayFrame::Sent);
+
+        Livewire::test(PanelStatsOverview::class)
+            ->assertSee('1 / 2')
+            ->assertSee('1 hors ligne')
+            ->assertSee('Horloge')
+            ->assertSee('1 désactivé(s)')
+            ->assertSee('1 rejetée(s)');
+    }
+
+    #[Test]
+    public function the_account_card_is_replaced_by_the_connection_banner(): void
+    {
+        $this->get('/admin')
+            ->assertOk()
+            ->assertSeeLivewire(OfflineDisplaysAlert::class)
+            ->assertDontSeeLivewire(AccountWidget::class);
+    }
+
+    #[Test]
+    public function the_banner_reports_offline_displays_and_ignores_disabled_ones(): void
+    {
+        Display::factory()->for($this->user)->create(['name' => 'Hall', 'last_seen_at' => now()]);
+
+        Livewire::test(OfflineDisplaysAlert::class)->assertSee('Tous les panneaux sont en ligne');
+
+        Display::factory()->for($this->user)->create(['name' => 'Cuisine', 'identifier' => 'cuisine', 'last_seen_at' => null]);
+        Display::factory()->for($this->user)->create(['name' => 'Archive', 'enabled' => false, 'last_seen_at' => null]);
+
+        Livewire::test(OfflineDisplaysAlert::class)
+            ->assertSee('1 panneau est hors ligne')
+            ->assertSee('Cuisine')
+            ->assertSee('jamais connecté')
+            ->assertDontSee('Archive');
+    }
+
+    #[Test]
+    public function the_status_table_shows_state_and_content_and_can_broadcast(): void
+    {
+        $display = Display::factory()->for($this->user)->create(['name' => 'Hall', 'last_seen_at' => now()]);
+        $foreign = Display::factory()->create(['name' => 'Autre client']);
+        $content = Content::factory()->create(['name' => 'Horloge', 'enabled' => true]);
+        app(ContentModuleSync::class)->sync($content, 'text', ['message' => 'BONJOUR']);
+
+        Livewire::test(DisplaysStatusTable::class)
+            ->assertCanSeeTableRecords([$display])
+            ->assertCanNotSeeTableRecords([$foreign])
+            ->assertSee('En ligne')
+            ->assertSee('Rien')
+            ->callTableAction('showContent', $display, ['content_id' => $content->id, 'duration' => null]);
+
+        Livewire::test(DisplaysStatusTable::class)->assertSee('Horloge');
+
+        Livewire::test(DisplaysStatusTable::class)->callTableAction('stopDisplay', $display);
+
+        $this->assertSame(0, DisplayStream::query()->count());
+    }
+
+    private function frame(Display $display, string $status): DisplayFrame
+    {
+        return DisplayFrame::query()->create([
+            'display_id' => $display->id,
+            'frame_id' => (string) Str::uuid(),
+            'payload' => ['type' => 'display'],
+            'status' => $status,
+        ]);
+    }
+}
