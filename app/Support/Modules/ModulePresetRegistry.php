@@ -73,7 +73,7 @@ final class ModulePresetRegistry
             new ModulePreset('alert', 'Alerte', 'Message d’avertissement fixe.', ContentType::Alert, []),
             new ModulePreset('welcome', 'Texte d’accueil', 'Un texte centré. Les retours à la ligne suivent la longueur du message.', 'text', []),
             new ModulePreset('picture', 'Image', 'Cadre prêt pour une image du stockage.', 'image', []),
-            new ModulePreset('latest-pixel-art', 'Dernier pixel art', 'Le dernier dessin envoyé par le site de pixel art.', 'pixel-art', []),
+            new ModulePreset('latest-pixel-art', 'Pixel art', 'Le dernier dessin envoyé par le site.', 'pixel-art', []),
             new ModulePreset('clock-weather', 'Horloge et météo', 'Heure, température et ville.', 'clock-weather', []),
         ];
     }
