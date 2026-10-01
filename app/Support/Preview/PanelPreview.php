@@ -4,6 +4,7 @@ namespace App\Support\Preview;
 
 use App\Models\Content;
 use App\Models\ContentElement;
+use App\Models\PixelArt;
 use App\Services\Weather\OpenWeatherCityQuery;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
@@ -116,6 +117,24 @@ final class PanelPreview
 
         if ($element->element_type === ContentElementType::Image) {
             $this->paintImage($buffer, $element);
+
+            return;
+        }
+
+        if ($element->element_type === ContentElementType::PixelArt) {
+            $this->paintPixelArt($buffer, $element);
+        }
+    }
+
+    private function paintPixelArt(PixelBuffer $buffer, ContentElement $element): void
+    {
+        foreach (PixelArt::latest()?->pixels ?? [] as [$x, $y, $color]) {
+            $x += $element->position_x;
+            $y += $element->position_y;
+
+            if ($this->contains($element, $x, $y)) {
+                $buffer->set($x, $y, $color);
+            }
         }
     }
 

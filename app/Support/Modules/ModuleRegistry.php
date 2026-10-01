@@ -11,6 +11,7 @@ use App\Support\Modules\Definitions\DomoticsModuleDefinition;
 use App\Support\Modules\Definitions\EventModuleDefinition;
 use App\Support\Modules\Definitions\ImageModuleDefinition;
 use App\Support\Modules\Definitions\OrdersModuleDefinition;
+use App\Support\Modules\Definitions\PixelArtModuleDefinition;
 use App\Support\Modules\Definitions\TextModuleDefinition;
 use App\Support\Modules\Definitions\WeatherModuleDefinition;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -156,6 +157,7 @@ final class ModuleRegistry
             new TextModuleDefinition,
             new ImageModuleDefinition,
             new ClockWeatherModuleDefinition,
+            new PixelArtModuleDefinition,
         ];
     }
 }

@@ -4,11 +4,14 @@ namespace Tests\Unit\Modules;
 
 use App\Support\ContentType;
 use App\Support\Modules\ContentModuleFormState;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ContentModuleFormStateTest extends TestCase
 {
+    use RefreshDatabase;
+
     #[Test]
     public function preset_parameters_stay_when_the_form_sets_another_allowed_value(): void
     {

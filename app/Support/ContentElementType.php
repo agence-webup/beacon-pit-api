@@ -23,6 +23,8 @@ final class ContentElementType
 
     public const Group = 'group';
 
+    public const PixelArt = 'pixel-art';
+
     /**
      * @return list<string>
      */
@@ -36,6 +38,7 @@ final class ContentElementType
             self::Line,
             self::Pixel,
             self::Group,
+            self::PixelArt,
         ];
     }
 
@@ -52,6 +55,7 @@ final class ContentElementType
             self::Line => 'Ligne',
             self::Pixel => 'Pixel',
             self::Group => 'Groupe',
+            self::PixelArt => 'Pixel art',
         ];
     }
 

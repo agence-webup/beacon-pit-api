@@ -8,6 +8,7 @@ use App\Support\ContentElements\Definitions\GroupElementDefinition;
 use App\Support\ContentElements\Definitions\IconElementDefinition;
 use App\Support\ContentElements\Definitions\ImageElementDefinition;
 use App\Support\ContentElements\Definitions\LineElementDefinition;
+use App\Support\ContentElements\Definitions\PixelArtElementDefinition;
 use App\Support\ContentElements\Definitions\PixelElementDefinition;
 use App\Support\ContentElements\Definitions\RectangleElementDefinition;
 use App\Support\ContentElements\Definitions\TextElementDefinition;
@@ -130,6 +131,7 @@ final class ContentElementRegistry
             new LineElementDefinition,
             new PixelElementDefinition,
             new GroupElementDefinition,
+            new PixelArtElementDefinition,
         ];
     }
 }

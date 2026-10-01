@@ -34,6 +34,7 @@ class DisplayModulesTest extends TestCase
             'text',
             'image',
             'clock-weather',
+            'pixel-art',
         ], app(ModuleRegistry::class)->types());
     }
 
@@ -71,7 +72,7 @@ class DisplayModulesTest extends TestCase
             $this->assertFalse($validator->fails(), $definition->key().' '.json_encode($validator->errors()->all()));
             $this->assertNotSame('', $definition->label());
             $this->assertNotSame('', $definition->description());
-            $this->assertNotEmpty($definition->filamentFields());
+            $this->assertSame($definition->defaultParameters() === [], $definition->filamentFields() === []);
 
             foreach ($definition->elements($definition->defaultParameters()) as $blueprint) {
                 $this->assertElementFits($definition->key(), $blueprint);

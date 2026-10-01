@@ -6,6 +6,7 @@ use App\Models\Content;
 use App\Models\ContentElement;
 use App\Models\DisplayEvent;
 use App\Models\DisplayStream;
+use App\Support\ContentElementType;
 
 /**
  * Tells the displays showing a content that it changed or disappeared.
@@ -28,6 +29,18 @@ final class DisplayStreamInvalidator
     public function elementChanged(ContentElement $element): void
     {
         $this->markStale($element->content_id);
+    }
+
+    /**
+     * A new drawing arrived: the displays showing a content that draws the latest pixel art redraw it.
+     */
+    public function pixelArtReceived(): void
+    {
+        DisplayStream::query()
+            ->whereIn('content_id', ContentElement::query()
+                ->where('element_type', ContentElementType::PixelArt)
+                ->select('content_id'))
+            ->update(['needs_refresh' => true]);
     }
 
     /**

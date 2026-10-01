@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Content;
 use App\Models\ContentElement;
+use App\Models\PixelArt;
 use App\Services\Weather\OpenWeatherService;
 use App\Support\ContentElements\ContentElementRegistry;
 use App\Support\Display\DisplayConnectionRegistry;
@@ -42,5 +43,6 @@ class AppServiceProvider extends ServiceProvider
         Content::deleting(fn (Content $content) => app(DisplayStreamInvalidator::class)->contentDeleting($content));
         ContentElement::saved(fn (ContentElement $element) => app(DisplayStreamInvalidator::class)->elementChanged($element));
         ContentElement::deleted(fn (ContentElement $element) => app(DisplayStreamInvalidator::class)->elementChanged($element));
+        PixelArt::created(fn () => app(DisplayStreamInvalidator::class)->pixelArtReceived());
     }
 }
