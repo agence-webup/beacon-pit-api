@@ -4,14 +4,11 @@ namespace App\Console\Commands;
 
 use App\Models\Content;
 use App\Models\Display;
-use App\Support\Display\DisplayFrameQueue;
-use App\Support\Display\DisplayPayload;
-use App\Support\Display\DisplayStreamManager;
-use App\Support\Preview\PanelPreview;
+use App\Support\Display\DisplayBroadcaster;
+use App\Support\Display\DisplayBroadcastException;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use InvalidArgumentException;
 
 #[Signature('display:send {identifier : Display identifier} {content : Content id, name, or module message} {--duration= : Seconds to show it, then go back to the previous content. Omit to keep it until replaced}')]
 #[Description('Show a content on a display (protocol v1); it stays until replaced unless a duration is given')]
@@ -19,19 +16,13 @@ class SendDisplayContent extends Command
 {
     private ?string $contentError = null;
 
-    public function handle(PanelPreview $preview, DisplayStreamManager $streams, DisplayFrameQueue $queue): int
+    public function handle(DisplayBroadcaster $broadcaster): int
     {
         $identifier = (string) $this->argument('identifier');
         $display = Display::query()->where('identifier', $identifier)->first();
 
         if ($display === null) {
             $this->components->error("Display [{$identifier}] was not found.");
-
-            return self::FAILURE;
-        }
-
-        if (! $display->enabled) {
-            $this->components->error("Display [{$identifier}] is disabled.");
 
             return self::FAILURE;
         }
@@ -44,33 +35,23 @@ class SendDisplayContent extends Command
             return self::FAILURE;
         }
 
-        if (! $content->enabled) {
-            $this->components->error("Content [{$content->name}] is disabled.");
-
-            return self::FAILURE;
-        }
-
         $duration = $this->option('duration') === null
             ? null
             : filter_var($this->option('duration'), FILTER_VALIDATE_INT);
 
-        if ($duration === false || ($duration !== null && $duration < 1)) {
+        if ($duration === false) {
             $this->components->error('Duration must be a positive integer number of seconds.');
 
             return self::FAILURE;
         }
 
         try {
-            $payload = DisplayPayload::fromContent($content, $preview->renderContent($content), $duration ?? DisplayPayload::InfiniteDuration);
-        } catch (InvalidArgumentException $exception) {
+            $payload = $broadcaster->show($display, $content, $duration);
+        } catch (DisplayBroadcastException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
         }
-
-        $queue->push($display->id, $payload);
-
-        $streams->syncForQueuedContent($display, $content, $duration);
 
         $pixels = count($payload['pixels']);
 

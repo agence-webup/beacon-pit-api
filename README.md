@@ -118,6 +118,8 @@ Afficher un contenu sur un panneau :
 ./vendor/bin/sail artisan display:send <identifier> "<contenu>" --duration=30    # temporaire : revient au contenu précédent
 ```
 
+Depuis l'admin, l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) fait la même chose que `display:send`, avec une durée optionnelle ; **Effacer le panneau** (page d'un display) le remet au noir.
+
 Chaque display garde un **état voulu** (table `display_streams`) que le processus `display:websocket` maintient :
 
 - sans `--duration`, le contenu reste affiché indéfiniment (le payload annonce 86400 s, la durée est informative côté Node) ;

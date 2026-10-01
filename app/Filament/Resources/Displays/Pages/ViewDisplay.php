@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Displays\Pages;
 
+use App\Filament\Actions\BroadcastActions;
 use App\Filament\Resources\Displays\DisplayResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -14,6 +15,8 @@ class ViewDisplay extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            BroadcastActions::showOnDisplay(),
+            BroadcastActions::stop(),
             EditAction::make(),
             DeleteAction::make(),
         ];

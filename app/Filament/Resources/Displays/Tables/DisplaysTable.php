@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Displays\Tables;
 
+use App\Filament\Actions\BroadcastActions;
 use App\Filament\Resources\Displays\DisplayResource;
 use App\Models\Display;
 use Filament\Actions\EditAction;
@@ -40,6 +41,10 @@ class DisplaysTable
             ->filters([])
             ->recordUrl(fn (Display $record): string => DisplayResource::getUrl('view', ['record' => $record]))
             ->recordActions([
+                BroadcastActions::showOnDisplay()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Diffuser un contenu'),
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()

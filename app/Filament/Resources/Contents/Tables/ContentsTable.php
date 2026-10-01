@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Contents\Tables;
 
+use App\Filament\Actions\BroadcastActions;
 use App\Filament\Resources\Contents\ContentResource;
 use App\Models\Content;
 use App\Support\ContentType;
@@ -63,6 +64,10 @@ class ContentsTable
             ->filters([])
             ->recordUrl(fn (Content $record): string => ContentResource::getUrl('view', ['record' => $record]))
             ->recordActions([
+                BroadcastActions::showContent()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Diffuser'),
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()
