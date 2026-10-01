@@ -62,7 +62,7 @@ final class ClockWeatherModuleDefinition implements ModuleDefinition
             'show_temperature' => ['boolean'],
             'show_city' => ['boolean'],
             'show_conditions' => ['boolean'],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 

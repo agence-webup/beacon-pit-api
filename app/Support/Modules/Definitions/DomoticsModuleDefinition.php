@@ -53,7 +53,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
         return [
             'metrics' => ['required', 'array', 'min:1', 'max:4'],
             'metrics.*' => ['required', 'string', 'distinct', Rule::in(['temperature', 'consumption'])],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 

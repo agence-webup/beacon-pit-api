@@ -103,14 +103,26 @@ final class PixelBuffer
         );
     }
 
+    /**
+     * Accepts #RRGGBB and #RRGGBBAA. The alpha dims the color on the black panel, so the
+     * result is always an opaque #RRGGBB: the preview and the frame sent to the node match.
+     */
     private static function normalizeColor(string $color): ?string
     {
-        $color = strtoupper(trim($color));
-
-        if (preg_match('/^#?[0-9A-F]{6}$/', $color) !== 1) {
+        if (preg_match('/^#?([0-9A-F]{6})([0-9A-F]{2})?$/', strtoupper(trim($color)), $match) !== 1) {
             return null;
         }
 
-        return str_starts_with($color, '#') ? $color : '#'.$color;
+        if (($match[2] ?? '') === '') {
+            return '#'.$match[1];
+        }
+
+        $factor = hexdec($match[2]) / 255;
+        $channels = array_map(
+            fn (string $channel): string => sprintf('%02X', (int) round(hexdec($channel) * $factor)),
+            str_split($match[1], 2),
+        );
+
+        return '#'.implode('', $channels);
     }
 }

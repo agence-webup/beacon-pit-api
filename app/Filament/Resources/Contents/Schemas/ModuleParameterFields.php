@@ -51,7 +51,8 @@ final class ModuleParameterFields
                 ->options($field['options'] ?? [])
                 ->native(false),
             FilamentFieldType::Color => TextInput::make($name)
-                ->placeholder('#FFFFFF'),
+                ->placeholder('#FFFFFF')
+                ->helperText('#RRGGBB, ou #RRGGBBAA : les deux derniers caractères règlent l’intensité (FF = pleine, 44 = faible).'),
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
             default => throw new InvalidArgumentException("Unknown module field component [{$field['component']}]."),

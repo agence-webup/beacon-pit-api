@@ -65,7 +65,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
             'show_wind' => ['boolean'],
             'show_uv' => ['boolean'],
             'temperature_format' => ['required', 'string', Rule::in(['{value}C', '{value}°'])],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 

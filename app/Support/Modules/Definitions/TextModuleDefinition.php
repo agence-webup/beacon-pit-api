@@ -54,7 +54,7 @@ final class TextModuleDefinition implements ModuleDefinition
         return [
             'message' => ['required', 'string', 'max:40'],
             'layout' => ['required', 'string', Rule::in(['center', 'top', 'bottom'])],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 

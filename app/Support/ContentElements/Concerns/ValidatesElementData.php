@@ -12,7 +12,7 @@ trait ValidatesElementData
      */
     protected function optionalHexColorRules(): array
     {
-        return ['nullable', 'string', 'regex:/^#?[0-9A-Fa-f]{6}$/'];
+        return ['nullable', 'string', 'regex:/^#?[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'];
     }
 
     /**

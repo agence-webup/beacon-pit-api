@@ -59,7 +59,7 @@ final class EventModuleDefinition implements ModuleDefinition
             'source' => ['required', 'string', Rule::in(['calendar', 'manual'])],
             'count' => ['required', 'integer', 'min:1', 'max:3'],
             'format' => ['required', 'string', Rule::in(['title', 'time_title'])],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 

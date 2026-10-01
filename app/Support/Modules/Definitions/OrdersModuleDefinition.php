@@ -58,7 +58,7 @@ final class OrdersModuleDefinition implements ModuleDefinition
             'metric' => ['required', 'string', Rule::in(['count', 'amount'])],
             'format' => ['required', 'string', Rule::in(['value', 'label_value'])],
             'layout' => ['required', 'string', Rule::in(['center', 'top', 'bottom'])],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 

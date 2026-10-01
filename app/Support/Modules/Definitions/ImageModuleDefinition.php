@@ -52,7 +52,7 @@ final class ImageModuleDefinition implements ModuleDefinition
         return [
             'path' => ['nullable', 'string', 'max:512'],
             'fit' => ['required', 'string', Rule::in(['contain', 'cover', 'fill', 'none'])],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 

@@ -63,7 +63,7 @@ final class DatetimeModuleDefinition implements ModuleDefinition
             'time_format' => ['required', 'string', Rule::in(['H:i', 'H:i:s'])],
             'date_format' => ['required', 'string', Rule::in(['d/m', 'd/m/Y'])],
             'layout' => ['required', 'string', Rule::in(['center', 'top', 'bottom', 'split'])],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
 
