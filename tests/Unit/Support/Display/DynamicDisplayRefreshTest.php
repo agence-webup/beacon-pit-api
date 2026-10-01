@@ -39,6 +39,30 @@ class DynamicDisplayRefreshTest extends TestCase
         $this->assertNull($refresh->intervalSeconds($text));
     }
 
+    #[Test]
+    public function weather_refreshes_on_the_openweather_cache_interval(): void
+    {
+        config(['services.openweather.cache_seconds' => 600]);
+
+        $weather = Content::factory()->create();
+        app(ContentModuleSync::class)->sync($weather, ContentType::Weather, ['city' => 'PARIS']);
+
+        $this->assertSame(600, app(DynamicDisplayRefresh::class)->intervalSeconds($weather->fresh()));
+
+        config(['services.openweather.cache_seconds' => 120]);
+
+        $this->assertSame(120, app(DynamicDisplayRefresh::class)->intervalSeconds($weather->fresh()));
+    }
+
+    #[Test]
+    public function clock_weather_refreshes_every_second_like_the_clock(): void
+    {
+        $content = Content::factory()->create();
+        app(ContentModuleSync::class)->sync($content, 'clock-weather', ['city' => 'PARIS']);
+
+        $this->assertSame(1, app(DynamicDisplayRefresh::class)->intervalSeconds($content->fresh()));
+    }
+
     /**
      * @param  array<string, mixed>  $parameters
      */

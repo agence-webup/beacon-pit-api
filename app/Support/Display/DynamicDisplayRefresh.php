@@ -16,11 +16,25 @@ final class DynamicDisplayRefresh
     {
         $settings = $content->moduleSettings();
 
-        if ($settings === null || $settings->module !== ContentType::Datetime) {
+        if ($settings === null) {
             return null;
         }
 
-        $display = $settings->parameters['display'] ?? 'both';
+        return match ($settings->module) {
+            ContentType::Datetime => $this->datetimeInterval($settings->parameters),
+            // The clock keeps ticking; weather values are cached so re-rendering stays cheap.
+            'clock-weather' => self::DatetimeTickSeconds,
+            ContentType::Weather => $this->weatherInterval(),
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     */
+    private function datetimeInterval(array $parameters): ?int
+    {
+        $display = $parameters['display'] ?? 'both';
 
         if (! is_string($display)) {
             return null;
@@ -30,5 +44,13 @@ final class DynamicDisplayRefresh
             'time', 'both' => self::DatetimeTickSeconds,
             default => null,
         };
+    }
+
+    /**
+     * Matches the OpenWeather cache so each refresh brings new data without extra HTTP calls.
+     */
+    private function weatherInterval(): int
+    {
+        return max(1, (int) config('services.openweather.cache_seconds', 600));
     }
 }
