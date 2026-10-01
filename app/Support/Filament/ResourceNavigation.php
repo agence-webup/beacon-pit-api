@@ -82,6 +82,13 @@ final class ResourceNavigation
                 'icon' => Heroicon::OutlinedUsers,
                 'kind' => 'resource',
             ],
+            'AuthorizedSenderResource' => [
+                'group' => LedPanelNavigationGroup::Systeme,
+                'label' => 'Émetteurs',
+                'sort' => 15,
+                'icon' => Heroicon::OutlinedKey,
+                'kind' => 'resource',
+            ],
             'ConfigurationPage' => [
                 'group' => LedPanelNavigationGroup::Systeme,
                 'label' => 'Configuration',

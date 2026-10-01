@@ -10,6 +10,10 @@ Les systèmes externes (sites revendeurs, site de l'agence, domotique…) pousse
 
 La clé (`lps_…`) est affichée **une seule fois** ; seul son hash SHA-256 est stocké. Types : `reseller`, `agency`, `home`, `other`. Abilities : `orders`, `alerts`, `consumption`, `pixel-art` (par défaut : toutes). Régénérer une clé : `AuthorizedSender::generateToken()` (l'ancienne cesse de fonctionner). Désactiver un émetteur : `enabled = false`.
 
+## Administration
+
+Système → **Émetteurs** : créer un émetteur (la clé est affichée une seule fois dans une notification), choisir ses autorisations, le désactiver, **régénérer sa clé** ou le supprimer (ses commandes, alertes et relevés partent avec). Données → **Commandes** et Administration → **Alertes** (badge du nombre d'alertes actives) sont en lecture seule ; une alerte active s'y résout d'un clic.
+
 ## Authentification
 
 `Authorization: Bearer <clé>` — `401` clé inconnue/émetteur désactivé, `403` ability manquante, `422` payload invalide. L'origine de chaque donnée est l'émetteur de la clé : elle n'est jamais lue dans le payload.
@@ -32,6 +36,7 @@ La clé (`lps_…`) est affichée **une seule fois** ; seul son hash SHA-256 est
 
 ```json
 {
+  "external_id": "db-down",
   "level": "critical",
   "title": "Paiement en échec",
   "detail": "Le module de paiement ne répond plus.",
@@ -39,7 +44,13 @@ La clé (`lps_…`) est affichée **une seule fois** ; seul son hash SHA-256 est
 }
 ```
 
-`level` : `info` | `warning` | `critical`. `title` (≤120 car., affiché sur le panneau). `detail` et `occurred_at` optionnels (défaut : maintenant). Réponse `201 {"id": 1}`.
+`level` : `info` | `warning` | `critical`. `title` (≤120 car., affiché sur le panneau). `detail`, `occurred_at` (défaut : maintenant) et `external_id` sont optionnels. Réponse `{"id": 1}`.
+
+Une alerte est **active** jusqu'à ce qu'elle soit résolue. Renvoyer un `external_id` déjà connu du même émetteur met l'alerte à jour et la **rouvre** (`200`, sinon `201`).
+
+### POST /api/alerts/{external_id}/resolve — ability `alerts`
+
+Résout l'alerte de l'émetteur portant cet `external_id` (`404` si inconnue ou si elle appartient à un autre émetteur). Idempotent. Une alerte sans `external_id` se résout depuis l'admin (Administration → Alertes). Les alertes résolues sont purgées après `ALERT_RETENTION_DAYS` jours (90), les actives sont conservées.
 
 ## POST /api/consumption — ability `consumption`
 
@@ -47,13 +58,37 @@ La clé (`lps_…`) est affichée **une seule fois** ; seul son hash SHA-256 est
 {
   "location": "Salon",
   "kind": "electricity",
-  "value": 1.25,
-  "unit": "kWh",
+  "metric": "instant",
+  "value": 1250,
+  "unit": "W",
   "measured_at": "2026-10-01T14:30:00+02:00"
 }
 ```
 
-`kind` : `electricity` (défaut) | `water` | `gas`. `unit` optionnel (défaut `kWh` pour l'électricité, `m3` sinon). `measured_at` optionnel (défaut : maintenant). Réponse `201 {"id": 1}`.
+`kind` : `electricity` (défaut) | `water` | `gas`. `unit` optionnel (défaut `kWh` pour l'électricité, `m3` sinon). `measured_at` optionnel (défaut : maintenant).
+
+`metric` dit comment lire `value` :
+
+- `instant` (défaut) : une puissance ou un débit mesuré à cet instant (W, L/min…).
+- `index` : un compteur qui ne fait que croître (kWh, m3). Une baisse est lue comme une remise à zéro du compteur.
+
+**Échantillonnage.** Les envois ne sont pas tous stockés : ceux d'un même émetteur, lieu et type qui tombent dans le même créneau (`CONSUMPTION_SAMPLE_INTERVAL`, 300 s) sont fusionnés en un échantillon (moyenne pour `instant`, dernière valeur pour `index`). Réponse `201` si l'envoi ouvre un nouveau créneau, `200` s'il est fusionné dans le créneau courant. Les échantillons sont purgés après `CONSUMPTION_RETENTION_DAYS` jours (400).
+
+**Calculs** (`App\Support\Consumption\ConsumptionStats`, à la demande, à partir des échantillons) :
+
+| | `instant` (ex. W) | `index` (ex. kWh) |
+|---|---|---|
+| instantané | dernier échantillon | débit entre les deux derniers échantillons (kWh/h) |
+| moyenne sur une période | moyenne pondérée par le nombre d'envois fusionnés | cumul ÷ durée (kWh/h) |
+| cumul sur une période | valeur × durée du créneau (W·h) | somme des hausses du compteur (kWh) |
+
+```php
+$stats = new ConsumptionStats('Salon', 'electricity');
+$stats->instant();
+$stats->average(now()->subDay());
+$stats->cumulative(now()->startOfDay());
+$stats->unit(); $stats->cumulativeUnit();
+```
 
 ## POST /api/pixel-art — ability `pixel-art`
 

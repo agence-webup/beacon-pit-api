@@ -48,6 +48,8 @@ http://localhost/admin/login
 
 **Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la sélection automatique et l’envoi au Raspberry ne sont pas encore implémentés.
 
+**Émetteurs autorisés** (`/admin/authorized-senders`) — systèmes externes (sites revendeurs, site de l’agence, domotique) qui poussent des commandes, alertes, relevés de consommation ou dessins pixel art par HTTP, chacun avec sa propre clé et ses propres autorisations. Endpoints, payloads et échantillonnage de la consommation : [`docs/api-senders.md`](docs/api-senders.md).
+
 ### Structure de navigation (prévue)
 
 Le groupe **Administration** contient **Displays**, **Contenus** et **Playlists**.
@@ -57,15 +59,16 @@ Administration
 ├── Displays (disponible)
 ├── Contenus (disponible)
 ├── Playlists (disponible)
-└── Alertes
+└── Alertes (disponible)
 
 Données
 ├── Événements
-├── Commandes
+├── Commandes (disponible)
 └── Historique
 
 Système
 ├── Utilisateurs
+├── Émetteurs (disponible)
 └── Configuration
 ```
 

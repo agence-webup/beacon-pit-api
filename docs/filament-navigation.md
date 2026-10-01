@@ -51,6 +51,7 @@ protected static string | BackedEnum | null $navigationIcon = Heroicon::Outlined
 | Entrée future | Label | Sort | Icône Heroicon |
 |---------------|-------|------|----------------|
 | `UserResource` | Utilisateurs | 10 | `OutlinedUsers` |
+| `AuthorizedSenderResource` | Émetteurs | 15 | `OutlinedKey` |
 | `ConfigurationPage` (Page Filament) | Configuration | 20 | `OutlinedCog6Tooth` |
 
 ## Dashboard

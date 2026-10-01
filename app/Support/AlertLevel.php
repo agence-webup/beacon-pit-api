@@ -34,4 +34,13 @@ final class AlertLevel
     {
         return array_keys(self::labels());
     }
+
+    public static function color(string $level): string
+    {
+        return match ($level) {
+            self::Critical => 'danger',
+            self::Warning => 'warning',
+            default => 'info',
+        };
+    }
 }

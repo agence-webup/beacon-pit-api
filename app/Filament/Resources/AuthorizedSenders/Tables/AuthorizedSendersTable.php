@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Filament\Resources\AuthorizedSenders\Tables;
+
+use App\Filament\Actions\SenderActions;
+use App\Models\AuthorizedSender;
+use App\Support\SenderAbility;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+
+class AuthorizedSendersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('name')
+                    ->label('Nom')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('identifier')
+                    ->label('Identifiant')
+                    ->searchable()
+                    ->copyable(),
+                TextColumn::make('type')
+                    ->label('Type')
+                    ->badge()
+                    ->color('gray')
+                    ->formatStateUsing(fn (string $state): string => AuthorizedSender::make(['type' => $state])->typeLabel()),
+                TextColumn::make('abilities')
+                    ->label('Autorisations')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => SenderAbility::labels()[$state] ?? $state),
+                IconColumn::make('enabled')
+                    ->label('Activé')
+                    ->boolean(),
+                TextColumn::make('last_used_at')
+                    ->label('Dernier appel')
+                    ->since()
+                    ->placeholder('Jamais')
+                    ->sortable(),
+            ])
+            ->defaultSort('name')
+            ->filters([
+                TernaryFilter::make('enabled')->label('Activé'),
+            ])
+            ->recordUrl(null)
+            ->recordActions([
+                SenderActions::regenerateToken()->iconButton()->hiddenLabel()->tooltip('Régénérer la clé'),
+                EditAction::make()->iconButton()->hiddenLabel()->tooltip('Modifier'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->modalDescription('Les commandes, alertes et relevés reçus de cet émetteur seront aussi supprimés. Pour seulement le bloquer, désactivez-le.'),
+            ]);
+    }
+}
