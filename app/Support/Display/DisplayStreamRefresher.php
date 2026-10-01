@@ -6,6 +6,7 @@ use App\Models\Content;
 use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
 use App\Models\DisplayStream;
+use App\Models\Playlist;
 use App\Support\Preview\PanelPreview;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -24,6 +25,7 @@ final class DisplayStreamRefresher
         private DisplayFrameQueue $queue,
         private DynamicDisplayRefresh $refresh,
         private DisplayEventLog $events,
+        private PlaylistPlayer $playlists,
     ) {}
 
     /**
@@ -78,6 +80,10 @@ final class DisplayStreamRefresher
     {
         $content = $stream->content;
 
+        if ($stream->playlist_id !== null && $this->itemIsOver($stream, $content, $moment)) {
+            return $this->advance($stream, $moment);
+        }
+
         if ($content === null || ! $content->enabled) {
             return $this->clearAndForget(
                 $stream,
@@ -121,6 +127,55 @@ final class DisplayStreamRefresher
         return 1;
     }
 
+    private function itemIsOver(DisplayStream $stream, ?Content $content, Carbon $moment): bool
+    {
+        return $content === null
+            || ! $content->enabled
+            || ($stream->item_ends_at !== null && $moment->gte($stream->item_ends_at));
+    }
+
+    /**
+     * The current playlist item is over: show the next one, or stop when nothing can be played.
+     */
+    private function advance(DisplayStream $stream, Carbon $moment): int
+    {
+        $playlist = $stream->playlist;
+
+        if ($playlist === null || ! $playlist->enabled) {
+            return $this->clearAndForget(
+                $stream,
+                DisplayEvent::Removed,
+                $playlist?->name,
+                $playlist === null ? 'Playlist supprimée' : 'Playlist désactivée',
+            );
+        }
+
+        $next = $this->playlists->next($playlist, $stream->playlist_item_id);
+
+        if ($next === null) {
+            return $this->clearAndForget($stream, DisplayEvent::Ended, $playlist->name, 'Aucun contenu à jouer dans la playlist');
+        }
+
+        // A single playable item keeps showing: no need to send the same frame again.
+        if ($next->id === $stream->playlist_item_id && $stream->content_id === $next->content_id) {
+            $stream->forceFill(['item_ends_at' => $moment->copy()->addSeconds($next->duration_seconds)])->save();
+
+            return 0;
+        }
+
+        $stream->forceFill([
+            'content_id' => $next->content_id,
+            'playlist_item_id' => $next->id,
+            'item_ends_at' => $moment->copy()->addSeconds($next->duration_seconds),
+            'refresh_interval_seconds' => $this->refresh->intervalSeconds($next->content),
+            'last_refreshed_at' => null,
+            'needs_refresh' => true,
+        ])->save();
+        $stream->setRelation('content', $next->content);
+
+        return $this->refresh($stream, $moment, force: true);
+    }
+
     private function intervalElapsed(DisplayStream $stream, Carbon $moment): bool
     {
         if ($stream->refresh_interval_seconds === null || $stream->last_refreshed_at === null) {
@@ -131,32 +186,42 @@ final class DisplayStreamRefresher
     }
 
     /**
-     * A temporary content ended: show what it covered, or clear the panel.
+     * A temporary display ended: show what it covered (resuming a playlist), or clear the panel.
      */
     private function endTemporary(DisplayStream $stream, Carbon $moment): int
     {
-        $ended = $stream->content;
+        $ended = $stream->content ?? $stream->playlist;
         $previous = $stream->previous_content_id === null ? null : Content::query()->find($stream->previous_content_id);
         $previousExpiresAt = $stream->previous_expires_at;
+        $playlist = $stream->previous_playlist_id === null ? null : Playlist::query()->find($stream->previous_playlist_id);
+        $resumed = $playlist?->enabled ? $this->playlists->itemFor($playlist, $previous?->id) : null;
+        $content = $resumed?->content ?? ($previous?->enabled ? $previous : null);
 
-        if ($previous === null
-            || ! $previous->enabled
-            || ($previousExpiresAt !== null && $moment->gte($previousExpiresAt))) {
+        if ($content === null || ($previousExpiresAt !== null && $moment->gte($previousExpiresAt))) {
             return $this->clearAndForget($stream, DisplayEvent::Ended, $ended?->name, 'Durée écoulée');
         }
 
         $stream->forceFill([
-            'content_id' => $previous->id,
+            'content_id' => $content->id,
+            'playlist_id' => $resumed === null ? null : $playlist->id,
+            'playlist_item_id' => $resumed?->id,
+            'item_ends_at' => $resumed === null ? null : $moment->copy()->addSeconds($resumed->duration_seconds),
             'previous_content_id' => null,
+            'previous_playlist_id' => null,
             'previous_expires_at' => null,
             'duration_seconds' => $previousExpiresAt === null ? null : max(1, (int) $moment->diffInSeconds($previousExpiresAt, true)),
-            'refresh_interval_seconds' => $this->refresh->intervalSeconds($previous),
+            'refresh_interval_seconds' => $this->refresh->intervalSeconds($content),
             'expires_at' => $previousExpiresAt,
             'last_refreshed_at' => null,
             'needs_refresh' => true,
         ])->save();
-        $stream->setRelation('content', $previous);
-        $this->events->record((int) $stream->display_id, DisplayEvent::Restored, $previous->name, $ended === null ? null : "Fin de « {$ended->name} »");
+        $stream->setRelation('content', $content);
+        $this->events->record(
+            (int) $stream->display_id,
+            DisplayEvent::Restored,
+            $resumed === null ? $content->name : $playlist->name,
+            $ended === null ? null : "Fin de « {$ended->name} »",
+        );
 
         return $this->refresh($stream, $moment, force: true);
     }
@@ -179,11 +244,23 @@ final class DisplayStreamRefresher
             return DisplayPayload::fromContent(
                 $content,
                 $this->preview->renderContent($content, $moment),
-                $stream->duration_seconds ?? DisplayPayload::InfiniteDuration,
+                $this->payloadDuration($stream, $moment),
             );
         } catch (InvalidArgumentException) {
             return null;
         }
+    }
+
+    /**
+     * Informational for the node: the time left on a playlist item, else the stream duration.
+     */
+    private function payloadDuration(DisplayStream $stream, Carbon $moment): int
+    {
+        if ($stream->playlist_id !== null && $stream->item_ends_at !== null) {
+            return max(1, (int) ceil($moment->diffInSeconds($stream->item_ends_at, false)));
+        }
+
+        return $stream->duration_seconds ?? DisplayPayload::InfiniteDuration;
     }
 
     private function hasPendingFrame(int $displayId): bool

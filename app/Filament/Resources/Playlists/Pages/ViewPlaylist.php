@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Playlists\Pages;
 
+use App\Filament\Actions\BroadcastActions;
 use App\Filament\Resources\Playlists\PlaylistResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -16,6 +17,7 @@ class ViewPlaylist extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            BroadcastActions::playPlaylist(),
             EditAction::make(),
             DeleteAction::make(),
         ];

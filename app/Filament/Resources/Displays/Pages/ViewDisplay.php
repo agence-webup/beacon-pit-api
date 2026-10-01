@@ -16,6 +16,7 @@ class ViewDisplay extends ViewRecord
     {
         return [
             BroadcastActions::showOnDisplay(),
+            BroadcastActions::playPlaylistOnDisplay(),
             BroadcastActions::stop(),
             EditAction::make(),
             DeleteAction::make(),

@@ -45,6 +45,10 @@ class DisplaysTable
                     ->iconButton()
                     ->hiddenLabel()
                     ->tooltip('Diffuser un contenu'),
+                BroadcastActions::playPlaylistOnDisplay()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Diffuser une playlist'),
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()

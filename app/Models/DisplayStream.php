@@ -11,6 +11,8 @@ use Illuminate\Support\Carbon;
  * What a display currently shows: its wanted state.
  *
  * A null {@see expires_at} means the content stays until something else replaces it.
+ * A stream can also play a playlist: {@see content_id} is then the current item's content and
+ * {@see item_ends_at} says when to move on to the next one.
  * A temporary content remembers the {@see previous_content_id} it covers so the
  * panel can go back to it. The WebSocket process re-renders the content when it is
  * edited ({@see needs_refresh}) or when its refresh interval elapses.
@@ -18,7 +20,11 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'display_id',
     'content_id',
+    'playlist_id',
+    'playlist_item_id',
+    'item_ends_at',
     'previous_content_id',
+    'previous_playlist_id',
     'previous_expires_at',
     'duration_seconds',
     'refresh_interval_seconds',
@@ -39,6 +45,7 @@ class DisplayStream extends Model
             'expires_at' => 'datetime',
             'last_refreshed_at' => 'datetime',
             'previous_expires_at' => 'datetime',
+            'item_ends_at' => 'datetime',
             'needs_refresh' => 'boolean',
         ];
     }
@@ -51,6 +58,16 @@ class DisplayStream extends Model
     public function content(): BelongsTo
     {
         return $this->belongsTo(Content::class);
+    }
+
+    public function playlist(): BelongsTo
+    {
+        return $this->belongsTo(Playlist::class);
+    }
+
+    public function playlistItem(): BelongsTo
+    {
+        return $this->belongsTo(PlaylistItem::class);
     }
 
     public function previousContent(): BelongsTo

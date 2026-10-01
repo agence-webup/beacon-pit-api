@@ -127,6 +127,8 @@ Afficher un contenu sur un panneau :
 
 Depuis l'admin, l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) fait la même chose que `display:send`, avec une durée optionnelle ; **Effacer le panneau** (page d'un display) le remet au noir.
 
+**Playlists :** l'action **Diffuser** existe aussi sur une playlist (et « Diffuser une playlist » sur un display). Les items défilent dans l'ordre, chacun pendant sa durée, en boucle ; les items désactivés ou dont le contenu est désactivé ou supprimé sont sautés, et le panneau est effacé si plus rien n'est jouable. Les contenus dynamiques (horloge, météo) se rafraîchissent pendant leur item. Une durée donnée à la playlist la rend temporaire, comme pour un contenu : à la fin, le panneau reprend ce qu'elle recouvrait, et une playlist interrompue par un contenu temporaire reprend sur l'item en cours. Les modes de transition (défilement, fondu, glissement) sont enregistrés mais pas encore joués : chaque item s'affiche d'un coup. La sélection automatique par dates et priorité (`DisplayPlaylist`) n'est pas encore branchée.
+
 Chaque display garde un **état voulu** (table `display_streams`) que le processus `display:websocket` maintient :
 
 - sans `--duration`, le contenu reste affiché indéfiniment (le payload annonce 86400 s, la durée est informative côté Node) ;

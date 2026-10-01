@@ -6,6 +6,7 @@ use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayEvent;
 use App\Models\DisplayStream;
+use App\Models\Playlist;
 use App\Support\Preview\PanelPreview;
 use InvalidArgumentException;
 
@@ -22,6 +23,7 @@ final class DisplayBroadcaster
         private DisplayStreamManager $streams,
         private DisplayFrameQueue $queue,
         private DisplayEventLog $events,
+        private PlaylistPlayer $playlists,
     ) {}
 
     /**
@@ -61,6 +63,56 @@ final class DisplayBroadcaster
             DisplayEvent::Shown,
             $content->name,
             $duration === null ? 'Jusqu’au prochain contenu' : "Pendant {$duration} s",
+        );
+
+        return $payload;
+    }
+
+    /**
+     * Play a playlist on a display: its items in order, each for its own duration, in a loop.
+     *
+     * @param  int|null  $duration  Seconds for the whole playlist, or null to keep it until it is replaced.
+     * @return array<string, mixed> The queued payload of the first item.
+     *
+     * @throws DisplayBroadcastException
+     */
+    public function showPlaylist(Display $display, Playlist $playlist, ?int $duration = null): array
+    {
+        if (! $display->enabled) {
+            throw new DisplayBroadcastException("Display [{$display->identifier}] is disabled.");
+        }
+
+        if (! $playlist->enabled) {
+            throw new DisplayBroadcastException("Playlist [{$playlist->name}] is disabled.");
+        }
+
+        if ($duration !== null && $duration < 1) {
+            throw new DisplayBroadcastException('Duration must be a positive integer number of seconds.');
+        }
+
+        $item = $this->playlists->first($playlist);
+
+        if ($item === null) {
+            throw new DisplayBroadcastException("Playlist [{$playlist->name}] has no enabled item with an enabled content.");
+        }
+
+        try {
+            $payload = DisplayPayload::fromContent(
+                $item->content,
+                $this->preview->renderContent($item->content),
+                $item->duration_seconds,
+            );
+        } catch (InvalidArgumentException $exception) {
+            throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);
+        }
+
+        $this->queue->push($display->id, $payload);
+        $this->streams->syncForQueuedPlaylist($display, $playlist, $item, $duration);
+        $this->events->record(
+            $display->id,
+            DisplayEvent::Shown,
+            $playlist->name,
+            'Playlist — '.($duration === null ? 'jusqu’au prochain contenu' : "pendant {$duration} s"),
         );
 
         return $payload;

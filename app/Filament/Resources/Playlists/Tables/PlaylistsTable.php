@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Playlists\Tables;
 
+use App\Filament\Actions\BroadcastActions;
 use App\Filament\Resources\Playlists\PlaylistResource;
 use App\Models\Playlist;
 use Filament\Actions\EditAction;
@@ -35,6 +36,10 @@ class PlaylistsTable
             ->filters([])
             ->recordUrl(fn (Playlist $record): string => PlaylistResource::getUrl('view', ['record' => $record]))
             ->recordActions([
+                BroadcastActions::playPlaylist()
+                    ->iconButton()
+                    ->hiddenLabel()
+                    ->tooltip('Diffuser'),
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()

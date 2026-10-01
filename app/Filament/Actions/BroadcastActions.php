@@ -4,6 +4,7 @@ namespace App\Filament\Actions;
 
 use App\Models\Content;
 use App\Models\Display;
+use App\Models\Playlist;
 use App\Support\Display\DisplayBroadcaster;
 use App\Support\Display\DisplayBroadcastException;
 use Filament\Actions\Action;
@@ -74,6 +75,66 @@ final class BroadcastActions
                 $displays = self::displays()->whereIn('id', $data['display_ids'])->get()->all();
 
                 self::broadcast($displays, $record, self::duration($data));
+            });
+    }
+
+    /**
+     * Pick a playlist to play on one display.
+     */
+    public static function playPlaylistOnDisplay(): Action
+    {
+        return Action::make('playPlaylist')
+            ->label('Diffuser une playlist')
+            ->icon('heroicon-o-queue-list')
+            ->modalHeading('Diffuser une playlist')
+            ->modalDescription('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle. Les transitions (défilement, fondu…) ne sont pas encore jouées.')
+            ->modalSubmitActionLabel('Diffuser')
+            ->schema([
+                Select::make('playlist_id')
+                    ->label('Playlist')
+                    ->options(fn (): array => Playlist::query()->where('enabled', true)->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->required(),
+                self::durationField(),
+            ])
+            ->action(function (Display $record, array $data): void {
+                $playlist = Playlist::query()->find($data['playlist_id']);
+
+                if ($playlist === null) {
+                    self::failed('Playlist introuvable.');
+
+                    return;
+                }
+
+                self::broadcastPlaylist([$record], $playlist, self::duration($data));
+            });
+    }
+
+    /**
+     * Pick the displays that should play one playlist.
+     */
+    public static function playPlaylist(): Action
+    {
+        return Action::make('playOnDisplays')
+            ->label('Diffuser')
+            ->icon('heroicon-o-play')
+            ->modalHeading('Diffuser cette playlist')
+            ->modalDescription('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle.')
+            ->modalSubmitActionLabel('Diffuser')
+            ->visible(fn (Playlist $record): bool => $record->enabled)
+            ->schema([
+                Select::make('display_ids')
+                    ->label('Panneaux')
+                    ->multiple()
+                    ->options(fn (): array => self::displays()->pluck('name', 'id')->all())
+                    ->default(fn (): array => self::displays()->count() === 1 ? self::displays()->pluck('id')->all() : [])
+                    ->required(),
+                self::durationField(),
+            ])
+            ->action(function (Playlist $record, array $data): void {
+                $displays = self::displays()->whereIn('id', $data['display_ids'])->get()->all();
+
+                self::broadcastPlaylist($displays, $record, self::duration($data));
             });
     }
 
@@ -150,6 +211,34 @@ final class BroadcastActions
         Notification::make()
             ->title("« {$content->name} » diffusé")
             ->body(implode(', ', $sent).($duration === null ? ' — jusqu’au prochain contenu.' : " — pendant {$duration} s."))
+            ->success()
+            ->send();
+    }
+
+    /**
+     * @param  list<Display>  $displays
+     */
+    private static function broadcastPlaylist(array $displays, Playlist $playlist, ?int $duration): void
+    {
+        $broadcaster = app(DisplayBroadcaster::class);
+        $sent = [];
+
+        foreach ($displays as $display) {
+            try {
+                $broadcaster->showPlaylist($display, $playlist, $duration);
+                $sent[] = $display->name;
+            } catch (DisplayBroadcastException $exception) {
+                self::failed("{$display->name} : {$exception->getMessage()}");
+            }
+        }
+
+        if ($sent === []) {
+            return;
+        }
+
+        Notification::make()
+            ->title("Playlist « {$playlist->name} » diffusée")
+            ->body(implode(', ', $sent).($duration === null ? ' — en boucle jusqu’au prochain contenu.' : " — pendant {$duration} s."))
             ->success()
             ->send();
     }

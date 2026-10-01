@@ -5,13 +5,15 @@ namespace App\Support\Display;
 use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayStream;
+use App\Models\Playlist;
+use App\Models\PlaylistItem;
 use Illuminate\Support\Carbon;
 
 /**
- * Records what a display is meant to show once a content is queued for it.
+ * Records what a display is meant to show once a content or a playlist is queued for it.
  *
- * Without a duration the content stays until something else replaces it. A content
- * with a duration is temporary: it remembers the content it covers so the panel goes back to it.
+ * Without a duration it stays until something else replaces it. With a duration it is
+ * temporary: it remembers what it covers so the panel goes back to it.
  */
 final class DisplayStreamManager
 {
@@ -19,18 +21,34 @@ final class DisplayStreamManager
 
     public function syncForQueuedContent(Display $display, Content $content, ?int $duration, ?Carbon $at = null): void
     {
-        $moment = $at ?? now();
+        $this->sync($display, $content, null, null, $duration, $at ?? now());
+    }
+
+    /**
+     * @param  PlaylistItem  $item  The item whose content was just queued.
+     */
+    public function syncForQueuedPlaylist(Display $display, Playlist $playlist, PlaylistItem $item, ?int $duration, ?Carbon $at = null): void
+    {
+        $this->sync($display, $item->content, $playlist, $item, $duration, $at ?? now());
+    }
+
+    private function sync(Display $display, Content $content, ?Playlist $playlist, ?PlaylistItem $item, ?int $duration, Carbon $moment): void
+    {
         $current = DisplayStream::query()->where('display_id', $display->id)->first();
 
-        [$previousId, $previousExpiresAt] = $duration === null
-            ? [null, null]
+        [$previousContentId, $previousPlaylistId, $previousExpiresAt] = $duration === null
+            ? [null, null, null]
             : $this->covered($current, $moment);
 
         DisplayStream::query()->updateOrCreate(
             ['display_id' => $display->id],
             [
                 'content_id' => $content->id,
-                'previous_content_id' => $previousId,
+                'playlist_id' => $playlist?->id,
+                'playlist_item_id' => $item?->id,
+                'item_ends_at' => $item === null ? null : $moment->copy()->addSeconds($item->duration_seconds),
+                'previous_content_id' => $previousContentId,
+                'previous_playlist_id' => $previousPlaylistId,
                 'previous_expires_at' => $previousExpiresAt,
                 'duration_seconds' => $duration,
                 'refresh_interval_seconds' => $this->refresh->intervalSeconds($content),
@@ -42,20 +60,20 @@ final class DisplayStreamManager
     }
 
     /**
-     * The content a new temporary content will cover, and until when it stays valid.
+     * What a new temporary display will cover, and until when it stays valid.
      *
-     * @return array{0: int|null, 1: Carbon|null}
+     * @return array{0: int|null, 1: int|null, 2: Carbon|null} Content id, playlist id, expiry.
      */
     private function covered(?DisplayStream $current, Carbon $moment): array
     {
         if ($current === null || $current->isExpired($moment)) {
-            return [$current?->previous_content_id, $current?->previous_expires_at];
+            return [$current?->previous_content_id, $current?->previous_playlist_id, $current?->previous_expires_at];
         }
 
         if ($current->previous_content_id !== null) {
-            return [$current->previous_content_id, $current->previous_expires_at];
+            return [$current->previous_content_id, $current->previous_playlist_id, $current->previous_expires_at];
         }
 
-        return $current->expires_at === null ? [$current->content_id, null] : [null, null];
+        return $current->expires_at === null ? [$current->content_id, $current->playlist_id, null] : [null, null, null];
     }
 }

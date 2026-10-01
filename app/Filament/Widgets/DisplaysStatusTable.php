@@ -24,7 +24,7 @@ class DisplaysStatusTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => Display::query()->whereBelongsTo(auth()->user())->with('stream.content')->orderBy('name'))
+            ->query(fn () => Display::query()->whereBelongsTo(auth()->user())->with('stream.content', 'stream.playlist')->orderBy('name'))
             ->paginated(false)
             ->emptyStateHeading('Aucun panneau configuré')
             ->columns([
@@ -54,7 +54,9 @@ class DisplaysStatusTable extends TableWidget
                             return 'Rien';
                         }
 
-                        $name = $stream->content->name ?? 'Contenu supprimé';
+                        $name = $stream->playlist === null
+                            ? ($stream->content->name ?? 'Contenu supprimé')
+                            : "Playlist {$stream->playlist->name} › ".($stream->content->name ?? '…');
 
                         return $stream->expires_at === null
                             ? $name
@@ -63,6 +65,7 @@ class DisplaysStatusTable extends TableWidget
             ])
             ->recordActions([
                 BroadcastActions::showOnDisplay()->iconButton()->hiddenLabel()->tooltip('Diffuser un contenu'),
+                BroadcastActions::playPlaylistOnDisplay()->iconButton()->hiddenLabel()->tooltip('Diffuser une playlist'),
                 BroadcastActions::stop()->iconButton()->hiddenLabel()->tooltip('Effacer le panneau'),
             ]);
     }

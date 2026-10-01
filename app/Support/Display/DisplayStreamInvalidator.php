@@ -31,12 +31,14 @@ final class DisplayStreamInvalidator
     }
 
     /**
-     * The database would drop the stream silently, leaving the last image on the panel.
+     * Blank the panel now rather than leave the last image until the refresher notices.
+     * A playlist stream is left alone: it moves on to its next item.
      */
     public function contentDeleting(Content $content): void
     {
         DisplayStream::query()
             ->where('content_id', $content->id)
+            ->whereNull('playlist_id')
             ->get()
             ->each(function (DisplayStream $stream) use ($content): void {
                 $this->queue->clear((int) $stream->display_id);
