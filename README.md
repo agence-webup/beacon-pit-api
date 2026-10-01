@@ -102,6 +102,23 @@ Créer un utilisateur administrateur Filament (local uniquement, ne pas committe
 ./vendor/bin/sail artisan make:filament-user
 ```
 
+## Serveur WebSocket du panneau
+
+Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défaut **8080**, chemin `/ws`). Ce serveur **n'est pas démarré par `sail up`** : le lancer dans un terminal dédié, à chaque session :
+
+```bash
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan display:websocket     # laisser ouvert
+```
+
+Envoyer un contenu à un panneau connecté :
+
+```bash
+./vendor/bin/sail artisan display:send <identifier> "<contenu>"
+```
+
+Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, c'est presque toujours que `display:websocket` n'est pas lancé. Checklist complète (SSH, Cursor, dépannage) : README de `led-panel-node`.
+
 ## Dépôt Git
 
 Dépôt **local** pour l’instant : pas de remote GitHub configuré par défaut. Ne pas versionner `.env`, `vendor/`, `node_modules/` ni autres secrets (voir `.gitignore`).
