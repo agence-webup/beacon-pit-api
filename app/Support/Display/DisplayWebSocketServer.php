@@ -16,6 +16,7 @@ final class DisplayWebSocketServer
         private DisplayFrameDispatcher $frames,
         private DisplayStreamRefresher $streams,
         private DisplayBrightness $brightness,
+        private DisplayAlertOverlay $alerts,
     ) {}
 
     public function listen(string $host, int $port, string $path, int $pingInterval): void
@@ -124,11 +125,13 @@ final class DisplayWebSocketServer
                 $this->syncBrightness($displayId, $reconnected);
             }
 
-            if ($reconnected) {
+            if ($reconnected && ! $this->alerts->resend($displayId)) {
                 $this->streams->resend($displayId);
             }
         }
 
+        // Alerts first: they decide whether the regular streams may reach the panels.
+        $this->alerts->tick();
         $this->streams->refreshDue();
 
         $open = array_values(array_filter(

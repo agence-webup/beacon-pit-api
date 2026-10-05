@@ -2,6 +2,7 @@
 
 namespace App\Support\Display;
 
+use App\Models\Display;
 use App\Models\DisplayFrame;
 
 /**
@@ -11,9 +12,15 @@ final class DisplayFrameQueue
 {
     /**
      * @param  array<string, mixed>  $payload
+     * @param  bool  $alertOverlay  Set by {@see DisplayAlertOverlay} for its own frames.
+     * @return DisplayFrame|null Null when the frame was dropped: a panel showing an alert only receives the alert.
      */
-    public function push(int $displayId, array $payload, bool $replacePending = false): DisplayFrame
+    public function push(int $displayId, array $payload, bool $replacePending = false, bool $alertOverlay = false): ?DisplayFrame
     {
+        if (! $alertOverlay && $this->coveredByAlert($displayId, $payload)) {
+            return null;
+        }
+
         if ($replacePending) {
             DisplayFrame::query()
                 ->where('display_id', $displayId)
@@ -32,7 +39,7 @@ final class DisplayFrameQueue
     /**
      * Queue a brightness change; a brightness still waiting for the panel is obsolete and dropped.
      */
-    public function pushBrightness(int $displayId, int $brightness): DisplayFrame
+    public function pushBrightness(int $displayId, int $brightness): ?DisplayFrame
     {
         DisplayFrame::query()
             ->where('display_id', $displayId)
@@ -48,9 +55,18 @@ final class DisplayFrameQueue
      *
      * @param  array<string, mixed>|null  $transition
      */
-    public function clear(int $displayId, ?array $transition = null): DisplayFrame
+    public function clear(int $displayId, ?array $transition = null): ?DisplayFrame
     {
         return $this->push($displayId, DisplayPayload::clear(transition: $transition ?? DisplayTransition::default()), replacePending: true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function coveredByAlert(int $displayId, array $payload): bool
+    {
+        return in_array($payload['type'] ?? null, ['display', 'clear'], true)
+            && Display::query()->whereKey($displayId)->whereNotNull('alert_id')->exists();
     }
 
     /**

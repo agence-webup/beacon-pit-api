@@ -3,6 +3,7 @@
 namespace App\Support\Display;
 
 use App\Models\Content;
+use App\Models\Display;
 use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
 use App\Models\DisplayHistory;
@@ -40,7 +41,14 @@ final class DisplayStreamRefresher
         $moment = $at ?? now();
         $queued = 0;
 
+        // A panel showing an alert keeps its wanted state as it is until the alert ends.
+        $alerted = Display::query()->whereNotNull('alert_id')->pluck('id');
+
         foreach (DisplayStream::query()->with('content')->get() as $stream) {
+            if ($alerted->contains($stream->display_id)) {
+                continue;
+            }
+
             if ($stream->isExpired($moment)) {
                 $queued += $this->endTemporary($stream, $moment);
 
@@ -51,6 +59,35 @@ final class DisplayStreamRefresher
         }
 
         return $queued + $this->schedule->tick($moment);
+    }
+
+    /**
+     * The last alert ended: put the panel back on its wanted state, with the default fade.
+     *
+     * @return int Number of frames queued.
+     */
+    public function restoreAfterAlert(int $displayId, ?Carbon $at = null): int
+    {
+        $moment = $at ?? now();
+        $stream = DisplayStream::query()->with('content')->where('display_id', $displayId)->first();
+
+        if ($stream === null) {
+            $this->queue->clear($displayId);
+
+            return 1;
+        }
+
+        if ($stream->isExpired($moment)) {
+            return $this->endTemporary($stream, $moment);
+        }
+
+        if ($stream->display_history_id !== null) {
+            return $this->refreshReplay($stream, $moment, force: true, transition: DisplayTransition::default());
+        }
+
+        $stream->forceFill(['needs_refresh' => true, 'last_refreshed_at' => null])->save();
+
+        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::default());
     }
 
     /**
@@ -166,6 +203,7 @@ final class DisplayStreamRefresher
         $this->queue->push(
             (int) $stream->display_id,
             DisplayPayload::fromHistory($entry, $this->payloadDuration($stream, $moment), $transition),
+            replacePending: true,
         );
 
         return 1;

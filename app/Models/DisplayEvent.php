@@ -35,6 +35,9 @@ class DisplayEvent extends Model
     /** The displayed content was disabled or deleted and the panel was blanked. */
     public const Removed = 'removed';
 
+    /** An alert raised by a sender took over the panel. */
+    public const Alert = 'alert';
+
     /** The panel or the server refused a frame. */
     public const Error = 'error';
 
@@ -67,6 +70,7 @@ class DisplayEvent extends Model
             self::Ended => 'Fin de diffusion',
             self::Stopped => 'Panneau effacé',
             self::Removed => 'Contenu retiré',
+            self::Alert => 'Alerte',
             self::Error => 'Erreur',
             default => $type,
         };
@@ -76,7 +80,7 @@ class DisplayEvent extends Model
     {
         return match ($type) {
             self::Shown, self::Restored => 'success',
-            self::Error => 'danger',
+            self::Error, self::Alert => 'danger',
             self::Removed => 'warning',
             default => 'gray',
         };

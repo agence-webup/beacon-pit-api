@@ -130,6 +130,10 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
 
+### Alertes sur le panneau
+
+Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur tous les displays activés**, par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). Le contenu « Alerte » d'un module n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-senders.md`](docs/api-senders.md).
+
 ### Historique et rejeu
 
 **Données → Historique** liste chaque changement de ce qu'affichent vos panneaux, avec l'image exacte envoyée (pixels, mode, nom du contenu), son origine (envoi manuel, playlist, playlist programmée, retour après un affichage temporaire, rejeu) et le panneau concerné. Filtres par panneau et par origine.
@@ -149,7 +153,7 @@ Laravel choisit la transition et l'ajoute au message (`transition`, voir `led-pa
 | Démarrage d'une playlist | celle du premier item, sinon fondu de 0,4 s |
 | Affichage manuel, retour après un affichage temporaire, effacement | fondu de 0,4 s (vers le noir pour un effacement) |
 | Rafraîchissement du même contenu (horloge, météo, modification dans l'admin), reconnexion du Pi | aucune |
-| Alerte | aucune : elle apparaît tout de suite |
+| Alerte (contenu ou alerte d'un émetteur) | aucune : elle apparaît tout de suite |
 
 Les transitions ne sont pas visibles dans l'aperçu de l'admin, seulement sur le panneau.
 

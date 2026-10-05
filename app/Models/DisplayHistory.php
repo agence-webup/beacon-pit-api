@@ -44,6 +44,9 @@ class DisplayHistory extends Model
     /** A temporary display ended and the panel went back to what it covered. */
     public const Restored = 'restored';
 
+    /** An alert raised by a sender took over the panel. */
+    public const Alert = 'alert';
+
     /** Sent again from the history. */
     public const Replay = 'replay';
 
@@ -107,6 +110,7 @@ class DisplayHistory extends Model
             self::Scheduled => 'Playlist programmée',
             self::Restored => 'Retour au contenu',
             self::Replay => 'Rejeu',
+            self::Alert => 'Alerte',
         ];
     }
 
