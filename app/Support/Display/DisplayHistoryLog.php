@@ -36,6 +36,7 @@ final class DisplayHistoryLog
             'playlist_name' => $playlist?->name,
             'source' => $source,
             'mode' => $payload['mode'],
+            'blink' => $payload['blink'] ?? null,
             'created_at' => now(),
         ]);
     }

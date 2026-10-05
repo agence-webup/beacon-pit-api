@@ -21,6 +21,7 @@ class AlertController extends Controller
 
         $attributes = [
             'level' => $data['level'],
+            'behavior' => $data['behavior'] ?? null,
             'title' => $data['title'],
             'detail' => $data['detail'] ?? null,
             'occurred_at' => isset($data['occurred_at'])

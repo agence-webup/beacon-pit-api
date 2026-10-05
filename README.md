@@ -136,7 +136,7 @@ Le module **Image** (modèle « Image ») convertit une image téléversée en p
 
 ### Alertes sur le panneau
 
-Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur tous les displays activés**, par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). Le contenu « Alerte » d'un module n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-senders.md`](docs/api-senders.md).
+Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur tous les displays activés**, par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). La couleur suit le niveau (info bleu, avertissement orange, critique rouge) et une alerte critique clignote par défaut (réglable par l'émetteur avec `behavior`). Le contenu « Alerte » d'un module (niveau et comportement fixe ou clignotant au choix) n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-senders.md`](docs/api-senders.md).
 
 ### Historique et rejeu
 

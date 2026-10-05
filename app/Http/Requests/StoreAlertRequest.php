@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\AlertLevel;
+use App\Support\Display\DisplayBlink;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +17,7 @@ class StoreAlertRequest extends FormRequest
         return [
             'external_id' => ['nullable', 'string', 'max:100'],
             'level' => ['required', Rule::in(AlertLevel::all())],
+            'behavior' => ['nullable', Rule::in([DisplayBlink::Static, DisplayBlink::Blink])],
             'title' => ['required', 'string', 'max:120'],
             'detail' => ['nullable', 'string', 'max:2000'],
             'occurred_at' => ['nullable', 'date'],

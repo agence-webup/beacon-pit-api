@@ -38,15 +38,16 @@ Système → **Émetteurs** : créer un émetteur (la clé est affichée une seu
 {
   "external_id": "db-down",
   "level": "critical",
+  "behavior": "blink",
   "title": "Paiement en échec",
   "detail": "Le module de paiement ne répond plus.",
   "occurred_at": "2026-10-01T14:30:00+02:00"
 }
 ```
 
-`level` : `info` | `warning` | `critical`. `title` (≤120 car., affiché sur le panneau). `detail`, `occurred_at` (défaut : maintenant) et `external_id` sont optionnels. Réponse `{"id": 1}`.
+`level` : `info` | `warning` | `critical`. `behavior` (optionnel) : `static` | `blink`, sinon décidé par le niveau. `title` (≤120 car., affiché sur le panneau). `detail`, `occurred_at` (défaut : maintenant) et `external_id` sont optionnels. Réponse `{"id": 1}`.
 
-**Affichage sur les panneaux.** Une alerte active prend le dessus sur tout ce qu'affichent les panneaux (contenu, playlist, envoi manuel, rejeu) : elle apparaît tout de suite, sans transition, sur chaque display activé. Pendant ce temps, les changements faits dans l'admin sont enregistrés mais n'atteignent pas l'écran. Dès que plus aucune alerte n'est active, le panneau revient à son affichage normal (en fondu). S'il y a plusieurs alertes actives, la plus grave s'affiche (`critical`, puis `warning`, puis `info`), à égalité la plus récente ; quand elle est résolue, la suivante prend sa place. Le texte affiché est le `title` (avec le gabarit du module Alerte : rouge, taille adaptée) ; le `detail` n'est pas affiché. Délai : environ une seconde.
+**Affichage sur les panneaux.** Une alerte active prend le dessus sur tout ce qu'affichent les panneaux (contenu, playlist, envoi manuel, rejeu) : elle apparaît tout de suite, sans transition, sur chaque display activé. Pendant ce temps, les changements faits dans l'admin sont enregistrés mais n'atteignent pas l'écran. Dès que plus aucune alerte n'est active, le panneau revient à son affichage normal (en fondu). S'il y a plusieurs alertes actives, la plus grave s'affiche (`critical`, puis `warning`, puis `info`), à égalité la plus récente ; quand elle est résolue, la suivante prend sa place. Le texte affiché est le `title` (gabarit du module Alerte, taille adaptée) ; le `detail` n'est pas affiché. La **couleur suit le niveau** : `info` bleu, `warning` orange, `critical` rouge. Une alerte `critical` **clignote** par défaut (message environ 0,6 s, écran noir 0,4 s) ; les autres restent fixes. Le champ optionnel `behavior` (`static` ou `blink`) force le choix pour une alerte donnée. Délai : environ une seconde.
 
 Une alerte est **active** jusqu'à ce qu'elle soit résolue. Renvoyer un `external_id` déjà connu du même émetteur met l'alerte à jour et la **rouvre** (`200`, sinon `201`).
 

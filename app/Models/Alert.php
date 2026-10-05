@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\AlertLevel;
+use App\Support\Display\DisplayBlink;
 use Database\Factories\AlertFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * An alert is active until it is resolved, by the sender (through its `external_id`) or from the admin.
  * Raising the same `external_id` again updates the alert and reopens it.
  */
-#[Fillable(['authorized_sender_id', 'external_id', 'level', 'title', 'detail', 'occurred_at', 'resolved_at'])]
+#[Fillable(['authorized_sender_id', 'external_id', 'level', 'behavior', 'title', 'detail', 'occurred_at', 'resolved_at'])]
 class Alert extends Model
 {
     /** @use HasFactory<AlertFactory> */
@@ -42,6 +43,14 @@ class Alert extends Model
     protected function active(Builder $query): void
     {
         $query->whereNull('resolved_at');
+    }
+
+    /**
+     * `blink` or `static`: the sender's choice, else only a critical alert blinks.
+     */
+    public function effectiveBehavior(): string
+    {
+        return $this->behavior ?? ($this->level === AlertLevel::Critical ? DisplayBlink::Blink : DisplayBlink::Static);
     }
 
     public function isActive(): bool

@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'playlist_name',
     'source',
     'mode',
+    'blink',
     'created_at',
 ])]
 class DisplayHistory extends Model
@@ -55,7 +56,7 @@ class DisplayHistory extends Model
      */
     protected function casts(): array
     {
-        return ['created_at' => 'datetime'];
+        return ['created_at' => 'datetime', 'blink' => 'array'];
     }
 
     public function display(): BelongsTo

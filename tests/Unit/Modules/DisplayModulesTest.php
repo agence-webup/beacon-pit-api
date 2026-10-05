@@ -275,7 +275,7 @@ class DisplayModulesTest extends TestCase
     }
 
     #[Test]
-    public function a_long_alert_wraps_onto_several_red_lines(): void
+    public function a_long_alert_wraps_onto_several_lines_in_the_color_of_its_level(): void
     {
         $elements = (new AlertModuleDefinition)->elements([
             'message' => "FERMETURE\nEXCEPTIONNELLE",
@@ -291,7 +291,7 @@ class DisplayModulesTest extends TestCase
         )));
 
         $this->assertSame(['FERMETURE', 'EXCEPTIONN', 'ELLE'], $texts);
-        $this->assertSame('#FF0000', $elements[1]->color);
+        $this->assertSame('#FFA500', $elements[1]->color);
 
         foreach ($elements as $element) {
             $this->assertElementFits('alert', $element);

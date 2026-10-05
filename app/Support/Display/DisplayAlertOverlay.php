@@ -107,10 +107,11 @@ final class DisplayAlertOverlay
     private function push(Display $display, Alert $alert): void
     {
         $payload = DisplayPayload::make(
-            $this->modules->render(ContentType::Alert, ['message' => $alert->title]),
+            $this->modules->render(ContentType::Alert, ['message' => $alert->title, 'level' => $alert->level]),
             DisplayPayload::Alert,
             DisplayPayload::InfiniteDuration,
             name: $alert->title,
+            blink: DisplayBlink::forAlert($alert),
         );
 
         $this->queue->push($display->id, $payload, replacePending: true, alertOverlay: true);

@@ -2,6 +2,7 @@
 
 namespace App\Support\Modules\Definitions;
 
+use App\Support\AlertLevel;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
@@ -26,7 +27,7 @@ final class AlertModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche un message en rouge. La taille et les retours à la ligne s’adaptent au texte.';
+        return 'Affiche un message d’alerte dont la couleur suit le niveau (bleu, orange, rouge), fixe ou clignotant. La taille et les retours à la ligne s’adaptent au texte.';
     }
 
     public function contentType(): string
@@ -85,7 +86,7 @@ final class AlertModuleDefinition implements ModuleDefinition
                     'warning' => 'Avertissement',
                     'critical' => 'Critique',
                 ],
-                'helperText' => 'Le niveau est enregistré pour le renderer. L’aperçu reste rouge.',
+                'helperText' => 'Donne la couleur du message : bleu (information), orange (avertissement) ou rouge (critique).',
             ],
             [
                 'key' => 'behavior',
@@ -97,7 +98,7 @@ final class AlertModuleDefinition implements ModuleDefinition
                     'static' => 'Fixe',
                     'blink' => 'Clignotement',
                 ],
-                'helperText' => 'Le clignotement sera appliqué par le renderer. L’aperçu montre une image fixe.',
+                'helperText' => 'Clignotement : le panneau alterne le message et un écran noir (environ une seconde). L’aperçu montre l’image fixe ; le clignotement se voit sur le panneau.',
             ],
         ];
     }
@@ -109,7 +110,7 @@ final class AlertModuleDefinition implements ModuleDefinition
     public function elements(array $parameters): array
     {
         $message = is_string($parameters['message'] ?? null) ? $parameters['message'] : 'ALERTE';
-        $color = '#FF0000';
+        $color = AlertLevel::panelColor(is_string($parameters['level'] ?? null) ? $parameters['level'] : null);
         $wrapped = new PanelWrappedText;
         $lines = $wrapped->lines($message, 'ALERTE');
         $scale = $wrapped->scale($lines);

@@ -35,6 +35,18 @@ final class AlertLevel
         return array_keys(self::labels());
     }
 
+    /**
+     * The color of the alert text and bar on the panel: blue, orange or red.
+     */
+    public static function panelColor(?string $level): string
+    {
+        return match ($level) {
+            self::Info => '#00B4FF',
+            self::Warning => '#FFA500',
+            default => '#FF0000',
+        };
+    }
+
     public static function color(string $level): string
     {
         return match ($level) {
