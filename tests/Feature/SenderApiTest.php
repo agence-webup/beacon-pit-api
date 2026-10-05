@@ -217,4 +217,32 @@ class SenderApiTest extends TestCase
         $this->artisan('sender:create', ['name' => 'Revendeur Paris'])->assertFailed();
         $this->artisan('sender:create', ['name' => 'X', '--ability' => ['teleport']])->assertFailed();
     }
+
+    #[Test]
+    public function a_key_that_floods_the_api_is_limited_without_blocking_the_others(): void
+    {
+        config(['senders.rate_limit.per_key' => 3, 'senders.rate_limit.per_ip' => 100]);
+        [, $flooder] = $this->sender();
+        [, $other] = $this->sender();
+        $payload = ['level' => 'info', 'title' => 'X'];
+
+        foreach (range(1, 3) as $ignored) {
+            $this->withToken($flooder)->postJson('/api/alerts', $payload)->assertCreated();
+        }
+
+        $this->withToken($flooder)->postJson('/api/alerts', $payload)->assertStatus(429)->assertHeader('Retry-After');
+        $this->withToken($other)->postJson('/api/alerts', $payload)->assertCreated();
+    }
+
+    #[Test]
+    public function unknown_keys_are_limited_per_address(): void
+    {
+        config(['senders.rate_limit.per_key' => 100, 'senders.rate_limit.per_ip' => 4]);
+
+        foreach (range(1, 4) as $n) {
+            $this->withToken("guess-{$n}")->postJson('/api/alerts', [])->assertUnauthorized();
+        }
+
+        $this->withToken('guess-5')->postJson('/api/alerts', [])->assertStatus(429);
+    }
 }

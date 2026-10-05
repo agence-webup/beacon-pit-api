@@ -14,7 +14,11 @@ use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\PreviewSourceRegistry;
 use App\Support\Preview\PreviewWeatherContext;
 use Filament\Support\Facades\FilamentTimezone;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +42,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         FilamentTimezone::set(config('app.display_timezone'));
+
+        Password::defaults(fn (): Password => Password::min(12)->letters()->numbers());
+
+        // Senders are limited per key and, against floods of unknown keys, per address.
+        RateLimiter::for('senders', function (Request $request): array {
+            $key = $request->bearerToken();
+
+            return [
+                Limit::perMinute((int) config('senders.rate_limit.per_key', 120))->by('key:'.($key === null ? 'none' : hash('sha256', $key))),
+                Limit::perMinute((int) config('senders.rate_limit.per_ip', 300))->by('ip:'.$request->ip()),
+            ];
+        });
 
         Content::saved(fn (Content $content) => app(DisplayStreamInvalidator::class)->contentSaved($content));
         Content::deleting(fn (Content $content) => app(DisplayStreamInvalidator::class)->contentDeleting($content));

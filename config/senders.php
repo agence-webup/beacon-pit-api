@@ -37,6 +37,21 @@ return [
     'live_modules_refresh_seconds' => (int) env('LIVE_MODULES_REFRESH_SECONDS', 30),
 
     /*
+    |--------------------------------------------------------------------------
+    | API rate limit
+    |--------------------------------------------------------------------------
+    |
+    | Requests per minute accepted on /api/*: per sender key, and per IP address
+    | (which also covers requests with unknown keys). Beyond it the API answers 429.
+    |
+    */
+
+    'rate_limit' => [
+        'per_key' => (int) env('API_RATE_LIMIT_PER_KEY', 120),
+        'per_ip' => (int) env('API_RATE_LIMIT_PER_IP', 300),
+    ],
+
+    /*
     | Resolved alerts are pruned after this many days; active alerts are kept.
     */
 
