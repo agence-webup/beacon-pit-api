@@ -10,6 +10,7 @@ use App\Support\AlertLevel;
 use App\Support\ContentType;
 use App\Support\Preview\ModulePreview;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Puts the active alerts raised by the senders on top of whatever the panels show.
@@ -18,8 +19,9 @@ use Illuminate\Support\Carbon;
  * shown, the display's wanted state ({@see DisplayStream}) keeps being updated but nothing reaches the panel
  * ({@see DisplayFrameQueue}). When no alert is left active, the panel goes back to its normal display.
  *
- * Several alerts: the most severe wins, then the most recent. Every enabled display shows the alerts:
- * they are not tied to a display.
+ * Several alerts: the most severe wins, then the most recent. An alert targets the displays its sender
+ * named, or every display when it named none ({@see Alert::targetsDisplay()}); each display picks the top
+ * alert among those aimed at it.
  */
 final class DisplayAlertOverlay
 {
@@ -39,15 +41,16 @@ final class DisplayAlertOverlay
     public function tick(?Carbon $at = null): int
     {
         $moment = $at ?? now();
-        $top = $this->topAlert();
+        $alerts = Alert::query()->active()->with('displays:id')->get();
 
-        if ($top === null && ! Display::query()->whereNotNull('alert_id')->exists()) {
+        if ($alerts->isEmpty() && ! Display::query()->whereNotNull('alert_id')->exists()) {
             return 0;
         }
 
         $queued = 0;
 
         foreach (Display::query()->where('enabled', true)->orWhereNotNull('alert_id')->get() as $display) {
+            $top = $this->topAlert($alerts, $display);
             $queued += $top === null ? $this->restore($display, $moment) : $this->show($display, $top);
         }
 
@@ -123,11 +126,15 @@ final class DisplayAlertOverlay
         return $alert->id.'@'.($alert->updated_at?->getTimestamp() ?? 0);
     }
 
-    private function topAlert(): ?Alert
+    /**
+     * @param  Collection<int, Alert>  $alerts  Active alerts, with their `displays` loaded.
+     */
+    private function topAlert(Collection $alerts, Display $display): ?Alert
     {
         $severity = array_flip(AlertLevel::all());
 
-        return Alert::query()->active()->get()
+        return $alerts
+            ->filter(fn (Alert $alert): bool => $alert->targetsDisplay($display->id))
             ->sortByDesc(fn (Alert $alert): array => [$severity[$alert->level] ?? 0, $alert->occurred_at->getTimestamp(), $alert->id])
             ->first();
     }

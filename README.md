@@ -163,7 +163,7 @@ Le module **Image** (modèle « Image ») convertit une image téléversée en p
 
 ### Alertes sur le panneau
 
-Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur tous les displays activés**, par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). La couleur suit le niveau (info bleu, avertissement orange, critique rouge) et une alerte critique clignote par défaut (réglable par l'émetteur avec `behavior`). Le contenu « Alerte » d'un module (niveau et comportement fixe ou clignotant au choix) n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-senders.md`](docs/api-senders.md).
+Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur les displays visés** (champ optionnel `displays` : liste d'identifiants ; absent ou vide = tous les displays activés), par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). La couleur suit le niveau (info bleu, avertissement orange, critique rouge) et une alerte critique clignote par défaut (réglable par l'émetteur avec `behavior`). Le contenu « Alerte » d'un module (niveau et comportement fixe ou clignotant au choix) n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-senders.md`](docs/api-senders.md).
 
 ### Historique et rejeu
 
@@ -217,7 +217,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 - Module Événements (aucune source de calendrier branchée ; la source n'est pas encore choisie).
 - Transitions sur les alertes (elles apparaissent toujours d'un coup).
 - Page Événements (journal des diffusions).
-- Alertes ciblées par display (elles vont sur tous les panneaux), choix du lieu et mesures lumière / présence du module Domotique.
+- Choix du lieu et mesures lumière / présence du module Domotique.
 - Déploiement en production (HTTPS / `wss://`, sauvegardes) : volontairement reporté.
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).
 

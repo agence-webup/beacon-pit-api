@@ -29,6 +29,10 @@ class AlertsTable
                     ->description(fn (Alert $record): ?string => $record->detail)
                     ->wrap()
                     ->searchable(),
+                TextColumn::make('displays.name')
+                    ->label('Displays')
+                    ->state(fn (Alert $record): string => $record->all_displays ? 'Tous' : $record->displays->pluck('name')->join(', '))
+                    ->wrap(),
                 TextColumn::make('sender.name')
                     ->label('Origine')
                     ->searchable()

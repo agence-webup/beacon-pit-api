@@ -20,6 +20,8 @@ class StoreAlertRequest extends FormRequest
             'behavior' => ['nullable', Rule::in([DisplayBlink::Static, DisplayBlink::Blink])],
             'title' => ['required', 'string', 'max:120'],
             'detail' => ['nullable', 'string', 'max:2000'],
+            'displays' => ['nullable', 'array', 'max:50'],
+            'displays.*' => ['required', 'string', 'distinct', Rule::exists('displays', 'identifier')],
             'occurred_at' => ['nullable', 'date'],
         ];
     }
