@@ -109,4 +109,31 @@ class DisplayEventJournalTest extends TestCase
     {
         $this->assertSame('Calendrier d’événements', \App\Support\ContentType::labels()[\App\Support\ContentType::Event]);
     }
+
+    #[Test]
+    public function a_broadcast_notes_its_transition(): void
+    {
+        $content = \App\Support\Modules\ContentModuleSync::class;
+        $content = app($content)->sync(\App\Models\Content::factory()->create(['enabled' => true]), 'text', ['message' => 'A']);
+
+        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a, $content);
+        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a->fresh()->forceFill(['transition_type' => 'slide', 'transition_direction' => 'up', 'transition_duration_ms' => 600]), $content);
+        $this->a->update(['transition_type' => 'none']);
+        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a->fresh(), $content);
+
+        $this->assertSame(
+            ['Jusqu’au prochain contenu — fondu 400 ms', 'Jusqu’au prochain contenu — glissement vers haut 600 ms', 'Jusqu’au prochain contenu — sans transition'],
+            DisplayEvent::query()->orderBy('id')->pluck('message')->all(),
+        );
+    }
+
+    #[Test]
+    public function connections_are_in_the_journal_but_not_in_the_dashboard_feed(): void
+    {
+        $shown = $this->event($this->a, DisplayEvent::Shown);
+        $connected = $this->event($this->a, DisplayEvent::Connected);
+
+        Livewire::test(ListDisplayEvents::class)->assertCanSeeTableRecords([$shown, $connected])->assertSee('Panneau connecté');
+        Livewire::test(\App\Filament\Widgets\RecentActivityTable::class)->assertCanSeeTableRecords([$shown])->assertCanNotSeeTableRecords([$connected]);
+    }
 }

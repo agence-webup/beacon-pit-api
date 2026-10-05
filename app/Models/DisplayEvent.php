@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Something worth remembering about a display: a change of what it shows, or an error.
  *
- * Re-renders of a dynamic content (a clock ticking) are not events.
+ * Re-renders of a dynamic content (a clock ticking) are not events. {@see connection()} lists the types about
+ * the WebSocket link, which the dashboard feed leaves out.
  */
 #[Fillable(['display_id', 'type', 'content_name', 'message', 'created_at'])]
 class DisplayEvent extends Model
@@ -39,6 +40,12 @@ class DisplayEvent extends Model
     /** An alert raised by a sender took over the panel. */
     public const Alert = 'alert';
 
+    /** The panel connected to the WebSocket server. */
+    public const Connected = 'connected';
+
+    /** The panel's connection was lost or closed. */
+    public const Disconnected = 'disconnected';
+
     /** The panel or the server refused a frame. */
     public const Error = 'error';
 
@@ -64,6 +71,14 @@ class DisplayEvent extends Model
     }
 
     /**
+     * @return list<string>
+     */
+    public static function connection(): array
+    {
+        return [self::Connected, self::Disconnected];
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function labels(): array
@@ -76,7 +91,7 @@ class DisplayEvent extends Model
      */
     public static function types(): array
     {
-        return [self::Shown, self::Restored, self::Ended, self::Stopped, self::Removed, self::Alert, self::Error];
+        return [self::Shown, self::Restored, self::Ended, self::Stopped, self::Removed, self::Alert, self::Connected, self::Disconnected, self::Error];
     }
 
     public static function label(string $type): string
@@ -88,6 +103,8 @@ class DisplayEvent extends Model
             self::Stopped => 'Panneau effacé',
             self::Removed => 'Contenu retiré',
             self::Alert => 'Alerte',
+            self::Connected => 'Panneau connecté',
+            self::Disconnected => 'Panneau déconnecté',
             self::Error => 'Erreur',
             default => $type,
         };
@@ -96,9 +113,9 @@ class DisplayEvent extends Model
     public static function color(string $type): string
     {
         return match ($type) {
-            self::Shown, self::Restored => 'success',
+            self::Shown, self::Restored, self::Connected => 'success',
             self::Error, self::Alert => 'danger',
-            self::Removed => 'warning',
+            self::Removed, self::Disconnected => 'warning',
             default => 'gray',
         };
     }

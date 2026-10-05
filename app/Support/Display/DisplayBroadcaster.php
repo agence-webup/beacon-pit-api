@@ -68,7 +68,7 @@ final class DisplayBroadcaster
             $display->id,
             DisplayEvent::Shown,
             $content->name,
-            $duration === null ? 'Jusqu’au prochain contenu' : "Pendant {$duration} s",
+            ($duration === null ? 'Jusqu’au prochain contenu' : "Pendant {$duration} s").' — '.DisplayTransition::describe($payload['transition'] ?? null),
         );
 
         return $payload;
@@ -128,7 +128,7 @@ final class DisplayBroadcaster
             $playlist->name,
             $assignment !== null
                 ? 'Playlist programmée'
-                : 'Playlist — '.($duration === null ? 'jusqu’au prochain contenu' : "pendant {$duration} s"),
+                : 'Playlist — '.($duration === null ? 'jusqu’au prochain contenu' : "pendant {$duration} s").' — '.DisplayTransition::describe($payload['transition'] ?? null),
         );
 
         return $payload;
@@ -169,7 +169,7 @@ final class DisplayBroadcaster
             $display->id,
             DisplayEvent::Shown,
             $entry->content_name,
-            'Rejeu de l’historique'.($duration === null ? '' : " — pendant {$duration} s"),
+            'Rejeu de l’historique'.($duration === null ? '' : " — pendant {$duration} s").' — '.DisplayTransition::describe($payload['transition'] ?? null),
         );
 
         return $payload;

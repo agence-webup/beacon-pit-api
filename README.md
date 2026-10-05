@@ -60,7 +60,7 @@ Système        : Utilisateurs*, Émetteurs*, Configuration*
 
 \* réservé aux administrateurs (voir « Utilisateurs et droits »).
 
-Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. La page **Journal des diffusions** (Données) liste tout ce qui s'est passé sur les panneaux : diffusions, fins, effacements, alertes, erreurs, connexions du Raspberry. Lecture seule, filtres par panneau, type et période, badge du nombre d'erreurs des dernières 24 h ; conservation `DISPLAY_EVENT_RETENTION_DAYS` (30 jours, réglable dans Configuration). L'activité récente du tableau de bord en est un extrait. À ne pas confondre avec l'**Historique** (images exactes, rejouables) ni avec le module « Calendrier d'événements ».
+Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. La page **Journal des diffusions** (Données) liste tout ce qui s'est passé sur les panneaux : diffusions (avec la transition utilisée), fins, effacements, alertes, erreurs, connexions et déconnexions du Raspberry. Lecture seule, filtres par panneau, type et période, badge du nombre d'erreurs des dernières 24 h ; conservation `DISPLAY_EVENT_RETENTION_DAYS` (30 jours, réglable dans Configuration). L'activité récente du tableau de bord en est un extrait (sans les connexions). À ne pas confondre avec l'**Historique** (images exactes, rejouables) ni avec le module « Calendrier d'événements ».
 
 Conventions (groupes, libellés, ordre, icônes Heroicons) : [`docs/filament-navigation.md`](docs/filament-navigation.md) et `App\Support\Filament\ResourceNavigation`.
 

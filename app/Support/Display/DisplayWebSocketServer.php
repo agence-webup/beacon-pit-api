@@ -3,6 +3,7 @@
 namespace App\Support\Display;
 
 use App\Models\Display;
+use App\Models\DisplayEvent;
 use RuntimeException;
 
 /**
@@ -17,6 +18,7 @@ final class DisplayWebSocketServer
         private DisplayStreamRefresher $streams,
         private DisplayBrightness $brightness,
         private DisplayAlertOverlay $alerts,
+        private DisplayEventLog $events,
     ) {}
 
     public function listen(string $host, int $port, string $path, int $pingInterval): void
@@ -111,7 +113,11 @@ final class DisplayWebSocketServer
     {
         foreach ($clients as $client) {
             if ($client->isClosed()) {
-                $this->connections->detach($client);
+                $lost = $this->connections->detach($client);
+
+                if ($lost !== null) {
+                    $this->events->record($lost, DisplayEvent::Disconnected);
+                }
 
                 continue;
             }
@@ -120,6 +126,10 @@ final class DisplayWebSocketServer
             $reconnected = $displayId !== null && $this->connections->get($displayId) !== $client;
 
             $this->connections->sync($client);
+
+            if ($reconnected) {
+                $this->events->record($displayId, DisplayEvent::Connected);
+            }
 
             if ($displayId !== null) {
                 $this->syncBrightness($displayId, $reconnected);

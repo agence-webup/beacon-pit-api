@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Content;
 use App\Models\Display;
+use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
 use App\Support\ContentType;
 use App\Support\Display\DisplayConnectionRegistry;
@@ -507,6 +508,50 @@ class DisplayWebSocketTest extends TestCase
 
         $this->assertSame([], $this->readAvailableText($client));
         $this->assertSame(0, DisplayFrame::query()->count());
+    }
+
+    #[Test]
+    public function the_journal_notes_when_a_panel_connects_and_when_it_is_lost(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $server = app(DisplayWebSocketServer::class);
+
+        $server->refreshConnections([$connection]);
+        $server->refreshConnections([$connection]);
+
+        $this->assertSame([DisplayEvent::Connected], DisplayEvent::query()->where('display_id', $display->id)->pluck('type')->all());
+
+        $connection->close();
+        $server->refreshConnections([$connection]);
+        $server->refreshConnections([$connection]);
+
+        $this->assertSame(
+            [DisplayEvent::Connected, DisplayEvent::Disconnected],
+            DisplayEvent::query()->where('display_id', $display->id)->orderBy('id')->pluck('type')->all(),
+        );
+    }
+
+    #[Test]
+    public function a_replaced_old_socket_is_not_noted_as_a_lost_panel(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        [$first, $old] = $this->openSocket();
+        $this->readHttp($first);
+        $this->authenticate($first, $old, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $server = app(DisplayWebSocketServer::class);
+        $server->refreshConnections([$old]);
+
+        [$second, $new] = $this->openSocket();
+        $this->readHttp($second);
+        $this->authenticate($second, $new, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $server->refreshConnections([$old, $new]);
+        $old->close();
+        $server->refreshConnections([$old, $new]);
+
+        $this->assertSame(0, DisplayEvent::query()->where('display_id', $display->id)->where('type', DisplayEvent::Disconnected)->count());
     }
 
     #[Test]

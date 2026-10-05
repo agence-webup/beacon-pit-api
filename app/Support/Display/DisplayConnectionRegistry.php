@@ -25,13 +25,21 @@ final class DisplayConnectionRegistry
         $this->connections[$displayId] = $connection;
     }
 
-    public function detach(WebSocketConnection $connection): void
+    /**
+     * @return int|null The display that just lost its current socket, if this was it (not a replaced old one).
+     */
+    public function detach(WebSocketConnection $connection): ?int
     {
+        $lost = null;
+
         foreach ($this->connections as $displayId => $current) {
             if ($current === $connection) {
                 unset($this->connections[$displayId]);
+                $lost = $displayId;
             }
         }
+
+        return $lost;
     }
 
     public function get(int $displayId): ?WebSocketConnection

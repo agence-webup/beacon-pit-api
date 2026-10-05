@@ -9,7 +9,8 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
 /**
- * What changed on the panels: contents shown, ended or removed, and errors.
+ * What changed on the panels: contents shown, ended or removed, and errors. Connections are left out
+ * (the journal has them, the display status shows the current state).
  */
 class RecentActivityTable extends TableWidget
 {
@@ -26,6 +27,7 @@ class RecentActivityTable extends TableWidget
         return $table
             ->query(fn () => DisplayEvent::query()
                 ->whereIn('display_id', Display::query()->select('id'))
+                ->whereNotIn('type', DisplayEvent::connection())
                 ->with('display')
                 ->latest('id'))
             ->paginated([10, 25])

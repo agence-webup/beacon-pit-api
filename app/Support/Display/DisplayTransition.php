@@ -61,6 +61,20 @@ final class DisplayTransition
     }
 
     /**
+     * A transition in words, for the journal: « fondu 400 ms », « glissement vers le haut 500 ms », « sans transition ».
+     *
+     * @param  array{type: string, duration_ms: int, direction?: string}|null  $transition
+     */
+    public static function describe(?array $transition): string
+    {
+        return match ($transition['type'] ?? null) {
+            'fade' => "fondu {$transition['duration_ms']} ms",
+            'slide' => 'glissement vers '.mb_strtolower(PlaylistDirection::label($transition['direction'] ?? null))." {$transition['duration_ms']} ms",
+            default => 'sans transition',
+        };
+    }
+
+    /**
      * @return array{type: string, duration_ms: int, direction?: string}|null
      */
     private static function build(string $type, string $direction, int $durationMs): ?array
