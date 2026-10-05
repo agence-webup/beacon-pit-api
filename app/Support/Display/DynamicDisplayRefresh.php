@@ -25,6 +25,8 @@ final class DynamicDisplayRefresh
             // The clock keeps ticking; weather values are cached so re-rendering stays cheap.
             'clock-weather' => self::DatetimeTickSeconds,
             ContentType::Weather => $this->weatherInterval(),
+            // Orders and home measures change when a sender pushes: look again every few seconds.
+            ContentType::Stats, ContentType::Domotics => max(1, (int) config('senders.live_modules_refresh_seconds', 30)),
             default => null,
         };
     }

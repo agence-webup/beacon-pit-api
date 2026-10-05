@@ -20,6 +20,23 @@ return [
     ],
 
     /*
+    |--------------------------------------------------------------------------
+    | Domotics module
+    |--------------------------------------------------------------------------
+    |
+    | The panel only shows a home measure (temperature, humidity, consumption) reported in the
+    | last `fresh_minutes` minutes: an older value would be a lie, so "--" is shown instead.
+    | The panel re-renders the orders and domotics modules every `refresh_seconds`.
+    |
+    */
+
+    'domotics' => [
+        'fresh_minutes' => (int) env('DOMOTICS_FRESH_MINUTES', 30),
+    ],
+
+    'live_modules_refresh_seconds' => (int) env('LIVE_MODULES_REFRESH_SECONDS', 30),
+
+    /*
     | Resolved alerts are pruned after this many days; active alerts are kept.
     */
 

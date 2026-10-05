@@ -15,6 +15,8 @@ final class SenderAbility
 
     public const Consumption = 'consumption';
 
+    public const Domotics = 'domotics';
+
     public const PixelArt = 'pixel-art';
 
     /**
@@ -26,6 +28,7 @@ final class SenderAbility
             self::Orders => 'Commandes',
             self::Alerts => 'Alertes',
             self::Consumption => 'Consommation',
+            self::Domotics => 'Domotique',
             self::PixelArt => 'Pixel art',
         ];
     }

@@ -44,7 +44,7 @@ http://localhost/admin/login
 
 **Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. Le Raspberry s'authentifie en WebSocket avec l'`identifier` du display et un token, généré depuis l'édition du display (action « Générer un token », affiché une seule fois, seul son hash SHA-256 est stocké). Un display a aussi une **luminosité** (0–100 %) et un **mode nuit** (plage horaire et luminosité dédiées, `0` éteint le panneau) ; Laravel envoie la valeur voulue au Raspberry à chaque changement et à chaque reconnexion.
 
-**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, événement, domotique) ; l'aperçu du panneau s'affiche dans l'admin.
+**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, domotique ; le module événement attend une source de calendrier) ; l'aperçu du panneau s'affiche dans l'admin.
 
 **Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la playlist valable la plus prioritaire démarre seule (voir plus bas).
 
@@ -166,6 +166,7 @@ Les transitions ne sont pas visibles dans l'aperçu de l'admin, seulement sur le
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
 | `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
 | `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
+| `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
 ## Tests
@@ -178,6 +179,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 
 ## Reste à faire
 
+- Module Événements (aucune source de calendrier branchée).
 - Réglage de la transition par défaut (fondu de 0,4 s, fixe pour l'instant) et transitions sur les alertes.
 - Pages Événements, Utilisateurs et Configuration.
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).

@@ -30,6 +30,8 @@ class DisplayModulesTest extends TestCase
         $this->assertSame([
             ContentType::Datetime,
             ContentType::Weather,
+            ContentType::Stats,
+            ContentType::Domotics,
             ContentType::Alert,
             'text',
             'image',
@@ -39,22 +41,20 @@ class DisplayModulesTest extends TestCase
     }
 
     #[Test]
-    public function the_modules_awaiting_an_external_source_are_kept_but_not_registered(): void
+    public function the_events_module_is_kept_but_not_registered_until_a_calendar_is_connected(): void
     {
-        $this->assertSame(
-            [ContentType::Event, ContentType::Stats, ContentType::Domotics],
-            ContentType::awaitingExternalData(),
-        );
+        $this->assertSame([ContentType::Event], ContentType::awaitingExternalData());
         $this->assertNotContains(ContentType::Event, array_keys(ContentType::selectableLabels()));
-        $this->assertFalse(app(ModuleRegistry::class)->has(ContentType::Domotics));
-        $this->assertFalse(app(ModulePresetRegistry::class)->has('orders-today'));
-        $this->assertNull(app(PreviewSourceRegistry::class)->resolve('domotics.temperature', null, now()));
+        $this->assertContains(ContentType::Stats, array_keys(ContentType::selectableLabels()));
+        $this->assertContains(ContentType::Domotics, array_keys(ContentType::selectableLabels()));
+        $this->assertFalse(app(ModuleRegistry::class)->has(ContentType::Event));
+        $this->assertTrue(app(ModuleRegistry::class)->has(ContentType::Domotics));
+        $this->assertTrue(app(ModulePresetRegistry::class)->has('orders-today'));
+        $this->assertNull(app(PreviewSourceRegistry::class)->resolve('event.1.title', null, now()));
 
         $all = new ModuleRegistry(includeAwaitingData: true);
 
         $this->assertTrue($all->has(ContentType::Event));
-        $this->assertTrue($all->has(ContentType::Stats));
-        $this->assertTrue($all->has(ContentType::Domotics));
     }
 
     #[Test]
@@ -245,6 +245,9 @@ class DisplayModulesTest extends TestCase
         $elements = $definition->elements($definition->defaultParameters());
 
         $this->assertSame(['domotics.temperature', 'domotics.consumption'], $this->sources($elements));
+        $humidity = $definition->elements(['metrics' => ['humidity'], 'color' => '#FFFFFF']);
+        $this->assertSame(['domotics.humidity'], $this->sources($humidity));
+        $this->assertSame('{value}%', $humidity[0]->data['format']);
         $this->assertSame('{value}°', $elements[0]->data['format']);
         $this->assertSame('{value}W', $elements[1]->data['format']);
     }

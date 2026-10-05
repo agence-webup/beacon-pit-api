@@ -49,6 +49,11 @@ class AuthorizedSender extends Model
         return $this->hasMany(Alert::class);
     }
 
+    public function domoticsReadings(): HasMany
+    {
+        return $this->hasMany(DomoticsReading::class);
+    }
+
     public function consumptionReadings(): HasMany
     {
         return $this->hasMany(ConsumptionReading::class);

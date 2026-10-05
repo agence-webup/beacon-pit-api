@@ -52,7 +52,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
     {
         return [
             'metrics' => ['required', 'array', 'min:1', 'max:4'],
-            'metrics.*' => ['required', 'string', 'distinct', Rule::in(['temperature', 'consumption'])],
+            'metrics.*' => ['required', 'string', 'distinct', Rule::in(['temperature', 'humidity', 'consumption'])],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
@@ -71,9 +71,10 @@ final class DomoticsModuleDefinition implements ModuleDefinition
                 'default' => ['temperature', 'consumption'],
                 'options' => [
                     'temperature' => 'Température intérieure',
+                    'humidity' => 'Humidité',
                     'consumption' => 'Consommation instantanée',
                 ],
-                'helperText' => 'Les deux mesures tiennent ensemble sur le panneau.',
+                'helperText' => 'Les mesures tiennent ensemble sur le panneau. « -- » s’affiche tant qu’aucune valeur récente n’a été reçue.',
             ],
             [
                 'key' => 'color',
@@ -104,6 +105,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
                 'source' => "domotics.{$metric}",
                 'format' => match ($metric) {
                     'temperature' => '{value}°',
+                    'humidity' => '{value}%',
                     'consumption' => '{value}W',
                     default => '{value}',
                 },

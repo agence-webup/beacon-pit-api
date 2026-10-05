@@ -8,7 +8,7 @@ Les systèmes externes (sites revendeurs, site de l'agence, domotique…) pousse
 ./vendor/bin/sail artisan sender:create "Revendeur Paris" --type=reseller --ability=orders --ability=alerts
 ```
 
-La clé (`lps_…`) est affichée **une seule fois** ; seul son hash SHA-256 est stocké. Types : `reseller`, `agency`, `home`, `other`. Abilities : `orders`, `alerts`, `consumption`, `pixel-art` (par défaut : toutes). Régénérer une clé : `AuthorizedSender::generateToken()` (l'ancienne cesse de fonctionner). Désactiver un émetteur : `enabled = false`.
+La clé (`lps_…`) est affichée **une seule fois** ; seul son hash SHA-256 est stocké. Types : `reseller`, `agency`, `home`, `other`. Abilities : `orders`, `alerts`, `consumption`, `domotics`, `pixel-art` (par défaut : toutes). Régénérer une clé : `AuthorizedSender::generateToken()` (l'ancienne cesse de fonctionner). Désactiver un émetteur : `enabled = false`.
 
 ## Administration
 
@@ -91,6 +91,26 @@ $stats->average(now()->subDay());
 $stats->cumulative(now()->startOfDay());
 $stats->unit(); $stats->cumulativeUnit();
 ```
+
+## POST /api/domotics — ability `domotics`
+
+```json
+{
+  "location": "Salon",
+  "metric": "temperature",
+  "value": 21.5,
+  "measured_at": "2026-10-01T14:30:00+02:00"
+}
+```
+
+`metric` : `temperature` (°C, entre -50 et 100) ou `humidity` (%, entre 0 et 100). `measured_at` optionnel (défaut : maintenant). Seule la **dernière valeur** de chaque lieu et mesure est conservée : un nouvel envoi remplace l'ancien (`200`), le premier d'un lieu répond `201`. Une valeur plus ancienne que celle déjà stockée est ignorée (`200`), pour qu'un renvoi tardif n'écrase pas une valeur récente. Réponse : `{"id": 1}`. La consommation électrique a son propre endpoint (`/api/consumption`).
+
+## Ce que le panneau en fait
+
+Les modules **Commandes** et **Domotique** affichent ces données en direct et se rafraîchissent toutes les `LIVE_MODULES_REFRESH_SECONDS` secondes (30).
+
+- **Commandes** : nombre (`count`) ou montant arrondi à l'euro (`amount`) des commandes d'aujourd'hui, de la semaine (depuis lundi) ou du mois, dans le fuseau d'affichage, toutes origines confondues. Sans commande, le compteur affiche `0`.
+- **Domotique** : une mesure n'est montrée que si elle a été reçue dans les `DOMOTICS_FRESH_MINUTES` dernières minutes (30) ; sinon le panneau affiche `--` (jamais une valeur périmée). Température et humidité : moyenne des lieux qui ont reporté récemment. Consommation : puissance électrique en W, somme des lieux (`/api/consumption`, `kind` électricité) ; les unités `W`, `kW`, `Wh/h` et `kWh/h` (un compteur en kWh lu comme un débit) sont reconnues, les autres ignorées.
 
 ## POST /api/pixel-art — ability `pixel-art`
 

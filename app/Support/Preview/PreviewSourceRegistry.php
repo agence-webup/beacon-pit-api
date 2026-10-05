@@ -5,6 +5,7 @@ namespace App\Support\Preview;
 use App\Support\ContentType;
 use App\Support\Preview\Contracts\PreviewSource;
 use App\Support\Preview\Sources\ClockPreviewSource;
+use App\Support\Preview\Sources\LiveModuleSources;
 use App\Support\Preview\Sources\OpenWeatherPreviewSources;
 use App\Support\Preview\Sources\SamplePreviewSource;
 use Carbon\CarbonInterface;
@@ -75,6 +76,7 @@ final class PreviewSourceRegistry
             new ClockPreviewSource('datetime.time', 'H:i'),
             new ClockPreviewSource('datetime.date', 'd/m/Y'),
             ...$weatherSources->sources(),
+            ...(new LiveModuleSources)->sources(),
         ];
     }
 
@@ -92,17 +94,6 @@ final class PreviewSourceRegistry
             new SamplePreviewSource('event.2.title', 'LIVRAISON'),
             new SamplePreviewSource('event.3.time', '18:00'),
             new SamplePreviewSource('event.3.title', 'ASTREINTE'),
-            new SamplePreviewSource('stats.orders.today.count', '12'),
-            new SamplePreviewSource('stats.orders.week.count', '48'),
-            new SamplePreviewSource('stats.orders.month.count', '126'),
-            new SamplePreviewSource('stats.orders.today.amount', '860'),
-            new SamplePreviewSource('stats.orders.week.amount', '2400'),
-            new SamplePreviewSource('stats.orders.month.amount', '9800'),
-            new SamplePreviewSource('domotics.temperature', '21'),
-            new SamplePreviewSource('domotics.consumption', '850'),
-            new SamplePreviewSource('domotics.humidity', '45%'),
-            new SamplePreviewSource('domotics.light', 'ON'),
-            new SamplePreviewSource('domotics.presence', 'OUI'),
         ];
     }
 }

@@ -39,13 +39,13 @@ class PreviewSourcesTest extends TestCase
         $default = app(PreviewSourceRegistry::class);
         $withSamples = new PreviewSourceRegistry(app(OpenWeatherPreviewSources::class), includeSampleData: true);
 
-        foreach (['stats.orders.today.count', 'event.1.title', 'domotics.temperature'] as $key) {
+        foreach (['event.1.title', 'event.2.time'] as $key) {
             $this->assertFalse($default->has($key));
             $this->assertNull($default->resolve($key, '{value}', $at));
         }
 
-        $this->assertSame('12 CMD', $withSamples->resolve('stats.orders.today.count', '{value} CMD', $at));
-        $this->assertSame('48', $withSamples->resolve('stats.orders.week.count', '{value}', $at));
+        $this->assertSame('REUNION', $withSamples->resolve('event.1.title', '{value}', $at));
+        $this->assertSame('16:00', $withSamples->resolve('event.2.time', '{value}', $at));
     }
 
     #[Test]

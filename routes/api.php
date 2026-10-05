@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AlertController;
 use App\Http\Controllers\Api\ConsumptionReadingController;
+use App\Http\Controllers\Api\DomoticsReadingController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\PixelArtController;
 use App\Http\Middleware\EnsureAuthorizedSender;
@@ -24,6 +25,9 @@ Route::middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Alerts)->grou
     Route::post('/alerts', [AlertController::class, 'store']);
     Route::post('/alerts/{externalId}/resolve', [AlertController::class, 'resolve']);
 });
+
+Route::post('/domotics', [DomoticsReadingController::class, 'store'])
+    ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Domotics);
 
 Route::post('/consumption', [ConsumptionReadingController::class, 'store'])
     ->middleware(EnsureAuthorizedSender::class.':'.SenderAbility::Consumption);

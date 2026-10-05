@@ -51,8 +51,6 @@ final class ContentType
     {
         return [
             self::Event,
-            self::Stats,
-            self::Domotics,
         ];
     }
 
