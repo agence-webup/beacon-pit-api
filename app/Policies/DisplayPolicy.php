@@ -5,6 +5,10 @@ namespace App\Policies;
 use App\Models\Display;
 use App\Models\User;
 
+/**
+ * The app is an internal tool: every signed-in user sees and manages every display.
+ * `user_id` only remembers who created it.
+ */
 class DisplayPolicy
 {
     public function viewAny(User $user): bool
@@ -14,7 +18,7 @@ class DisplayPolicy
 
     public function view(User $user, Display $display): bool
     {
-        return $user->id === $display->user_id;
+        return true;
     }
 
     public function create(User $user): bool
@@ -24,12 +28,12 @@ class DisplayPolicy
 
     public function update(User $user, Display $display): bool
     {
-        return $user->id === $display->user_id;
+        return true;
     }
 
     public function delete(User $user, Display $display): bool
     {
-        return $user->id === $display->user_id;
+        return true;
     }
 
     public function restore(User $user, Display $display): bool

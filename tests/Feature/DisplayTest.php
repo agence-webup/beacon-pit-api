@@ -43,14 +43,14 @@ class DisplayTest extends TestCase
     }
 
     #[Test]
-    public function deleting_a_user_cascades_to_displays(): void
+    public function deleting_the_creator_keeps_the_display(): void
     {
         $user = User::factory()->create();
         $display = Display::factory()->for($user)->create();
 
         $user->delete();
 
-        $this->assertDatabaseMissing('displays', ['id' => $display->id]);
+        $this->assertDatabaseHas('displays', ['id' => $display->id, 'user_id' => null]);
     }
 
     #[Test]

@@ -175,16 +175,16 @@ class DisplayFilamentTest extends TestCase
     }
 
     #[Test]
-    public function user_cannot_see_another_users_display_in_the_table(): void
+    public function every_user_sees_the_displays_created_by_others_in_the_table(): void
     {
-        $owner = User::factory()->create();
+        $creator = User::factory()->create();
         $other = User::factory()->create();
-        $display = Display::factory()->for($owner)->create(['name' => 'Display privé']);
+        $display = Display::factory()->for($creator)->create(['name' => 'Display de l’agence']);
 
         $this->actingAs($other);
 
         Livewire::test(ListDisplays::class)
-            ->assertCanNotSeeTableRecords([$display]);
+            ->assertCanSeeTableRecords([$display]);
     }
 
     #[Test]

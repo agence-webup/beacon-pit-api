@@ -83,15 +83,16 @@ class BroadcastActionsTest extends TestCase
     }
 
     #[Test]
-    public function another_users_display_cannot_be_targeted(): void
+    public function a_display_created_by_another_user_can_be_targeted(): void
     {
-        $foreign = Display::factory()->create();
+        $shared = Display::factory()->create();
         $content = $this->content('BONJOUR');
 
         Livewire::test(ViewContent::class, ['record' => $content->getRouteKey()])
-            ->callAction('showOnDisplays', ['display_ids' => [$foreign->id], 'duration' => null]);
+            ->callAction('showOnDisplays', ['display_ids' => [$shared->id], 'duration' => null])
+            ->assertHasNoActionErrors();
 
-        $this->assertSame(0, DisplayFrame::query()->count());
+        $this->assertSame($shared->id, DisplayFrame::query()->sole()->display_id);
     }
 
     #[Test]

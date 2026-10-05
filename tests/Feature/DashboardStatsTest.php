@@ -117,13 +117,12 @@ class DashboardStatsTest extends TestCase
     public function the_status_table_shows_state_and_content_and_can_broadcast(): void
     {
         $display = Display::factory()->for($this->user)->create(['name' => 'Hall', 'last_seen_at' => now()]);
-        $foreign = Display::factory()->create(['name' => 'Autre client']);
+        $shared = Display::factory()->create(['name' => 'Panneau d’un collègue']);
         $content = Content::factory()->create(['name' => 'Horloge', 'enabled' => true]);
         app(ContentModuleSync::class)->sync($content, 'text', ['message' => 'BONJOUR']);
 
         Livewire::test(DisplaysStatusTable::class)
-            ->assertCanSeeTableRecords([$display])
-            ->assertCanNotSeeTableRecords([$foreign])
+            ->assertCanSeeTableRecords([$display, $shared])
             ->assertSee('En ligne')
             ->assertSee('Rien')
             ->callTableAction('showContent', $display, ['content_id' => $content->id, 'duration' => null]);
@@ -175,13 +174,13 @@ class DashboardStatsTest extends TestCase
     }
 
     #[Test]
-    public function the_feed_records_stops_removed_contents_and_hides_other_users_events(): void
+    public function the_feed_records_stops_removed_contents_and_shows_every_display(): void
     {
         $display = Display::factory()->for($this->user)->create();
-        $foreign = Display::factory()->create();
+        $colleague = Display::factory()->create();
         $content = Content::factory()->create(['name' => 'Texte', 'enabled' => true]);
         app(ContentModuleSync::class)->sync($content, 'text', ['message' => 'BONJOUR']);
-        app(DisplayEventLog::class)->record($foreign->id, DisplayEvent::Error, null, 'Secret d’un autre client');
+        app(DisplayEventLog::class)->record($colleague->id, DisplayEvent::Error, null, 'Erreur sur le panneau d’un collègue');
 
         app(DisplayBroadcaster::class)->show($display, $content);
         $content->fresh()->update(['enabled' => false]);
@@ -195,7 +194,7 @@ class DashboardStatsTest extends TestCase
 
         Livewire::test(RecentActivityTable::class)
             ->assertSee('Contenu désactivé')
-            ->assertDontSee('Secret d’un autre client');
+            ->assertSee('Erreur sur le panneau d’un collègue');
     }
 
     private function frame(Display $display, string $status): DisplayFrame

@@ -46,7 +46,7 @@ class DisplayHistoriesTable
             ->filters([
                 SelectFilter::make('display_id')
                     ->label('Panneau')
-                    ->relationship('display', 'name', fn (Builder $query) => $query->whereBelongsTo(auth()->user())),
+                    ->relationship('display', 'name'),
                 SelectFilter::make('source')
                     ->label('Origine')
                     ->options(DisplayHistory::sources()),

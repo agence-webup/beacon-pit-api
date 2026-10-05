@@ -39,11 +39,7 @@ class DisplaysRelationManager extends RelationManager
             ->components([
                 Select::make('display_id')
                     ->label('Display')
-                    ->relationship(
-                        'display',
-                        'name',
-                        modifyQueryUsing: fn ($query) => $query->where('user_id', auth()->id()),
-                    )
+                    ->relationship('display', 'name')
                     ->searchable()
                     ->preload()
                     ->required(),

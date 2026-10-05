@@ -75,14 +75,14 @@ class DisplayPlaylistTest extends TestCase
     }
 
     #[Test]
-    public function user_cannot_update_another_users_assignment_via_policy(): void
+    public function every_user_can_update_the_assignments_of_any_display_via_policy(): void
     {
-        $owner = User::factory()->create();
+        $creator = User::factory()->create();
         $other = User::factory()->create();
-        $display = Display::factory()->for($owner)->create();
+        $display = Display::factory()->for($creator)->create();
         $assignment = DisplayPlaylist::factory()->for($display)->create();
 
-        $this->assertTrue($other->can('update', $assignment) === false);
-        $this->assertTrue($owner->can('update', $assignment));
+        $this->assertTrue($other->can('update', $assignment));
+        $this->assertTrue($creator->can('update', $assignment));
     }
 }

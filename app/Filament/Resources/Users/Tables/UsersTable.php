@@ -37,7 +37,7 @@ class UsersTable
                     ->boolean()
                     ->sortable(),
                 TextColumn::make('displays_count')
-                    ->label('Displays')
+                    ->label('Displays créés')
                     ->alignEnd()
                     ->sortable(),
                 TextColumn::make('created_at')

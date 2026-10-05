@@ -25,7 +25,7 @@ class DisplaysStatusTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => Display::query()->whereBelongsTo(auth()->user())->with('stream.content', 'stream.playlist', 'stream.history')->orderBy('name'))
+            ->query(fn () => Display::query()->with('stream.content', 'stream.playlist', 'stream.history')->orderBy('name'))
             ->paginated(false)
             ->emptyStateHeading('Aucun panneau configuré')
             ->columns([

@@ -8,6 +8,7 @@ use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Display;
 use App\Models\User;
+use Filament\Auth\Pages\EditProfile;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -323,15 +324,17 @@ class UserManagementTest extends TestCase
     }
 
     #[Test]
-    public function an_account_that_owns_displays_cannot_be_deleted(): void
+    public function deleting_an_account_keeps_the_displays_it_created(): void
     {
         $this->actingAs(User::factory()->admin()->create());
-        $owner = User::factory()->create();
-        Display::factory()->for($owner)->create();
+        $creator = User::factory()->create();
+        $display = Display::factory()->for($creator)->create();
 
-        Livewire::test(ListUsers::class)->callTableAction('delete', $owner)->assertNotified('Suppression impossible');
+        Livewire::test(ListUsers::class)->callTableAction('delete', $creator);
 
-        $this->assertModelExists($owner);
+        $this->assertModelMissing($creator);
+        $this->assertModelExists($display);
+        $this->assertNull($display->fresh()->user_id);
     }
 
     #[Test]
@@ -394,5 +397,69 @@ class UserManagementTest extends TestCase
         $this->artisan('user:admin', ['email' => 'boss@example.com', '--revoke' => true])->assertFailed();
         $this->assertTrue($boss->fresh()->is_admin);
         $this->artisan('user:admin', ['email' => 'nobody@example.com'])->assertFailed();
+    }
+
+    // --- First sign-in: the account created by an administrator, then a password of one's own ---
+
+    #[Test]
+    public function a_new_user_signs_in_with_the_temporary_password_then_chooses_their_own(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        Livewire::test(CreateUser::class)
+            ->fillForm(['name' => 'Camille', 'email' => 'camille@example.com', 'password' => 'temporary-pass-42', 'password_confirmation' => 'temporary-pass-42'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        auth()->logout();
+
+        Livewire::test(Login::class)->fillForm(['email' => 'camille@example.com', 'password' => 'temporary-pass-42'])->call('authenticate')->assertHasNoFormErrors();
+        $this->assertSame('camille@example.com', auth()->user()->email);
+
+        Livewire::test(EditProfile::class)
+            ->fillForm([
+                'name' => 'Camille',
+                'email' => 'camille@example.com',
+                'password' => 'my-own-secret-777',
+                'passwordConfirmation' => 'my-own-secret-777',
+                'currentPassword' => 'temporary-pass-42',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        auth()->logout();
+
+        Livewire::test(Login::class)->fillForm(['email' => 'camille@example.com', 'password' => 'temporary-pass-42'])->call('authenticate')->assertHasFormErrors(['email']);
+        $this->assertGuest();
+        Livewire::test(Login::class)->fillForm(['email' => 'camille@example.com', 'password' => 'my-own-secret-777'])->call('authenticate')->assertHasNoFormErrors();
+        $this->assertSame('camille@example.com', auth()->user()->email);
+    }
+
+    #[Test]
+    public function the_profile_asks_for_the_current_password_and_a_strong_new_one(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('temporary-pass-42')]);
+        $this->actingAs($user);
+        $hash = $user->password;
+        $valid = ['name' => $user->name, 'email' => $user->email, 'password' => 'my-own-secret-777', 'passwordConfirmation' => 'my-own-secret-777', 'currentPassword' => 'temporary-pass-42'];
+
+        Livewire::test(EditProfile::class)->fillForm([...$valid, 'currentPassword' => 'wrong-current-1'])->call('save')->assertHasFormErrors(['currentPassword']);
+        Livewire::test(EditProfile::class)->fillForm([...$valid, 'password' => 'short1', 'passwordConfirmation' => 'short1'])->call('save')->assertHasFormErrors(['password']);
+        Livewire::test(EditProfile::class)->fillForm([...$valid, 'passwordConfirmation' => 'different-secret-9'])->call('save')->assertHasFormErrors(['password']);
+
+        $this->assertSame($hash, $user->fresh()->password);
+    }
+
+    #[Test]
+    public function the_name_can_be_changed_freely_but_a_new_address_needs_the_current_password(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('temporary-pass-42')]);
+        $this->actingAs($user);
+
+        Livewire::test(EditProfile::class)->fillForm(['name' => 'New Name', 'email' => $user->email])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('New Name', $user->fresh()->name);
+
+        Livewire::test(EditProfile::class)->fillForm(['name' => 'New Name', 'email' => 'new@example.com'])->call('save')->assertHasFormErrors(['currentPassword']);
+        $this->assertNotSame('new@example.com', $user->fresh()->email);
+
+        Livewire::test(EditProfile::class)->fillForm(['name' => 'New Name', 'email' => 'new@example.com', 'currentPassword' => 'temporary-pass-42'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('new@example.com', $user->fresh()->email);
     }
 }

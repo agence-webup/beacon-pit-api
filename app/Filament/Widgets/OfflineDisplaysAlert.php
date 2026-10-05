@@ -25,7 +25,6 @@ class OfflineDisplaysAlert extends Widget
     protected function getViewData(): array
     {
         $displays = Display::query()
-            ->whereBelongsTo(auth()->user())
             ->where('enabled', true)
             ->orderBy('name')
             ->get();

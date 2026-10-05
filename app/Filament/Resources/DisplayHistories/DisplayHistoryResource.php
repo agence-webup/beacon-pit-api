@@ -10,7 +10,6 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 /**
@@ -31,12 +30,6 @@ class DisplayHistoryResource extends Resource
     protected static ?int $navigationSort = 30;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
-
-    public static function getEloquentQuery(): Builder
-    {
-        return parent::getEloquentQuery()
-            ->whereHas('display', fn (Builder $query) => $query->whereBelongsTo(auth()->user()));
-    }
 
     public static function canCreate(): bool
     {

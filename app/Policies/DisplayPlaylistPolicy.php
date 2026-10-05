@@ -35,8 +35,7 @@ class DisplayPlaylistPolicy
 
     protected function ownsDisplay(User $user, DisplayPlaylist $displayPlaylist): bool
     {
-        $display = $displayPlaylist->display;
-
-        return $display instanceof Display && $display->user_id === $user->id;
+        // Every user manages every display (internal tool): only a missing display makes the assignment unusable.
+        return $displayPlaylist->display instanceof Display;
     }
 }

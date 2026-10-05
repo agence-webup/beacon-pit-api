@@ -35,7 +35,7 @@ class PanelStatsOverview extends StatsOverviewWidget
 
     private function onlineDisplays(): Stat
     {
-        $displays = Display::query()->whereBelongsTo(auth()->user());
+        $displays = Display::query();
         $total = (clone $displays)->count();
         $online = (clone $displays)->online()->count();
 
@@ -48,7 +48,6 @@ class PanelStatsOverview extends StatsOverviewWidget
     private function currentlyShown(): Stat
     {
         $streams = DisplayStream::query()
-            ->whereHas('display', fn ($query) => $query->whereBelongsTo(auth()->user()))
             ->with('content', 'history')
             ->get();
 
@@ -84,7 +83,7 @@ class PanelStatsOverview extends StatsOverviewWidget
     private function framesLastDay(): Stat
     {
         $frames = DisplayFrame::query()
-            ->whereIn('display_id', Display::query()->whereBelongsTo(auth()->user())->select('id'))
+            ->whereIn('display_id', Display::query()->select('id'))
             ->where('created_at', '>=', now()->subDay());
         $sent = (clone $frames)->whereIn('status', [DisplayFrame::Sent, DisplayFrame::Acknowledged])->count();
         $rejected = (clone $frames)->where('status', DisplayFrame::Rejected)->count();

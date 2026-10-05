@@ -276,18 +276,17 @@ class DisplayHistoryTest extends TestCase
     }
 
     #[Test]
-    public function the_history_page_lists_only_the_entries_of_my_displays(): void
+    public function the_history_page_lists_the_entries_of_every_display(): void
     {
         $this->actingAs($this->user);
         $mine = $this->display;
-        $foreign = Display::factory()->create();
+        $colleagues = Display::factory()->create();
         $broadcaster = app(DisplayBroadcaster::class);
         $broadcaster->show($mine, $this->content('A'));
-        $broadcaster->show($foreign, $this->content('B'));
+        $broadcaster->show($colleagues, $this->content('B'));
 
         Livewire::test(ListDisplayHistories::class)
-            ->assertCanSeeTableRecords(DisplayHistory::query()->where('display_id', $mine->id)->get())
-            ->assertCanNotSeeTableRecords(DisplayHistory::query()->where('display_id', $foreign->id)->get());
+            ->assertCanSeeTableRecords(DisplayHistory::query()->get());
     }
 
     #[Test]

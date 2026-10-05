@@ -8,7 +8,6 @@ use App\Filament\Resources\DisplayHistories\Pages\ListDisplayHistories;
 use App\Filament\Resources\Displays\Pages\CreateDisplay;
 use App\Filament\Resources\Displays\Pages\EditDisplay;
 use App\Filament\Resources\Displays\Pages\ListDisplays;
-use App\Filament\Resources\Displays\Pages\ViewDisplay;
 use App\Models\Alert;
 use App\Models\Content;
 use App\Models\Display;
@@ -108,34 +107,41 @@ class AdminAccessTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->get($url)->assertOk();
     }
 
-    // --- Isolation between users ---
+    // --- Displays are shared by every user ---
 
     #[Test]
-    public function a_user_cannot_open_edit_or_delete_the_display_of_another_user(): void
+    public function every_user_sees_opens_and_edits_the_displays_created_by_others(): void
     {
-        $me = User::factory()->create();
-        $foreign = Display::factory()->for(User::factory()->create())->create();
-        $this->actingAs($me);
+        $creator = User::factory()->create();
+        $shared = Display::factory()->for($creator)->create(['name' => 'Accueil']);
 
-        $this->get("/admin/displays/{$foreign->getRouteKey()}")->assertNotFound();
-        $this->get("/admin/displays/{$foreign->getRouteKey()}/edit")->assertNotFound();
-        Livewire::test(ListDisplays::class)->assertCanNotSeeTableRecords([$foreign]);
-        $this->assertFalse($me->can('update', $foreign));
-        $this->assertFalse($me->can('delete', $foreign));
+        foreach ([User::factory()->create(), User::factory()->admin()->create()] as $user) {
+            $this->actingAs($user);
+
+            $this->get("/admin/displays/{$shared->getRouteKey()}")->assertOk();
+            $this->get("/admin/displays/{$shared->getRouteKey()}/edit")->assertOk();
+            Livewire::test(ListDisplays::class)->assertCanSeeTableRecords([$shared]);
+            $this->assertTrue($user->can('update', $shared));
+            $this->assertTrue($user->can('delete', $shared));
+        }
     }
 
     #[Test]
-    public function an_administrator_does_not_see_the_displays_of_others_either(): void
+    public function a_user_edits_a_display_created_by_someone_else(): void
     {
-        $admin = User::factory()->admin()->create();
-        $foreign = Display::factory()->for(User::factory()->create())->create();
-        $this->actingAs($admin);
+        $shared = Display::factory()->for(User::factory()->create())->create(['name' => 'Accueil']);
+        $this->actingAs(User::factory()->create());
 
-        Livewire::test(ListDisplays::class)->assertCanNotSeeTableRecords([$foreign]);
+        Livewire::test(EditDisplay::class, ['record' => $shared->getRouteKey()])
+            ->fillForm(['name' => 'Accueil (renommé)'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Accueil (renommé)', $shared->fresh()->name);
     }
 
     #[Test]
-    public function a_new_display_belongs_to_the_user_who_creates_it(): void
+    public function a_new_display_remembers_who_created_it(): void
     {
         $me = User::factory()->create();
         $this->actingAs($me);
@@ -161,39 +167,24 @@ class AdminAccessTest extends TestCase
             ->assertHasFormErrors(['identifier']);
     }
 
-    #[Test]
-    public function a_user_cannot_edit_a_foreign_display_by_calling_the_page_directly(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $foreign = Display::factory()->for(User::factory()->create())->create(['name' => 'Privé']);
-
-        try {
-            Livewire::test(EditDisplay::class, ['record' => $foreign->getRouteKey()])->assertNotFound();
-        } catch (\Throwable) {
-            // A refused page may also throw: what matters is that nothing changed.
-        }
-
-        $this->assertSame('Privé', $foreign->fresh()->name);
-        Livewire::test(ViewDisplay::class, ['record' => $foreign->getRouteKey()])->assertNotFound();
-    }
-
     // --- History and replay across users ---
 
     #[Test]
-    public function a_user_cannot_replay_an_entry_on_a_display_that_is_not_theirs(): void
+    public function a_user_replays_an_entry_on_a_display_created_by_someone_else(): void
     {
         $me = User::factory()->create();
         $this->actingAs($me);
         $mine = Display::factory()->for($me)->create();
-        $foreign = Display::factory()->for(User::factory()->create())->create();
+        $colleagues = Display::factory()->for(User::factory()->create())->create();
         $content = app(ContentModuleSync::class)->sync(Content::factory()->create(['enabled' => true]), 'text', ['message' => 'A']);
         app(DisplayBroadcaster::class)->show($mine, $content);
         DisplayFrame::query()->delete();
 
         Livewire::test(ListDisplayHistories::class)
-            ->callTableAction('replay', DisplayHistory::query()->sole(), ['display_ids' => [$foreign->id], 'duration' => null]);
+            ->callTableAction('replay', DisplayHistory::query()->sole(), ['display_ids' => [$colleagues->id], 'duration' => null])
+            ->assertHasNoTableActionErrors();
 
-        $this->assertSame(0, DisplayFrame::query()->where('display_id', $foreign->id)->count());
+        $this->assertSame(1, DisplayFrame::query()->where('display_id', $colleagues->id)->count());
     }
 
     #[Test]

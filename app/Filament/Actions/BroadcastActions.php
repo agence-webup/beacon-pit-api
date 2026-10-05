@@ -217,7 +217,7 @@ final class BroadcastActions
      */
     private static function displays()
     {
-        return Display::query()->whereBelongsTo(auth()->user())->where('enabled', true)->orderBy('name');
+        return Display::query()->where('enabled', true)->orderBy('name');
     }
 
     private static function durationField(): TextInput

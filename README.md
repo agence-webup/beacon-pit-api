@@ -136,12 +136,12 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 
 ### Utilisateurs et droits
 
-Deux rôles. Un **administrateur** gère les comptes (Système → Utilisateurs), les clés des émetteurs (Système → Émetteurs) et la Configuration. Un **utilisateur** gère ses displays, les contenus, les playlists, les alertes, l'historique, et son propre profil (menu en haut à droite : nom, e-mail, mot de passe). Chaque utilisateur ne voit que ses propres displays, même un administrateur.
+Deux rôles. Un **administrateur** gère les comptes (Système → Utilisateurs), les clés des émetteurs (Système → Émetteurs) et la Configuration. Un **utilisateur** gère les displays, les contenus, les playlists, les alertes, l'historique, et son propre profil (menu en haut à droite : nom, e-mail, mot de passe). **Tout est partagé** : l'application est un outil interne, chaque utilisateur voit et pilote tous les displays (le champ « créé par » d'un display ne sert qu'à mémoire).
 
 - **Création de compte : uniquement par un administrateur.** Il n'y a pas d'inscription publique ni de lien « mot de passe oublié » : un administrateur crée le compte et réinitialise un mot de passe depuis la fiche de l'utilisateur.
-- **Mot de passe :** 12 caractères minimum, avec des lettres et des chiffres, saisi deux fois. Laissé vide à la modification, il reste inchangé.
+- **Mot de passe :** 12 caractères minimum, avec des lettres et des chiffres, saisi deux fois. Laissé vide à la modification, il reste inchangé. **Premier accès :** l'administrateur crée le compte avec un mot de passe provisoire ; l'utilisateur se connecte, ouvre son profil (menu en haut à droite) et choisit le sien en saisissant l'ancien. Changer son e-mail demande aussi le mot de passe actuel.
 - **Compte actif :** désactiver un compte l'empêche de se connecter et coupe ses sessions ouvertes à la requête suivante, sans rien supprimer.
-- **Garde-fous :** on ne peut pas modifier ses propres droits ni se désactiver ou se supprimer soi-même depuis l'admin ; le **dernier administrateur actif** ne peut être ni rétrogradé, ni désactivé, ni supprimé (même en ligne de commande) ; un compte qui possède des displays ne peut pas être supprimé (désactivez-le, ou supprimez d'abord ses displays).
+- **Garde-fous :** on ne peut pas modifier ses propres droits ni se désactiver ou se supprimer soi-même depuis l'admin ; le **dernier administrateur actif** ne peut être ni rétrogradé, ni désactivé, ni supprimé (même en ligne de commande) ; supprimer un compte ne supprime pas les displays qu'il a créés.
 - **Connexion :** limitée en nombre d'essais par minute (protection intégrée de Filament).
 - **Commandes :** `sail artisan user:create <nom> <email> [--admin]` crée un compte ; `sail artisan user:admin <email> [--revoke]` donne ou retire le rôle d'administrateur. Lors de la mise à jour, le tout premier compte existant devient administrateur.
 

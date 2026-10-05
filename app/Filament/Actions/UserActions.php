@@ -13,27 +13,15 @@ use Filament\Notifications\Notification;
 final class UserActions
 {
     /**
-     * Delete an account. Never your own, never the last active administrator, and never an account that
-     * still owns displays (their contents would go with it): deactivate it instead.
+     * Delete an account. Never your own, and never the last active administrator. The displays it created
+     * stay (they are shared by everybody).
      */
     public static function delete(): DeleteAction
     {
         return DeleteAction::make()
-            ->modalDescription('Le compte est supprimé définitivement. Pour seulement bloquer la connexion, désactivez-le plutôt.')
+            ->modalDescription('Le compte est supprimé définitivement ; les displays qu’il a créés restent. Pour seulement bloquer la connexion, désactivez-le plutôt.')
             ->hidden(fn (User $record): bool => $record->is(auth()->user()))
             ->before(function (DeleteAction $action, User $record): void {
-                if ($record->displays()->exists()) {
-                    Notification::make()
-                        ->title('Suppression impossible')
-                        ->body('Ce compte possède des displays. Supprimez-les d’abord, ou désactivez le compte.')
-                        ->danger()
-                        ->send();
-
-                    $action->cancel();
-
-                    return;
-                }
-
                 if ($record->isActiveAdmin() && ! $record->otherActiveAdminExists()) {
                     Notification::make()->title('Suppression impossible')->body((new LastAdminException)->getMessage())->danger()->send();
 

@@ -41,12 +41,6 @@ class DisplayResource extends Resource
     /**
      * @return Builder<Display>
      */
-    public static function getEloquentQuery(): Builder
-    {
-        return parent::getEloquentQuery()
-            ->whereBelongsTo(auth()->user());
-    }
-
     public static function form(Schema $schema): Schema
     {
         return DisplayForm::configure($schema);

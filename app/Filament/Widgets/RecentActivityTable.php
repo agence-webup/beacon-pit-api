@@ -25,7 +25,7 @@ class RecentActivityTable extends TableWidget
     {
         return $table
             ->query(fn () => DisplayEvent::query()
-                ->whereIn('display_id', Display::query()->whereBelongsTo(auth()->user())->select('id'))
+                ->whereIn('display_id', Display::query()->select('id'))
                 ->with('display')
                 ->latest('id'))
             ->paginated([10, 25])
