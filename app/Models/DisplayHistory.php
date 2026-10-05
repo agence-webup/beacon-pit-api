@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Settings\Settings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -95,7 +96,7 @@ class DisplayHistory extends Model
     public function prunable(): Builder
     {
         return static::query()
-            ->where('created_at', '<', now()->subDays((int) config('display.history_retention_days')))
+            ->where('created_at', '<', now()->subDays((int) Settings::get('history.retention_days')))
             ->whereDoesntHave('streams')
             ->whereDoesntHave('coveredStreams');
     }

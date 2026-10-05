@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Displays\Schemas;
 
 use App\Models\Display;
+use App\Support\Display\DisplayTransition;
+use App\Support\PlaylistDirection;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -55,6 +57,22 @@ class DisplayInfolist
                         TextEntry::make('effective_brightness')
                             ->label('Luminosité actuelle')
                             ->state(fn (Display $record): string => $record->effectiveBrightness() === 0 ? 'Éteint' : $record->effectiveBrightness().' %'),
+                    ]),
+                Section::make('Transition par défaut')
+                    ->schema([
+                        TextEntry::make('default_transition')
+                            ->hiddenLabel()
+                            ->state(function (Display $record): string {
+                                $transition = DisplayTransition::defaultFor($record);
+
+                                if ($transition === null) {
+                                    return 'Aucune : l’affichage change d’un coup.';
+                                }
+
+                                $label = $transition['type'] === 'fade' ? 'Fondu' : 'Glissement vers '.mb_strtolower(PlaylistDirection::label($transition['direction']));
+
+                                return $label.' de '.$transition['duration_ms'].' ms'.($record->transition_type === null ? ' (réglage du système)' : '');
+                            }),
                     ]),
                 Section::make('Connexion')
                     ->schema([

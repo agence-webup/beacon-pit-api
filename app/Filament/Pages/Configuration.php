@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\PlaylistDirection;
+use App\Support\Settings\Settings;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use UnitEnum;
+
+/**
+ * The settings an administrator can change without touching the `.env`: default transition, blinking
+ * rhythm, freshness of the home measures, refresh and retention. Administrators only.
+ */
+class Configuration extends Page
+{
+    protected static ?string $navigationLabel = 'Configuration';
+
+    protected static ?string $title = 'Configuration';
+
+    protected static ?string $slug = 'configuration';
+
+    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Systeme;
+
+    protected static ?int $navigationSort = 20;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+
+    protected string $view = 'filament.pages.configuration';
+
+    /** @var array<string, mixed> */
+    public ?array $data = [];
+
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isAdmin() === true;
+    }
+
+    public function mount(): void
+    {
+        $this->form->fill($this->current());
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('data')
+            ->components([
+                Section::make('Transition par défaut')
+                    ->description('Jouée quand l’affichage fixe d’un panneau change. Chaque panneau peut avoir la sienne (page du display).')
+                    ->schema([
+                        Select::make('transition_type')
+                            ->label('Transition')
+                            ->options(['fade' => 'Fondu', 'slide' => 'Glissement', 'none' => 'Aucune (changement d’un coup)'])
+                            ->required()
+                            ->native(false)
+                            ->live(),
+                        Select::make('transition_direction')
+                            ->label('Direction')
+                            ->options(PlaylistDirection::labels())
+                            ->required()
+                            ->native(false)
+                            ->visible(fn (Get $get): bool => $get('transition_type') === 'slide'),
+                        TextInput::make('transition_duration_ms')
+                            ->label('Durée')
+                            ->numeric()->integer()->minValue(100)->maxValue(3000)->suffix('ms')
+                            ->required()
+                            ->visible(fn (Get $get): bool => $get('transition_type') !== 'none'),
+                    ])
+                    ->columns(3),
+                Section::make('Clignotement des alertes')
+                    ->description('Le panneau montre le message pendant la première durée, puis reste noir pendant la seconde.')
+                    ->schema([
+                        TextInput::make('blink_on_ms')->label('Allumé')->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
+                        TextInput::make('blink_off_ms')->label('Éteint')->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
+                    ])
+                    ->columns(2),
+                Section::make('Modules en direct')
+                    ->schema([
+                        TextInput::make('domotics_fresh_minutes')
+                            ->label('Validité d’une mesure domotique')
+                            ->helperText('Au-delà, le panneau affiche « -- » au lieu d’une valeur périmée.')
+                            ->numeric()->integer()->minValue(1)->maxValue(1440)->suffix('min')->required(),
+                        TextInput::make('live_modules_refresh_seconds')
+                            ->label('Rafraîchissement des modules Commandes et Domotique')
+                            ->numeric()->integer()->minValue(5)->maxValue(3600)->suffix('s')->required(),
+                    ])
+                    ->columns(2),
+                Section::make('Conservation des données')
+                    ->description('Les données plus anciennes sont supprimées chaque nuit.')
+                    ->schema([
+                        TextInput::make('history_retention_days')
+                            ->label('Historique des affichages')
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                        TextInput::make('alerts_retention_days')
+                            ->label('Alertes résolues')
+                            ->helperText('Une alerte encore active n’est jamais supprimée.')
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                    ])
+                    ->columns(2),
+            ]);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema->components([
+            Form::make([EmbeddedSchema::make('form')])
+                ->id('configuration-form')
+                ->livewireSubmitHandler('save')
+                ->footer([
+                    Action::make('save')->label('Enregistrer')->submit('save'),
+                ]),
+        ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('reset')
+                ->label('Rétablir les valeurs par défaut')
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription('Tous les réglages reviennent aux valeurs d’origine (celles du fichier .env).')
+                ->action(fn () => $this->resetToDefaults()),
+        ];
+    }
+
+    public function save(): void
+    {
+        $data = $this->form->getState();
+
+        Settings::set([
+            'transition.type' => $data['transition_type'],
+            'transition.direction' => $data['transition_direction'] ?? Settings::get('transition.direction'),
+            'transition.duration_ms' => (int) ($data['transition_duration_ms'] ?? Settings::get('transition.duration_ms')),
+            'blink.on_ms' => (int) $data['blink_on_ms'],
+            'blink.off_ms' => (int) $data['blink_off_ms'],
+            'domotics.fresh_minutes' => (int) $data['domotics_fresh_minutes'],
+            'live_modules.refresh_seconds' => (int) $data['live_modules_refresh_seconds'],
+            'history.retention_days' => (int) $data['history_retention_days'],
+            'alerts.retention_days' => (int) $data['alerts_retention_days'],
+        ]);
+
+        Notification::make()->title('Configuration enregistrée')->body('Elle s’applique sans redémarrage, en quelques secondes.')->success()->send();
+    }
+
+    public function resetToDefaults(): void
+    {
+        Settings::reset();
+        $this->form->fill($this->current());
+
+        Notification::make()->title('Valeurs par défaut rétablies')->success()->send();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function current(): array
+    {
+        return [
+            'transition_type' => Settings::get('transition.type'),
+            'transition_direction' => Settings::get('transition.direction'),
+            'transition_duration_ms' => Settings::get('transition.duration_ms'),
+            'blink_on_ms' => Settings::get('blink.on_ms'),
+            'blink_off_ms' => Settings::get('blink.off_ms'),
+            'domotics_fresh_minutes' => Settings::get('domotics.fresh_minutes'),
+            'live_modules_refresh_seconds' => Settings::get('live_modules.refresh_seconds'),
+            'history_retention_days' => Settings::get('history.retention_days'),
+            'alerts_retention_days' => Settings::get('alerts.retention_days'),
+        ];
+    }
+}

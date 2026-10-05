@@ -7,6 +7,7 @@ use App\Models\DomoticsReading;
 use App\Support\Consumption\ConsumptionStats;
 use App\Support\ConsumptionKind;
 use App\Support\DomoticsMetric;
+use App\Support\Settings\Settings;
 use Carbon\CarbonInterface;
 
 /**
@@ -68,7 +69,7 @@ final class DomoticsMeasures
     {
         return $at->copy()
             ->setTimezone(config('app.timezone'))
-            ->subMinutes(max(1, (int) config('senders.domotics.fresh_minutes', 30)));
+            ->subMinutes(max(1, (int) Settings::get('domotics.fresh_minutes')));
     }
 
     /**

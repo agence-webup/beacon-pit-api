@@ -4,6 +4,7 @@ namespace App\Support\Display;
 
 use App\Models\Content;
 use App\Support\ContentType;
+use App\Support\Settings\Settings;
 
 /**
  * Decides whether a content needs periodic re-rendering on the panel.
@@ -26,7 +27,7 @@ final class DynamicDisplayRefresh
             'clock-weather' => self::DatetimeTickSeconds,
             ContentType::Weather => $this->weatherInterval(),
             // Orders and home measures change when a sender pushes: look again every few seconds.
-            ContentType::Stats, ContentType::Domotics => max(1, (int) config('senders.live_modules_refresh_seconds', 30)),
+            ContentType::Stats, ContentType::Domotics => max(1, (int) Settings::get('live_modules.refresh_seconds')),
             default => null,
         };
     }

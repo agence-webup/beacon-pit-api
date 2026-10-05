@@ -5,6 +5,7 @@ namespace App\Support\Display;
 use App\Models\Alert;
 use App\Models\Content;
 use App\Support\ContentType;
+use App\Support\Settings\Settings;
 
 /**
  * The optional `blink` of a display message: the node shows the image for `on_ms`, then goes dark for
@@ -16,16 +17,12 @@ final class DisplayBlink
 
     public const Blink = 'blink';
 
-    public const OnMs = 600;
-
-    public const OffMs = 400;
-
     /**
      * @return array{on_ms: int, off_ms: int}
      */
     public static function default(): array
     {
-        return ['on_ms' => self::OnMs, 'off_ms' => self::OffMs];
+        return ['on_ms' => (int) Settings::get('blink.on_ms'), 'off_ms' => (int) Settings::get('blink.off_ms')];
     }
 
     /**

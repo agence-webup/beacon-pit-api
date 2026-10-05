@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\AlertLevel;
 use App\Support\Display\DisplayBlink;
+use App\Support\Settings\Settings;
 use Database\Factories\AlertFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -72,7 +73,7 @@ class Alert extends Model
      */
     public function prunable(): Builder
     {
-        return static::query()->where('resolved_at', '<', now()->subDays(max(1, (int) config('senders.alert_retention_days', 90))));
+        return static::query()->where('resolved_at', '<', now()->subDays(max(1, (int) Settings::get('alerts.retention_days'))));
     }
 
     public function sender(): BelongsTo

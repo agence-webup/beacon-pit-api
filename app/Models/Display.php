@@ -32,6 +32,9 @@ use Illuminate\Support\Str;
     'night_starts_at',
     'night_ends_at',
     'night_brightness',
+    'transition_type',
+    'transition_direction',
+    'transition_duration_ms',
     'enabled',
     'last_seen_at',
 ])]
@@ -55,6 +58,7 @@ class Display extends Model
             'night_mode_enabled' => 'boolean',
             'night_brightness' => 'integer',
             'applied_brightness' => 'integer',
+            'transition_duration_ms' => 'integer',
         ];
     }
 

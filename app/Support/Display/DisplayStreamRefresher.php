@@ -82,12 +82,12 @@ final class DisplayStreamRefresher
         }
 
         if ($stream->display_history_id !== null) {
-            return $this->refreshReplay($stream, $moment, force: true, transition: DisplayTransition::default());
+            return $this->refreshReplay($stream, $moment, force: true, transition: DisplayTransition::defaultFor($displayId));
         }
 
         $stream->forceFill(['needs_refresh' => true, 'last_refreshed_at' => null])->save();
 
-        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::default());
+        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::defaultFor($displayId));
     }
 
     /**
@@ -311,7 +311,7 @@ final class DisplayStreamRefresher
             $endedName === null ? null : "Fin de « {$endedName} »",
         );
 
-        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::default(), historySource: DisplayHistory::Restored);
+        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::defaultFor((int) $stream->display_id), historySource: DisplayHistory::Restored);
     }
 
     /**
@@ -349,7 +349,7 @@ final class DisplayStreamRefresher
             $endedName === null ? null : "Fin de « {$endedName} »",
         );
 
-        return $this->refreshReplay($stream, $moment, force: true, transition: DisplayTransition::default());
+        return $this->refreshReplay($stream, $moment, force: true, transition: DisplayTransition::defaultFor((int) $stream->display_id));
     }
 
     private function clearAndForget(DisplayStream $stream, string $event, ?string $contentName, ?string $message): int

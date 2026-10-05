@@ -2,9 +2,11 @@
 
 namespace App\Support\Display;
 
+use App\Models\Display;
 use App\Models\PlaylistItem;
 use App\Support\PlaylistDirection;
 use App\Support\PlaylistDisplayMode;
+use App\Support\Settings\Settings;
 
 /**
  * The optional `transition` of a display or clear message: how the node animates from the image
@@ -15,9 +17,6 @@ use App\Support\PlaylistDisplayMode;
  */
 final class DisplayTransition
 {
-    /** The transition used when the fixed display changes, so the panel never switches abruptly. */
-    public const DefaultDurationMs = 400;
-
     /** Duration of a playlist transition with no speed set. */
     public const ItemDurationMs = 500;
 
@@ -26,11 +25,51 @@ final class DisplayTransition
     public const MaxDurationMs = 2000;
 
     /**
-     * @return array{type: string, duration_ms: int}
+     * The system default (Configuration page), or null when it is "none": the image is replaced at once.
+     *
+     * @return array{type: string, duration_ms: int, direction?: string}|null
      */
-    public static function default(): array
+    public static function default(): ?array
     {
-        return ['type' => 'fade', 'duration_ms' => self::DefaultDurationMs];
+        return self::build(
+            (string) Settings::get('transition.type'),
+            (string) Settings::get('transition.direction'),
+            (int) Settings::get('transition.duration_ms'),
+        );
+    }
+
+    /**
+     * The default transition of one display: its own choice, else the system default.
+     *
+     * @return array{type: string, duration_ms: int, direction?: string}|null
+     */
+    public static function defaultFor(Display|int|null $display): ?array
+    {
+        $display = is_int($display)
+            ? Display::query()->find($display, ['id', 'transition_type', 'transition_direction', 'transition_duration_ms'])
+            : $display;
+
+        if ($display === null || $display->transition_type === null) {
+            return self::default();
+        }
+
+        return self::build(
+            $display->transition_type,
+            $display->transition_direction ?? (string) Settings::get('transition.direction'),
+            $display->transition_duration_ms ?? (int) Settings::get('transition.duration_ms'),
+        );
+    }
+
+    /**
+     * @return array{type: string, duration_ms: int, direction?: string}|null
+     */
+    private static function build(string $type, string $direction, int $durationMs): ?array
+    {
+        return match ($type) {
+            'slide' => ['type' => 'slide', 'direction' => $direction, 'duration_ms' => $durationMs],
+            'fade' => ['type' => 'fade', 'duration_ms' => $durationMs],
+            default => null,
+        };
     }
 
     /**
@@ -61,10 +100,10 @@ final class DisplayTransition
      * The transition of an item, or the default fade when the item is static: used when a playlist starts,
      * which is a change of the fixed display.
      *
-     * @return array{type: string, duration_ms: int, direction?: string}
+     * @return array{type: string, duration_ms: int, direction?: string}|null
      */
-    public static function forPlaylistStart(PlaylistItem $item): array
+    public static function forPlaylistStart(PlaylistItem $item, Display|int|null $display = null): ?array
     {
-        return self::forItem($item) ?? self::default();
+        return self::forItem($item) ?? self::defaultFor($display);
     }
 }

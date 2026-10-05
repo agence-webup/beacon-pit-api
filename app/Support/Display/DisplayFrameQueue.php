@@ -57,7 +57,7 @@ final class DisplayFrameQueue
      */
     public function clear(int $displayId, ?array $transition = null): ?DisplayFrame
     {
-        return $this->push($displayId, DisplayPayload::clear(transition: $transition ?? DisplayTransition::default()), replacePending: true);
+        return $this->push($displayId, DisplayPayload::clear(transition: $transition ?? DisplayTransition::defaultFor($displayId)), replacePending: true);
     }
 
     /**

@@ -55,7 +55,7 @@ final class DisplayBroadcaster
                 $content,
                 $this->preview->renderContent($content),
                 $duration ?? DisplayPayload::InfiniteDuration,
-                transition: DisplayTransition::default(),
+                transition: DisplayTransition::defaultFor($display),
             );
         } catch (InvalidArgumentException $exception) {
             throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);
@@ -107,7 +107,7 @@ final class DisplayBroadcaster
                 $item->content,
                 $this->preview->renderContent($item->content),
                 $item->duration_seconds,
-                transition: DisplayTransition::forPlaylistStart($item),
+                transition: DisplayTransition::forPlaylistStart($item, $display),
             );
         } catch (InvalidArgumentException $exception) {
             throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);
@@ -156,7 +156,7 @@ final class DisplayBroadcaster
             $payload = DisplayPayload::fromHistory(
                 $entry,
                 $duration ?? DisplayPayload::InfiniteDuration,
-                DisplayTransition::default(),
+                DisplayTransition::defaultFor($display),
             );
         } catch (InvalidArgumentException $exception) {
             throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);

@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Displays\Schemas;
 
+use App\Support\PlaylistDirection;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
@@ -97,6 +99,36 @@ class DisplayForm
                             ->visible(fn (Get $get): bool => (bool) $get('night_mode_enabled')),
                     ])
                     ->columns(2),
+                Section::make('Transition par défaut')
+                    ->description('Jouée quand l’affichage fixe de ce panneau change (envoi manuel, effacement, retour après un affichage temporaire). Les contenus d’une playlist gardent la leur ; les alertes apparaissent toujours d’un coup.')
+                    ->schema([
+                        Select::make('transition_type')
+                            ->label('Transition')
+                            ->options([
+                                'fade' => 'Fondu',
+                                'slide' => 'Glissement',
+                                'none' => 'Aucune (changement d’un coup)',
+                            ])
+                            ->placeholder('Réglage du système')
+                            ->native(false)
+                            ->live(),
+                        Select::make('transition_direction')
+                            ->label('Direction')
+                            ->options(PlaylistDirection::labels())
+                            ->placeholder('Réglage du système')
+                            ->native(false)
+                            ->visible(fn (Get $get): bool => $get('transition_type') === 'slide'),
+                        TextInput::make('transition_duration_ms')
+                            ->label('Durée')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(100)
+                            ->maxValue(3000)
+                            ->suffix('ms')
+                            ->placeholder('Réglage du système')
+                            ->visible(fn (Get $get): bool => in_array($get('transition_type'), ['fade', 'slide'], true)),
+                    ])
+                    ->columns(3),
                 Section::make('Connexion')
                     ->schema([
                         Placeholder::make('websocket_token')
