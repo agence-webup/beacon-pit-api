@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Filament\Resources\Users\Tables;
+
+use App\Filament\Actions\UserActions;
+use App\Models\User;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class UsersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('displays'))
+            ->columns([
+                TextColumn::make('name')
+                    ->label('Nom')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('email')
+                    ->label('E-mail')
+                    ->searchable()
+                    ->copyable(),
+                TextColumn::make('is_admin')
+                    ->label('Rôle')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Administrateur' : 'Utilisateur')
+                    ->color(fn (bool $state): string => $state ? 'warning' : 'gray')
+                    ->sortable(),
+                IconColumn::make('is_active')
+                    ->label('Actif')
+                    ->boolean()
+                    ->sortable(),
+                TextColumn::make('displays_count')
+                    ->label('Displays')
+                    ->alignEnd()
+                    ->sortable(),
+                TextColumn::make('created_at')
+                    ->label('Créé le')
+                    ->dateTime('d/m/Y', config('app.display_timezone'))
+                    ->sortable(),
+            ])
+            ->defaultSort('name')
+            ->filters([
+                TernaryFilter::make('is_admin')->label('Administrateur'),
+                TernaryFilter::make('is_active')->label('Actif'),
+            ])
+            ->recordActions([
+                EditAction::make()->iconButton()->hiddenLabel()->tooltip('Modifier'),
+                UserActions::delete()->iconButton()->hiddenLabel()->tooltip('Supprimer'),
+            ])
+            ->recordUrl(fn (User $record): string => route('filament.admin.resources.users.edit', $record));
+    }
+}

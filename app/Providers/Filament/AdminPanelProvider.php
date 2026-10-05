@@ -26,6 +26,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->profile()
             ->brandName(config('app.name'))
             ->favicon(asset('favicon.ico'))
             ->colors([

@@ -34,6 +34,14 @@ class AuthorizedSenderResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Sender keys are secrets that decide what can be pushed to the panels: administrators only.
+     */
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->isAdmin() === true;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return AuthorizedSenderForm::configure($schema);

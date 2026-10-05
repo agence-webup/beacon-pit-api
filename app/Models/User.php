@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Exceptions\LastAdminException;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -14,7 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'is_admin', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -31,7 +32,45 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * The guard against locking everybody out: the last active administrator cannot be demoted,
+     * deactivated or deleted, whatever the way (admin page, command, console).
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            $wasActiveAdmin = (bool) $user->getOriginal('is_admin') && (bool) $user->getOriginal('is_active');
+
+            if ($wasActiveAdmin && ! $user->isActiveAdmin() && ! $user->otherActiveAdminExists()) {
+                throw new LastAdminException;
+            }
+        });
+
+        static::deleting(function (User $user): void {
+            if ($user->isActiveAdmin() && ! $user->otherActiveAdminExists()) {
+                throw new LastAdminException;
+            }
+        });
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->is_admin === true;
+    }
+
+    public function isActiveAdmin(): bool
+    {
+        return $this->is_admin === true && $this->is_active === true;
+    }
+
+    public function otherActiveAdminExists(): bool
+    {
+        return static::query()->whereKeyNot($this->getKey())->where('is_admin', true)->where('is_active', true)->exists();
     }
 
     public function displays(): HasMany
@@ -39,8 +78,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Display::class);
     }
 
+    /**
+     * A deactivated account is refused at login and loses its open sessions on the next request.
+     */
     public function canAccessPanel(Panel $panel): bool
     {
-        return true;
+        return $this->is_active === true;
     }
 }
