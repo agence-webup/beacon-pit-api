@@ -58,7 +58,7 @@ protected static string | BackedEnum | null $navigationIcon = Heroicon::Outlined
 
 Page : `App\Filament\Pages\Dashboard`.
 
-Widgets métier prévus ultérieurement (non implémentés) : état des displays, dernières connexions, affichage actuel, alertes actives, derniers événements, activité récente.
+Widgets implémentés : statistiques (`PanelStatsOverview`), état des displays (`DisplaysStatusTable`), displays hors ligne (`OfflineDisplaysAlert`), activité récente (`RecentActivityTable`).
 
 ## Pages placeholder
 

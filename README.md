@@ -2,7 +2,7 @@
 
 API et backend Laravel destinés à piloter et administrer un panneau LED connecté à un Raspberry Pi. Laravel gère le métier, l’administration et le choix des contenus affichés ; le service Node.js sur le Raspberry reste responsable de la communication matérielle et du rendu sur la matrice.
 
-Le projet est en phase de **mise en place de la base technique**. Les fonctionnalités métier LED (displays, playlists, contenus, WebSocket, etc.) seront ajoutées progressivement.
+Le projet est fonctionnel de bout en bout : administration Filament, serveur WebSocket, playlists, contenus dynamiques, alertes et API d'ingestion pour les systèmes externes. Les transitions animées entre contenus et l'historique des affichages restent à faire (voir « Reste à faire »).
 
 ## Stack technique
 
@@ -42,35 +42,23 @@ http://localhost/admin/login
 
 ### Entités métier
 
-**Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. L’authentification WebSocket du Raspberry n’est **pas encore implémentée** (`token_hash` à venir).
+**Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. Le Raspberry s'authentifie en WebSocket avec l'`identifier` du display et un token, généré depuis l'édition du display (action « Générer un token », affiché une seule fois, seul son hash SHA-256 est stocké). Un display a aussi une **luminosité** (0–100 %) et un **mode nuit** (plage horaire et luminosité dédiées, `0` éteint le panneau) ; Laravel envoie la valeur voulue au Raspberry à chaque changement et à chaque reconnexion.
 
-**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement`).
+**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, événement, domotique) ; l'aperçu du panneau s'affiche dans l'admin.
 
-**Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la sélection automatique et l’envoi au Raspberry ne sont pas encore implémentés.
+**Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la playlist valable la plus prioritaire démarre seule (voir plus bas).
 
 **Émetteurs autorisés** (`/admin/authorized-senders`) — systèmes externes (sites revendeurs, site de l’agence, domotique) qui poussent des commandes, alertes, relevés de consommation ou dessins pixel art par HTTP, chacun avec sa propre clé et ses propres autorisations. Endpoints, payloads et échantillonnage de la consommation : [`docs/api-senders.md`](docs/api-senders.md).
 
-### Structure de navigation (prévue)
-
-Le groupe **Administration** contient **Displays**, **Contenus** et **Playlists**.
+### Navigation de l'admin
 
 ```text
-Administration
-├── Displays (disponible)
-├── Contenus (disponible)
-├── Playlists (disponible)
-└── Alertes (disponible)
-
-Données
-├── Événements
-├── Commandes (disponible)
-└── Historique
-
-Système
-├── Utilisateurs
-├── Émetteurs (disponible)
-└── Configuration
+Administration : Displays, Contenus, Playlists, Alertes (badge des alertes actives)
+Données        : Commandes
+Système        : Émetteurs
 ```
+
+Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. Les pages **Événements**, **Historique**, **Utilisateurs** et **Configuration** ne sont pas encore créées.
 
 Conventions (groupes, libellés, ordre, icônes Heroicons) : [`docs/filament-navigation.md`](docs/filament-navigation.md) et `App\Support\Filament\ResourceNavigation`.
 
@@ -141,6 +129,30 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - à la reconnexion du Raspberry, l'état voulu est renvoyé ;
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
+
+## Configuration (`.env`)
+
+| Variable | Rôle |
+| --- | --- |
+| `DISPLAY_WS_HOST` / `DISPLAY_WS_PORT` / `DISPLAY_WS_PATH` | Écoute du serveur WebSocket (défaut `0.0.0.0`, `8080`, `/ws`) |
+| `DISPLAY_WS_PING_INTERVAL` | Intervalle des `ping` vers les Raspberry, en secondes (30) |
+| `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
+| `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
+| `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
+
+## Tests
+
+```bash
+./vendor/bin/sail artisan test
+```
+
+Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais lancer `migrate:fresh` avec `--env=testing` : il n'existe pas de `.env.testing`, la commande viserait la base de développement.
+
+## Reste à faire
+
+- Transitions entre items de playlist (défilement, fondu, glissement) : enregistrées mais jouées d'un coup.
+- Historique des affichages et rejeu d'un envoi, pages Événements, Utilisateurs et Configuration.
+- Validation sur le panneau réel du rendu et des polices (côté Raspberry).
 
 ## Note pour le dev
 
