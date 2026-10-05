@@ -22,6 +22,20 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Image module
+    |--------------------------------------------------------------------------
+    |
+    | The storage disk holding the images of the Image module, and the folder
+    | the admin uploads them to.
+    |
+    */
+
+    'image_disk' => env('DISPLAY_IMAGE_DISK', 'local'),
+
+    'image_directory' => 'display-images',
+
     'history_retention_days' => (int) env('DISPLAY_HISTORY_RETENTION_DAYS', 90),
 
     'websocket' => [

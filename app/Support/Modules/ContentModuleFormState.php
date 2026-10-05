@@ -2,6 +2,7 @@
 
 namespace App\Support\Modules;
 
+use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Preview\ModulePreview;
 
 /**
@@ -64,6 +65,7 @@ final class ContentModuleFormState
         }
 
         $allowed = array_flip(array_keys($this->modules->parameterValidationRulesFor($moduleKey)));
+        $parameters = $this->storedFilePaths($moduleKey, $parameters);
 
         return [
             'module' => $moduleKey,
@@ -73,6 +75,34 @@ final class ContentModuleFormState
                 array_intersect_key($parameters, $allowed),
             ),
         ];
+    }
+
+    /**
+     * An upload field holds `[id => path]` for a stored file, or a temporary upload not stored yet:
+     * keep only the path of a stored file, which is what the module saves and renders.
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return array<string, mixed>
+     */
+    private function storedFilePaths(string $module, array $parameters): array
+    {
+        foreach ($this->modules->get($module)->filamentFields() as $field) {
+            $key = $field['key'];
+
+            if (($field['component'] ?? null) !== FilamentFieldType::File || ! is_array($parameters[$key] ?? null)) {
+                continue;
+            }
+
+            $path = collect($parameters[$key])->first(fn (mixed $value): bool => is_string($value) && $value !== '');
+
+            if ($path === null) {
+                unset($parameters[$key]);
+            } else {
+                $parameters[$key] = $path;
+            }
+        }
+
+        return $parameters;
     }
 
     /**

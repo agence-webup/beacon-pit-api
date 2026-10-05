@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Contents\Schemas;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\ModuleRegistry;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -55,6 +56,12 @@ final class ModuleParameterFields
                 ->helperText('#RRGGBB, ou #RRGGBBAA : les deux derniers caractères règlent l’intensité (FF = pleine, 44 = faible).'),
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
+            FilamentFieldType::File => FileUpload::make($name)
+                ->disk((string) config('display.image_disk', 'local'))
+                ->directory((string) config('display.image_directory', 'display-images'))
+                ->image()
+                ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+                ->maxSize(2048),
             default => throw new InvalidArgumentException("Unknown module field component [{$field['component']}]."),
         };
 
@@ -64,7 +71,8 @@ final class ModuleParameterFields
             $component->multiple();
         }
 
-        if ($rules !== []) {
+        // An upload holds a file while editing: the rules of the stored path would reject it.
+        if ($rules !== [] && $field['component'] !== FilamentFieldType::File) {
             $component->rules($rules);
         }
 

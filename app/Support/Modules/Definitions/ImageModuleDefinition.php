@@ -24,7 +24,7 @@ final class ImageModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Réserve une image du stockage Laravel. L’aperçu montre le cadre, pas le fichier.';
+        return 'Affiche une image téléversée, convertie en pixels pour le panneau 64×32. Sans fichier, un cadre marque la place de l’image.';
     }
 
     public function contentType(): string
@@ -64,9 +64,9 @@ final class ImageModuleDefinition implements ModuleDefinition
         return [
             [
                 'key' => 'path',
-                'component' => FilamentFieldType::Text,
-                'label' => 'Chemin',
-                'helperText' => 'Chemin relatif dans le stockage Laravel. Laisser vide pour un cadre seul.',
+                'component' => FilamentFieldType::File,
+                'label' => 'Image',
+                'helperText' => 'PNG, JPEG, GIF ou WebP, 2 Mo maximum. Elle est réduite au format du panneau ; l’aperçu s’affiche une fois le contenu enregistré.',
             ],
             [
                 'key' => 'fit',
@@ -75,16 +75,17 @@ final class ImageModuleDefinition implements ModuleDefinition
                 'required' => true,
                 'default' => 'contain',
                 'options' => [
-                    'contain' => 'Contenir',
-                    'cover' => 'Couvrir',
-                    'fill' => 'Remplir',
-                    'none' => 'Aucun',
+                    'contain' => 'Contenir (image entière)',
+                    'cover' => 'Couvrir (rogner pour remplir)',
+                    'fill' => 'Remplir (étirer)',
+                    'none' => 'Taille réelle (centrée)',
                 ],
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
                 'label' => 'Couleur du cadre',
+                'helperText' => 'Utilisée seulement tant qu’aucune image n’est choisie.',
                 'required' => true,
                 'default' => '#FFFFFF',
             ],
@@ -101,13 +102,16 @@ final class ImageModuleDefinition implements ModuleDefinition
         $fit = is_string($parameters['fit'] ?? null) ? $parameters['fit'] : 'contain';
         $color = is_string($parameters['color'] ?? null) ? $parameters['color'] : '#FFFFFF';
 
+        // A chosen picture uses the whole panel; without one, a frame marks where it will go.
+        $hasPicture = is_string($path) && $path !== '';
+
         return [
             new ModuleElementBlueprint(
                 elementType: ContentElementType::Image,
-                positionX: 8,
-                positionY: 4,
-                width: 48,
-                height: 24,
+                positionX: $hasPicture ? 0 : 8,
+                positionY: $hasPicture ? 0 : 4,
+                width: $hasPicture ? 64 : 48,
+                height: $hasPicture ? 32 : 24,
                 color: $color,
                 data: [
                     'source' => 'storage',

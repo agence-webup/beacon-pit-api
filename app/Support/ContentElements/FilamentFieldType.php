@@ -15,6 +15,9 @@ final class FilamentFieldType
 
     public const Color = 'color';
 
+    /** A file upload; a module parameter stores the path of the stored file. */
+    public const File = 'file';
+
     public const Number = 'number';
 
     public const Toggle = 'toggle';

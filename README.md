@@ -44,7 +44,7 @@ http://localhost/admin/login
 
 **Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. Le Raspberry s'authentifie en WebSocket avec l'`identifier` du display et un token, généré depuis l'édition du display (action « Générer un token », affiché une seule fois, seul son hash SHA-256 est stocké). Un display a aussi une **luminosité** (0–100 %) et un **mode nuit** (plage horaire et luminosité dédiées, `0` éteint le panneau) ; Laravel envoie la valeur voulue au Raspberry à chaque changement et à chaque reconnexion.
 
-**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, domotique ; le module événement attend une source de calendrier) ; l'aperçu du panneau s'affiche dans l'admin.
+**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, domotique, image ; le module événement attend une source de calendrier) ; l'aperçu du panneau s'affiche dans l'admin.
 
 **Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la playlist valable la plus prioritaire démarre seule (voir plus bas).
 
@@ -130,6 +130,10 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
 
+### Module Image
+
+Le module **Image** (modèle « Image ») convertit une image téléversée en pixels pour le panneau 64×32 : PNG, JPEG, GIF ou WebP, 2 Mo maximum, 4096 px de côté au plus. Réglage « Ajustement » : *Contenir* (image entière, centrée), *Couvrir* (remplit le panneau, rogne le surplus), *Remplir* (étire) ou *Taille réelle* (centrée). Les zones transparentes restent éteintes ; le noir est du noir. Le résultat est mis en cache jusqu'à ce que le fichier change. Tant qu'aucune image n'est choisie, ou si le fichier a disparu, un petit cadre marque la place. L'aperçu de l'image apparaît une fois le contenu enregistré (pas pendant le téléversement). Les fichiers sont dans `storage/app/private/display-images` (disque `DISPLAY_IMAGE_DISK`).
+
 ### Alertes sur le panneau
 
 Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur tous les displays activés**, par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). Le contenu « Alerte » d'un module n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-senders.md`](docs/api-senders.md).
@@ -166,6 +170,7 @@ Les transitions ne sont pas visibles dans l'aperçu de l'admin, seulement sur le
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
 | `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
 | `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
+| `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |
 | `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
@@ -179,7 +184,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 
 ## Reste à faire
 
-- Module Événements (aucune source de calendrier branchée).
+- Module Événements (aucune source de calendrier branchée ; la source n'est pas encore choisie).
 - Réglage de la transition par défaut (fondu de 0,4 s, fixe pour l'instant) et transitions sur les alertes.
 - Pages Événements, Utilisateurs et Configuration.
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).

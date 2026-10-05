@@ -24,6 +24,7 @@ final class PanelPreview
         private PreviewWeatherContext $weatherContext,
         private BitmapFont $font,
         private BitmapIcon $icons,
+        private ImageRasterizer $images,
     ) {}
 
     /**
@@ -277,6 +278,10 @@ final class PanelPreview
 
     private function paintImage(PixelBuffer $buffer, ContentElement $element): void
     {
+        if ($this->paintStorageImage($buffer, $element)) {
+            return;
+        }
+
         $color = $this->color($element);
 
         for ($offsetX = 0; $offsetX < $element->width; $offsetX++) {
@@ -292,6 +297,45 @@ final class PanelPreview
         if ($this->icons->has('image')) {
             $this->paintBitmap($buffer, $element, $this->icons->rows('image'), $color);
         }
+    }
+
+    /**
+     * The converted picture of an element that points to a file of the storage.
+     *
+     * @return bool False when there is no readable picture: the caller draws the frame instead.
+     */
+    private function paintStorageImage(PixelBuffer $buffer, ContentElement $element): bool
+    {
+        $data = is_array($element->data) ? $element->data : [];
+        $path = $data['path'] ?? null;
+
+        if (($data['source'] ?? null) !== 'storage' || ! is_string($path) || $path === '') {
+            return false;
+        }
+
+        $pixels = $this->images->pixels($path, $element->width, $element->height, is_string($data['fit'] ?? null) ? $data['fit'] : 'contain');
+
+        if ($pixels === null) {
+            return false;
+        }
+
+        $opacity = is_numeric($data['opacity'] ?? null) ? max(0.0, min(1.0, (float) $data['opacity'])) : 1.0;
+
+        foreach ($pixels as [$x, $y, $color]) {
+            $buffer->set($element->position_x + $x, $element->position_y + $y, $opacity === 1.0 ? $color : $this->dim($color, $opacity));
+        }
+
+        return true;
+    }
+
+    private function dim(string $color, float $factor): string
+    {
+        return sprintf(
+            '#%02X%02X%02X',
+            (int) round(hexdec(substr($color, 1, 2)) * $factor),
+            (int) round(hexdec(substr($color, 3, 2)) * $factor),
+            (int) round(hexdec(substr($color, 5, 2)) * $factor),
+        );
     }
 
     /**
