@@ -36,6 +36,8 @@ return [
 
     'image_directory' => 'display-images',
 
+    'event_retention_days' => (int) env('DISPLAY_EVENT_RETENTION_DAYS', 30),
+
     'history_retention_days' => (int) env('DISPLAY_HISTORY_RETENTION_DAYS', 90),
 
     'websocket' => [

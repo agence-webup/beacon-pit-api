@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Settings\Settings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -59,7 +60,23 @@ class DisplayEvent extends Model
      */
     public function prunable(): Builder
     {
-        return static::query()->where('created_at', '<', now()->subDays(30));
+        return static::query()->where('created_at', '<', now()->subDays(max(1, (int) Settings::get('events.retention_days'))));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return collect(self::types())->mapWithKeys(fn (string $type): array => [$type => self::label($type)])->all();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function types(): array
+    {
+        return [self::Shown, self::Restored, self::Ended, self::Stopped, self::Removed, self::Alert, self::Error];
     }
 
     public static function label(string $type): string

@@ -103,12 +103,15 @@ class Configuration extends Page
                         TextInput::make('history_retention_days')
                             ->label('Historique des affichages')
                             ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                        TextInput::make('events_retention_days')
+                            ->label('Journal des diffusions')
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
                         TextInput::make('alerts_retention_days')
                             ->label('Alertes résolues')
                             ->helperText('Une alerte encore active n’est jamais supprimée.')
                             ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
                     ])
-                    ->columns(2),
+                    ->columns(3),
             ]);
     }
 
@@ -149,6 +152,7 @@ class Configuration extends Page
             'domotics.fresh_minutes' => (int) $data['domotics_fresh_minutes'],
             'live_modules.refresh_seconds' => (int) $data['live_modules_refresh_seconds'],
             'history.retention_days' => (int) $data['history_retention_days'],
+            'events.retention_days' => (int) $data['events_retention_days'],
             'alerts.retention_days' => (int) $data['alerts_retention_days'],
         ]);
 
@@ -177,6 +181,7 @@ class Configuration extends Page
             'domotics_fresh_minutes' => Settings::get('domotics.fresh_minutes'),
             'live_modules_refresh_seconds' => Settings::get('live_modules.refresh_seconds'),
             'history_retention_days' => Settings::get('history.retention_days'),
+            'events_retention_days' => Settings::get('events.retention_days'),
             'alerts_retention_days' => Settings::get('alerts.retention_days'),
         ];
     }

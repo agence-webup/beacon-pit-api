@@ -78,7 +78,7 @@ final class ContentType
             self::Weather => 'Météo',
             self::Datetime => 'Date / heure',
             self::Drawing => 'Dessin',
-            self::Event => 'Événement',
+            self::Event => 'Calendrier d’événements',
             self::Stats => 'Statistiques',
             self::Domotics => 'Domotique',
             self::Alert => 'Alerte',

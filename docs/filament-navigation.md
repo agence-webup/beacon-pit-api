@@ -42,7 +42,7 @@ protected static string | BackedEnum | null $navigationIcon = Heroicon::Outlined
 
 | Entrée | Label | Sort | Icône Heroicon |
 |---------------|-------|------|----------------|
-| `EventResource` | Événements | 10 | `OutlinedCalendarDays` |
+| `DisplayEventResource` | Journal des diffusions | 10 | `OutlinedClipboardDocumentList` |
 | `OrderResource` | Commandes | 20 | `OutlinedShoppingCart` |
 | `DisplayHistoryResource` | Historique | 30 | `OutlinedClock` |
 

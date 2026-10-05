@@ -44,7 +44,7 @@ http://localhost/admin/login
 
 **Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. Le Raspberry s'authentifie en WebSocket avec l'`identifier` du display et un token, généré depuis l'édition du display (action « Générer un token », affiché une seule fois, seul son hash SHA-256 est stocké). Un display a aussi une **luminosité** (0–100 %) et un **mode nuit** (plage horaire et luminosité dédiées, `0` éteint le panneau) ; Laravel envoie la valeur voulue au Raspberry à chaque changement et à chaque reconnexion.
 
-**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, domotique, image ; le module événement attend une source de calendrier) ; l'aperçu du panneau s'affiche dans l'admin.
+**Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, domotique, image ; le module « Calendrier d’événements » attend une source de calendrier) ; l'aperçu du panneau s'affiche dans l'admin.
 
 **Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la playlist valable la plus prioritaire démarre seule (voir plus bas).
 
@@ -60,7 +60,7 @@ Système        : Utilisateurs*, Émetteurs*, Configuration*
 
 \* réservé aux administrateurs (voir « Utilisateurs et droits »).
 
-Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. La page **Événements** (journal des diffusions) n'est pas encore créée : l'activité récente du tableau de bord en tient lieu.
+Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. La page **Journal des diffusions** (Données) liste tout ce qui s'est passé sur les panneaux : diffusions, fins, effacements, alertes, erreurs, connexions du Raspberry. Lecture seule, filtres par panneau, type et période, badge du nombre d'erreurs des dernières 24 h ; conservation `DISPLAY_EVENT_RETENTION_DAYS` (30 jours, réglable dans Configuration). L'activité récente du tableau de bord en est un extrait. À ne pas confondre avec l'**Historique** (images exactes, rejouables) ni avec le module « Calendrier d'événements ».
 
 Conventions (groupes, libellés, ordre, icônes Heroicons) : [`docs/filament-navigation.md`](docs/filament-navigation.md) et `App\Support\Filament\ResourceNavigation`.
 
@@ -104,7 +104,7 @@ Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défau
 | Service | Rôle |
 | --- | --- |
 | `display-websocket` | `artisan display:websocket` : accepte les Raspberry et envoie les trames. Le processus garde le code en mémoire : `./vendor/bin/sail restart display-websocket` après une modification PHP. |
-| `scheduler` | `artisan schedule:work` : tâches planifiées (purge quotidienne des événements de plus de 30 jours). |
+| `scheduler` | `artisan schedule:work` : tâches planifiées (purge quotidienne du journal des diffusions, de l'historique, des alertes résolues et des relevés). |
 
 ```bash
 ./vendor/bin/sail up -d
@@ -198,6 +198,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `DISPLAY_WS_PING_INTERVAL` | Intervalle des `ping` vers les Raspberry, en secondes (30) |
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
 | `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
+| `DISPLAY_EVENT_RETENTION_DAYS` | Conservation du journal des diffusions (30 jours) |
 | `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
 | `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |
 | `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
@@ -214,9 +215,8 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 
 ## Reste à faire
 
-- Module Événements (aucune source de calendrier branchée ; la source n'est pas encore choisie).
+- Module « Calendrier d’événements » (aucune source de calendrier branchée ; la source n'est pas encore choisie).
 - Transitions sur les alertes (elles apparaissent toujours d'un coup).
-- Page Événements (journal des diffusions).
 - Choix du lieu et mesures lumière / présence du module Domotique.
 - Déploiement en production (HTTPS / `wss://`, sauvegardes) : volontairement reporté.
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).

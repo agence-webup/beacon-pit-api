@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\DisplayEvents\DisplayEventResource;
+use App\Filament\Resources\DisplayEvents\Pages\ListDisplayEvents;
+use App\Models\Display;
+use App\Models\DisplayEvent;
+use App\Models\User;
+use App\Support\Settings\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class DisplayEventJournalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Display $a;
+
+    private Display $b;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+        [$this->a, $this->b] = [Display::factory()->create(['name' => 'Entrée']), Display::factory()->create(['name' => 'Salon'])];
+    }
+
+    private function event(Display $display, string $type, array $override = []): DisplayEvent
+    {
+        $event = DisplayEvent::query()->create(array_merge([
+            'display_id' => $display->id, 'type' => $type, 'content_name' => 'Horloge', 'message' => null, 'created_at' => now(),
+        ], $override));
+
+        return $event;
+    }
+
+    #[Test]
+    public function every_user_reaches_the_journal_from_the_menu(): void
+    {
+        $this->get('/admin')->assertSee('Journal des diffusions')->assertSee('/admin/display-events');
+        $this->get('/admin/display-events')->assertOk()->assertSee('Journal des diffusions');
+    }
+
+    #[Test]
+    public function it_lists_the_events_of_every_display_newest_first_and_is_read_only(): void
+    {
+        $old = $this->event($this->a, DisplayEvent::Shown, ['created_at' => now()->subHour()]);
+        $new = $this->event($this->b, DisplayEvent::Error, ['message' => 'Pixel hors écran']);
+
+        Livewire::test(ListDisplayEvents::class)
+            ->assertCanSeeTableRecords([$new, $old], inOrder: true)
+            ->assertSee('Pixel hors écran')
+            ->assertSee('Erreur');
+
+        $this->assertFalse(DisplayEventResource::canCreate());
+    }
+
+    #[Test]
+    public function it_filters_by_display_type_and_period(): void
+    {
+        $shown = $this->event($this->a, DisplayEvent::Shown);
+        $error = $this->event($this->b, DisplayEvent::Error);
+        $oldAlert = $this->event($this->a, DisplayEvent::Alert, ['created_at' => now()->subDays(10)]);
+
+        Livewire::test(ListDisplayEvents::class)
+            ->filterTable('display_id', $this->b->id)
+            ->assertCanSeeTableRecords([$error])->assertCanNotSeeTableRecords([$shown, $oldAlert])
+            ->removeTableFilter('display_id')
+            ->filterTable('type', [DisplayEvent::Alert, DisplayEvent::Error])
+            ->assertCanSeeTableRecords([$error, $oldAlert])->assertCanNotSeeTableRecords([$shown])
+            ->removeTableFilter('type')
+            ->filterTable('period', ['from' => now()->subDays(2)->toDateString(), 'until' => null])
+            ->assertCanSeeTableRecords([$shown, $error])->assertCanNotSeeTableRecords([$oldAlert])
+            ->filterTable('period', ['from' => null, 'until' => now()->subDays(5)->toDateString()])
+            ->assertCanSeeTableRecords([$oldAlert])->assertCanNotSeeTableRecords([$shown, $error]);
+    }
+
+    #[Test]
+    public function the_menu_badge_counts_the_errors_of_the_last_24_hours(): void
+    {
+        $this->assertNull(DisplayEventResource::getNavigationBadge());
+
+        $this->event($this->a, DisplayEvent::Error);
+        $this->event($this->a, DisplayEvent::Error, ['created_at' => now()->subDays(2)]);
+        $this->event($this->a, DisplayEvent::Shown);
+
+        $this->assertSame('1', DisplayEventResource::getNavigationBadge());
+    }
+
+    #[Test]
+    public function the_retention_is_set_in_the_configuration(): void
+    {
+        $this->event($this->a, DisplayEvent::Shown, ['created_at' => now()->subDays(10)]);
+        $this->artisan('model:prune', ['--model' => [DisplayEvent::class]])->assertSuccessful();
+        $this->assertSame(1, DisplayEvent::query()->count(), 'kept: 30 days by default');
+
+        Settings::set(['events.retention_days' => 5]);
+        $this->artisan('model:prune', ['--model' => [DisplayEvent::class]])->assertSuccessful();
+
+        $this->assertSame(0, DisplayEvent::query()->count());
+    }
+
+    #[Test]
+    public function the_calendar_module_is_named_apart_from_the_journal(): void
+    {
+        $this->assertSame('Calendrier d’événements', \App\Support\ContentType::labels()[\App\Support\ContentType::Event]);
+    }
+}

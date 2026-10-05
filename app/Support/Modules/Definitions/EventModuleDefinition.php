@@ -24,7 +24,7 @@ final class EventModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Événements';
+        return 'Calendrier d’événements';
     }
 
     public function description(): string

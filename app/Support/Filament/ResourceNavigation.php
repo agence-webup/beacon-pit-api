@@ -54,11 +54,11 @@ final class ResourceNavigation
                 'icon' => Heroicon::OutlinedBell,
                 'kind' => 'resource',
             ],
-            'EventResource' => [
+            'DisplayEventResource' => [
                 'group' => LedPanelNavigationGroup::Donnees,
-                'label' => 'Événements',
+                'label' => 'Journal des diffusions',
                 'sort' => 10,
-                'icon' => Heroicon::OutlinedCalendarDays,
+                'icon' => Heroicon::OutlinedClipboardDocumentList,
                 'kind' => 'resource',
             ],
             'OrderResource' => [

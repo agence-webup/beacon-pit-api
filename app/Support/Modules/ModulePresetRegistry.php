@@ -67,7 +67,7 @@ final class ModulePresetRegistry
             ]),
             new ModulePreset('datetime', 'Date et heure', 'Heure et date centrées.', ContentType::Datetime, []),
             new ModulePreset('weather', 'Météo', 'Température, conditions et ville. L’humidité et le vent ajoutent le détail.', ContentType::Weather, []),
-            new ModulePreset('events', 'Prochains événements', 'Deux événements avec leur heure.', ContentType::Event, []),
+            new ModulePreset('events', 'Prochains événements du calendrier', 'Deux événements avec leur heure.', ContentType::Event, []),
             new ModulePreset('orders-today', 'Commandes du jour', 'Nombre de commandes du jour.', ContentType::Stats, []),
             new ModulePreset('domotics', 'Domotique', 'Température intérieure et consommation instantanée.', ContentType::Domotics, []),
             new ModulePreset('alert', 'Alerte', 'Message d’avertissement fixe.', ContentType::Alert, []),
