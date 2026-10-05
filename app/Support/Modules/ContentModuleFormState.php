@@ -2,6 +2,7 @@
 
 namespace App\Support\Modules;
 
+use App\Models\Composition;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Preview\ModulePreview;
 
@@ -259,6 +260,10 @@ final class ContentModuleFormState
     {
         if (is_bool($value)) {
             return $value ? 'Oui' : 'Non';
+        }
+
+        if (($field['component'] ?? null) === FilamentFieldType::Composition) {
+            return is_numeric($value) ? (Composition::find((int) $value)?->name ?? '—') : '—';
         }
 
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];

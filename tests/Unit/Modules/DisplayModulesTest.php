@@ -37,6 +37,7 @@ class DisplayModulesTest extends TestCase
             'image',
             'clock-weather',
             'pixel-art',
+            'composition',
         ], app(ModuleRegistry::class)->types());
     }
 
@@ -64,6 +65,11 @@ class DisplayModulesTest extends TestCase
         $elements = app(ContentElementRegistry::class);
 
         foreach ($modules->all() as $definition) {
+            // A composition has no default: it needs one to be chosen.
+            if ($definition->key() === 'composition') {
+                continue;
+            }
+
             $validator = Validator::make(
                 $definition->defaultParameters(),
                 $definition->parameterValidationRules(),

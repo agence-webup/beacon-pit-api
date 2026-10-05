@@ -2,8 +2,12 @@
 
 namespace App\Filament\Resources\Contents\Schemas;
 
+use App\Models\Composition;
 use App\Models\Content;
+use App\Support\Composition\CompositionRenderer;
+use App\Support\Composition\DisplaySizes;
 use App\Support\ContentType;
+use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\ContentModuleFormState;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\ModulePreview;
@@ -126,7 +130,7 @@ class ContentForm
                                         $module = self::selectedModule($get, $formState);
 
                                         if ($module !== null) {
-                                            return $parameters->componentsFor($module);
+                                            return [...$parameters->componentsFor($module), ...self::previewSizeSelect($module)];
                                         }
 
                                         if (! ContentModuleFormState::OffersFreeElements || $get('preset') !== ContentModuleFormState::Free) {
@@ -215,6 +219,10 @@ class ContentForm
             is_array($get('parameters')) ? $get('parameters') : [],
         );
 
+        if ($resolved['module'] === CompositionModuleDefinition::Key) {
+            return self::compositionPreview($get, $resolved['parameters']);
+        }
+
         if ($resolved['module'] !== null) {
             $label = $modules->get($resolved['module'])->label();
 
@@ -235,6 +243,67 @@ class ContentForm
             $preview->svg(null),
             'Le panneau reste vide tant qu’aucun élément n’est ajouté.',
         );
+    }
+
+    /**
+     * Which of the existing panel sizes a composition is previewed on; hidden while there is only one.
+     *
+     * @return list<Select>
+     */
+    private static function previewSizeSelect(string $module): array
+    {
+        $sizes = app(DisplaySizes::class)->available();
+
+        if ($module !== CompositionModuleDefinition::Key || count($sizes) < 2) {
+            return [];
+        }
+
+        $options = [];
+
+        foreach ($sizes as $size) {
+            $options[$size['width'].'x'.$size['height']] = $size['label'];
+        }
+
+        return [
+            Select::make('preview_size')
+                ->label('Aperçu sur le panneau')
+                ->options($options)
+                ->default(array_key_first($options))
+                ->native(false)
+                ->selectablePlaceholder(false)
+                ->live()
+                ->dehydrated(false),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     * @return array{svg: string, caption: string, width: int, height: int, divided: bool}
+     */
+    private static function compositionPreview(Get $get, array $parameters): array
+    {
+        $sizes = app(DisplaySizes::class)->available();
+        $chosen = $sizes[0];
+
+        foreach ($sizes as $size) {
+            if ($size['width'].'x'.$size['height'] === $get('preview_size')) {
+                $chosen = $size;
+            }
+        }
+
+        $id = $parameters['composition_id'] ?? null;
+        $composition = is_numeric($id) ? Composition::find((int) $id) : null;
+        $widgets = $composition->widgets ?? [];
+
+        return [
+            'svg' => app(CompositionRenderer::class)->render($widgets, $chosen['width'], $chosen['height'])->toSvg(),
+            'caption' => $composition === null
+                ? 'Choisissez une composition pour la voir ici.'
+                : "{$composition->name} — aperçu du panneau {$chosen['label']}.",
+            'width' => $chosen['width'] * 4,
+            'height' => $chosen['height'] * 4,
+            'divided' => true,
+        ];
     }
 
     /**

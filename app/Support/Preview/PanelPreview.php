@@ -2,12 +2,14 @@
 
 namespace App\Support\Preview;
 
+use App\Models\Composition;
 use App\Models\Content;
 use App\Models\ContentElement;
 use App\Models\PixelArt;
 use App\Services\Weather\OpenWeatherCityQuery;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
+use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -30,9 +32,9 @@ final class PanelPreview
     /**
      * @param  iterable<ContentElement>  $elements
      */
-    public function render(iterable $elements, ?CarbonInterface $at = null): PixelBuffer
+    public function render(iterable $elements, ?CarbonInterface $at = null, ?int $width = null, ?int $height = null): PixelBuffer
     {
-        $buffer = PixelBuffer::blank();
+        $buffer = new PixelBuffer($width ?? Panel::Width, $height ?? Panel::Height);
         $moment = $at ?? Carbon::now();
 
         foreach ($elements as $element) {
@@ -77,6 +79,11 @@ final class PanelPreview
      */
     private function applyWeatherContext(?string $module, array $parameters): void
     {
+        if ($module === CompositionModuleDefinition::Key) {
+            $parameters = $this->weatherParametersOfComposition($parameters);
+            $module = $parameters === [] ? $module : ContentType::Weather;
+        }
+
         $city = $parameters['city'] ?? null;
 
         if (! in_array($module, [ContentType::Weather, 'clock-weather'], true)
@@ -88,6 +95,26 @@ final class PanelPreview
         }
 
         $this->weatherContext->use(OpenWeatherCityQuery::fromModuleLabel($city));
+    }
+
+    /**
+     * A composition shows the weather of the first weather module it holds.
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return array<string, mixed>
+     */
+    private function weatherParametersOfComposition(array $parameters): array
+    {
+        $id = $parameters['composition_id'] ?? null;
+        $composition = is_numeric($id) ? Composition::find((int) $id) : null;
+
+        foreach ($composition->widgets ?? [] as $widget) {
+            if (in_array($widget['module'] ?? null, [ContentType::Weather, 'clock-weather'], true) && is_array($widget['params'] ?? null)) {
+                return $widget['params'];
+            }
+        }
+
+        return [];
     }
 
     private function paint(PixelBuffer $buffer, ContentElement $element, CarbonInterface $at): void

@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\Composition;
+use App\Support\Composition\CompositionRenderer;
+use App\Support\Composition\DisplaySizes;
+use App\Support\ContentElements\FilamentFieldType;
+use App\Support\Modules\Definitions\CompositionModuleDefinition;
+use App\Support\Modules\ModuleRegistry;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Url;
+
+/**
+ * Drag-and-drop editor to arrange widgets freely on a canvas of any display size.
+ *
+ * MVP: nothing is sent to a display yet, the editor only draws and stores compositions.
+ */
+class CompositionEditor extends Page
+{
+    protected static ?string $title = 'Éditeur de composition';
+
+    protected static ?string $slug = 'composition';
+
+    protected string $view = 'filament.pages.composition-editor';
+
+    /**
+     * Reached from the compositions list, not from the menu.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
+    #[Url(as: 'composition')]
+    public ?int $compositionId = null;
+
+    /**
+     * Preview drawn by the server, so it is identical to what the panel will show.
+     *
+     * @param  array<mixed>  $widgets
+     */
+    public function preview(array $widgets, int $width, int $height): string
+    {
+        return app(CompositionRenderer::class)->render($widgets, $width, $height)->toSvg();
+    }
+
+    /**
+     * Pixel size framing what a module draws, to give a new module widget the right rectangle.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array{w: int, h: int, minW: int, minH: int}
+     */
+    public function moduleSize(string $module, array $params = []): array
+    {
+        return app(CompositionRenderer::class)->moduleSize($module, $params);
+    }
+
+    /**
+     * @param  array<mixed>  $widgets
+     * @return int The id of the stored composition.
+     */
+    public function save(?int $id, string $name, int $width, int $height, array $widgets): int
+    {
+        $attributes = [
+            'name' => trim($name) !== '' ? mb_substr(trim($name), 0, 100) : 'Sans titre',
+            'ref_width' => max(1, min(256, $width)),
+            'ref_height' => max(1, min(256, $height)),
+            'widgets' => app(CompositionRenderer::class)->normalize($widgets),
+        ];
+
+        $composition = $id !== null ? $this->ownCompositions()->findOrFail($id) : null;
+
+        if ($composition === null) {
+            $composition = Composition::create($attributes + ['user_id' => auth()->id()]);
+        } else {
+            $composition->update($attributes);
+        }
+
+        Notification::make()->title('Composition enregistrée')->success()->send();
+
+        return $composition->id;
+    }
+
+    public function deleteComposition(int $id): void
+    {
+        $this->ownCompositions()->findOrFail($id)->delete();
+
+        Notification::make()->title('Composition supprimée')->success()->send();
+
+        $this->redirect(static::getUrl());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $current = $this->compositionId !== null ? $this->ownCompositions()->find($this->compositionId) : null;
+        $sizes = app(DisplaySizes::class)->available();
+
+        return [
+            'editorState' => [
+                'id' => $current?->id,
+                'name' => $current->name ?? 'Nouvelle composition',
+                'refWidth' => $current->ref_width ?? 64,
+                'refHeight' => $current->ref_height ?? 32,
+                'widgets' => $current->widgets ?? [],
+                'sizes' => $sizes,
+                'modules' => $this->moduleChoices(),
+            ],
+        ];
+    }
+
+    /**
+     * Modules a widget can show, with the settings the editor lets the user change.
+     *
+     * @return list<array{key: string, label: string, defaults: array<string, mixed>, fields: list<array<string, mixed>>}>
+     */
+    private function moduleChoices(): array
+    {
+        $registry = app(ModuleRegistry::class);
+        $editable = [
+            FilamentFieldType::Text,
+            FilamentFieldType::Textarea,
+            FilamentFieldType::Select,
+            FilamentFieldType::Color,
+            FilamentFieldType::Number,
+            FilamentFieldType::Toggle,
+        ];
+        $choices = [];
+
+        foreach ($registry->all() as $definition) {
+            if ($definition->key() === CompositionModuleDefinition::Key) {
+                continue;
+            }
+
+            $choices[] = [
+                'key' => $definition->key(),
+                'label' => $definition->label(),
+                'defaults' => (object) $definition->defaultParameters(),
+                'fields' => array_values(array_filter(
+                    $definition->filamentFields(),
+                    fn (array $field): bool => in_array($field['component'], $editable, true),
+                )),
+            ];
+        }
+
+        return $choices;
+    }
+
+    private function ownCompositions(): Builder
+    {
+        return Composition::query()->where('user_id', auth()->id());
+    }
+}

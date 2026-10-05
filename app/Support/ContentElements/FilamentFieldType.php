@@ -25,4 +25,7 @@ final class FilamentFieldType
     public const KeyValue = 'key_value';
 
     public const Repeater = 'repeater';
+
+    /** A searchable choice among the saved compositions; a module parameter stores the composition id. */
+    public const Composition = 'composition';
 }

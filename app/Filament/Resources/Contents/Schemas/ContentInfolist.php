@@ -2,9 +2,13 @@
 
 namespace App\Filament\Resources\Contents\Schemas;
 
+use App\Models\Composition;
 use App\Models\Content;
 use App\Models\ContentElement;
+use App\Support\Composition\CompositionRenderer;
+use App\Support\Composition\DisplaySizes;
 use App\Support\ContentElementType;
+use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\ContentType;
 use App\Support\Modules\ContentModuleFormState;
 use App\Support\Modules\ModuleRegistry;
@@ -53,11 +57,8 @@ class ContentInfolist
                     ->schema([
                         ViewEntry::make('panel')
                             ->hiddenLabel()
-                            ->view('filament.contents.module-preview', fn (Content $record): array => [
-                                'svg' => app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
-                                'caption' => 'Aperçu du panneau 64×32.',
-                                'width' => Panel::Width * 4,
-                                'height' => Panel::Height * 4,
+                            ->view('filament.contents.size-previews', fn (Content $record): array => [
+                                'previews' => self::previews($record),
                             ]),
                     ]),
                 Section::make('Réglages du module')
@@ -128,5 +129,34 @@ class ContentInfolist
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * The 64×32 preview of a content; a composition adapts, so it is shown once per panel size that exists.
+     *
+     * @return list<array{svg: string, caption: string, width: int, height: int}>
+     */
+    private static function previews(Content $record): array
+    {
+        $settings = $record->moduleSettings();
+        $composition = $settings?->module === CompositionModuleDefinition::Key
+            ? Composition::find((int) ($settings->parameters['composition_id'] ?? 0))
+            : null;
+
+        if ($composition === null) {
+            return [[
+                'svg' => app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
+                'caption' => 'Aperçu du panneau 64×32.',
+                'width' => Panel::Width * 4,
+                'height' => Panel::Height * 4,
+            ]];
+        }
+
+        return array_map(fn (array $size): array => [
+            'svg' => app(CompositionRenderer::class)->render($composition->widgets, $size['width'], $size['height'])->toSvg(),
+            'caption' => "Aperçu du panneau {$size['label']}.",
+            'width' => $size['width'],
+            'height' => $size['height'],
+        ], app(DisplaySizes::class)->available());
     }
 }

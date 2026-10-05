@@ -6,6 +6,7 @@ use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\Definitions\AlertModuleDefinition;
 use App\Support\Modules\Definitions\ClockWeatherModuleDefinition;
+use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\Definitions\DatetimeModuleDefinition;
 use App\Support\Modules\Definitions\DomoticsModuleDefinition;
 use App\Support\Modules\Definitions\EventModuleDefinition;
@@ -158,6 +159,7 @@ final class ModuleRegistry
             new ImageModuleDefinition,
             new ClockWeatherModuleDefinition,
             new PixelArtModuleDefinition,
+            new CompositionModuleDefinition,
         ];
     }
 }

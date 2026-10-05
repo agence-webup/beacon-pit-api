@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Contents\Schemas;
 
+use App\Filament\Pages\CompositionEditor;
+use App\Models\Composition;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\ModuleRegistry;
 use Filament\Forms\Components\Field;
@@ -10,6 +12,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
 /**
@@ -56,6 +59,7 @@ final class ModuleParameterFields
                 ->helperText('#RRGGBB, ou #RRGGBBAA : les deux derniers caractères règlent l’intensité (FF = pleine, 44 = faible).'),
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
+            FilamentFieldType::Composition => $this->composition($name),
             FilamentFieldType::File => FileUpload::make($name)
                 ->disk((string) config('display.image_disk', 'local'))
                 ->directory((string) config('display.image_directory', 'display-images'))
@@ -107,6 +111,29 @@ final class ModuleParameterFields
         }
 
         return $component;
+    }
+
+    /**
+     * Searchable choice among all the compositions (not limited to their creator for now), with a way
+     * to the editor when the needed one does not exist yet.
+     */
+    private function composition(string $name): Select
+    {
+        $create = '<a href="'.e(CompositionEditor::getUrl()).'" style="text-decoration: underline;">Créer une composition</a>';
+
+        return Select::make($name)
+            ->native(false)
+            ->searchable()
+            ->options(fn (): array => Composition::query()->orderBy('name')->limit(50)->pluck('name', 'id')->all())
+            ->getSearchResultsUsing(fn (string $search): array => Composition::query()
+                ->where('name', 'like', '%'.$search.'%')
+                ->orderBy('name')
+                ->limit(50)
+                ->pluck('name', 'id')
+                ->all())
+            ->getOptionLabelUsing(fn (mixed $value): ?string => Composition::find($value)?->name)
+            ->noSearchResultsMessage(new HtmlString('Aucune composition trouvée. '.$create))
+            ->helperText(new HtmlString('Une composition manque ? '.$create.'.'));
     }
 
     /**

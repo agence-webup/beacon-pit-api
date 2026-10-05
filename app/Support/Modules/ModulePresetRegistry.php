@@ -74,6 +74,7 @@ final class ModulePresetRegistry
             new ModulePreset('welcome', 'Texte d’accueil', 'Un texte centré. Les retours à la ligne suivent la longueur du message.', 'text', []),
             new ModulePreset('picture', 'Image', 'Une image téléversée, convertie pour le panneau.', 'image', []),
             new ModulePreset('latest-pixel-art', 'Pixel art', 'Le dernier dessin envoyé par le site.', 'pixel-art', []),
+            new ModulePreset('composition', 'Composition', 'Une composition personnalisée créée dans l’éditeur.', 'composition', []),
             new ModulePreset('clock-weather', 'Horloge et météo', 'Heure, température et ville.', 'clock-weather', []),
         ];
     }
