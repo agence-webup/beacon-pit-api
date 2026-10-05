@@ -175,6 +175,65 @@ class DisplayHistoryTest extends TestCase
     }
 
     #[Test]
+    public function a_temporary_display_over_a_replay_gives_the_panel_back_to_that_replay(): void
+    {
+        $broadcaster = app(DisplayBroadcaster::class);
+        $original = $broadcaster->show($this->display, $this->content('A'));
+        $broadcaster->replay($this->display, DisplayHistory::query()->sole());
+        $replayId = DisplayStream::query()->sole()->display_history_id;
+        $broadcaster->show($this->display, $this->content('B'), 10);
+        DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+
+        $stream = DisplayStream::query()->sole();
+        $this->assertSame($replayId, $stream->previous_history_id);
+
+        $this->travel(11)->seconds();
+        $this->assertSame(1, app(DisplayStreamRefresher::class)->refreshDue());
+
+        $stream = DisplayStream::query()->sole();
+        $this->assertSame($replayId, $stream->display_history_id);
+        $this->assertNull($stream->content_id);
+        $this->assertNull($stream->previous_history_id);
+        $frame = DisplayFrame::query()->where('status', DisplayFrame::Pending)->latest('id')->firstOrFail();
+        $this->assertSame('display', $frame->payload['type']);
+        $this->assertSame($original['pixels'], $frame->payload['pixels']);
+        $this->assertSame(['type' => 'fade', 'duration_ms' => 400], $frame->payload['transition']);
+    }
+
+    #[Test]
+    public function stacked_temporary_displays_still_end_on_the_replay(): void
+    {
+        $broadcaster = app(DisplayBroadcaster::class);
+        $broadcaster->show($this->display, $this->content('A'));
+        $broadcaster->replay($this->display, DisplayHistory::query()->sole());
+        $replayId = DisplayStream::query()->sole()->display_history_id;
+        $broadcaster->show($this->display, $this->content('B'), 30);
+        $broadcaster->show($this->display, $this->content('C'), 10);
+
+        $this->assertSame($replayId, DisplayStream::query()->sole()->previous_history_id);
+
+        $this->travel(31)->seconds();
+        app(DisplayStreamRefresher::class)->refreshDue();
+
+        $this->assertSame($replayId, DisplayStream::query()->sole()->display_history_id);
+    }
+
+    #[Test]
+    public function a_replay_covered_by_a_temporary_display_is_not_pruned(): void
+    {
+        $broadcaster = app(DisplayBroadcaster::class);
+        $broadcaster->show($this->display, $this->content('A'));
+        $broadcaster->replay($this->display, DisplayHistory::query()->sole());
+        $replayId = DisplayStream::query()->sole()->display_history_id;
+        $broadcaster->show($this->display, $this->content('B'), 60);
+        DisplayHistory::query()->update(['created_at' => now()->subDays(91)]);
+
+        $this->artisan('model:prune', ['--model' => [DisplayHistory::class]])->assertSuccessful();
+
+        $this->assertTrue(DisplayHistory::query()->whereKey($replayId)->exists());
+    }
+
+    #[Test]
     public function an_alert_replays_without_transition(): void
     {
         $alert = Content::factory()->create(['enabled' => true, 'content_type' => ContentType::Alert]);

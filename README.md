@@ -136,7 +136,7 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 
 - Ne sont enregistrés que les **vrais changements** : l'horloge ou la météo qui se rafraîchissent, une modification du même contenu, un effacement ou un changement de luminosité n'en sont pas (les effacements restent dans l'activité récente).
 - Les images identiques ne sont stockées qu'une fois : une playlist qui boucle ne fait pas grossir la base.
-- **Rejouer** renvoie la même image, avec un nouvel identifiant, sur les panneaux de votre choix (celui d'origine est pré-rempli), avec une durée optionnelle. C'est une diffusion manuelle : fondu par défaut, l'image reste jusqu'à ce qu'un autre contenu la remplace (elle passe par-dessus une playlist en cours), et elle ne change plus même si le contenu d'origine est modifié ou supprimé.
+- **Rejouer** renvoie la même image, avec un nouvel identifiant, sur les panneaux de votre choix (celui d'origine est pré-rempli), avec une durée optionnelle. C'est une diffusion manuelle : fondu par défaut, l'image reste jusqu'à ce qu'un autre contenu la remplace (elle passe par-dessus une playlist en cours), et elle ne change plus même si le contenu d'origine est modifié ou supprimé. Avec une durée, ou si un affichage temporaire est envoyé par-dessus, le panneau revient ensuite au rejeu (en fondu).
 - Conservation : `DISPLAY_HISTORY_RETENTION_DAYS` jours (90), purge quotidienne par le planificateur ; une entrée encore affichée par un panneau n'est jamais purgée.
 
 ### Transitions
@@ -176,7 +176,6 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 
 - Réglage de la transition par défaut (fondu de 0,4 s, fixe pour l'instant) et transitions sur les alertes.
 - Pages Événements, Utilisateurs et Configuration.
-- Un affichage temporaire envoyé par-dessus un rejeu rend un panneau noir à sa fin (le rejeu n'est pas mémorisé comme « contenu précédent »).
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).
 
 ## Note pour le dev

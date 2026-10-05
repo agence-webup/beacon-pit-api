@@ -145,9 +145,12 @@ final class DisplayStreamRefresher
     }
 
     /**
-     * A replayed image never changes: it is only sent again to a panel that just (re)connected.
+     * A replayed image never changes: it is only sent again to a panel that just (re)connected,
+     * or after a temporary display that covered it (then with a transition).
+     *
+     * @param  array<string, mixed>|null  $transition
      */
-    private function refreshReplay(DisplayStream $stream, Carbon $moment, bool $force): int
+    private function refreshReplay(DisplayStream $stream, Carbon $moment, bool $force, ?array $transition = null): int
     {
         if (! $force) {
             return 0;
@@ -162,7 +165,7 @@ final class DisplayStreamRefresher
         $stream->forceFill(['needs_refresh' => false])->save();
         $this->queue->push(
             (int) $stream->display_id,
-            DisplayPayload::fromHistory($entry, $this->payloadDuration($stream, $moment)),
+            DisplayPayload::fromHistory($entry, $this->payloadDuration($stream, $moment), $transition),
         );
 
         return 1;
@@ -232,6 +235,11 @@ final class DisplayStreamRefresher
     private function endTemporary(DisplayStream $stream, Carbon $moment): int
     {
         $endedName = $stream->content?->name ?? $stream->playlist?->name ?? $stream->history?->content_name;
+
+        if ($stream->previous_history_id !== null) {
+            return $this->endTemporaryOverReplay($stream, $moment, $endedName);
+        }
+
         $previous = $stream->previous_content_id === null ? null : Content::query()->find($stream->previous_content_id);
         $previousExpiresAt = $stream->previous_expires_at;
         $playlist = $stream->previous_playlist_id === null ? null : Playlist::query()->find($stream->previous_playlist_id);
@@ -266,6 +274,44 @@ final class DisplayStreamRefresher
         );
 
         return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::default(), historySource: DisplayHistory::Restored);
+    }
+
+    /**
+     * A temporary display that covered a replay ended: show that replayed image again, or clear the panel.
+     */
+    private function endTemporaryOverReplay(DisplayStream $stream, Carbon $moment, ?string $endedName): int
+    {
+        $entry = DisplayHistory::query()->find($stream->previous_history_id);
+        $previousExpiresAt = $stream->previous_expires_at;
+
+        if ($entry === null || ($previousExpiresAt !== null && $moment->gte($previousExpiresAt))) {
+            return $this->clearAndForget($stream, DisplayEvent::Ended, $endedName, 'Durée écoulée');
+        }
+
+        $stream->forceFill([
+            'content_id' => null,
+            'display_history_id' => $entry->id,
+            'playlist_id' => null,
+            'playlist_item_id' => null,
+            'item_ends_at' => null,
+            'previous_content_id' => null,
+            'previous_history_id' => null,
+            'previous_playlist_id' => null,
+            'previous_expires_at' => null,
+            'duration_seconds' => $previousExpiresAt === null ? null : max(1, (int) $moment->diffInSeconds($previousExpiresAt, true)),
+            'refresh_interval_seconds' => null,
+            'expires_at' => $previousExpiresAt,
+            'last_refreshed_at' => null,
+            'needs_refresh' => false,
+        ])->save();
+        $this->events->record(
+            (int) $stream->display_id,
+            DisplayEvent::Restored,
+            $entry->content_name,
+            $endedName === null ? null : "Fin de « {$endedName} »",
+        );
+
+        return $this->refreshReplay($stream, $moment, force: true, transition: DisplayTransition::default());
     }
 
     private function clearAndForget(DisplayStream $stream, string $event, ?string $contentName, ?string $message): int

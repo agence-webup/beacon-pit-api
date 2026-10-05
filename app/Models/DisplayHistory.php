@@ -80,6 +80,11 @@ class DisplayHistory extends Model
         return $this->hasMany(DisplayStream::class);
     }
 
+    public function coveredStreams(): HasMany
+    {
+        return $this->hasMany(DisplayStream::class, 'previous_history_id');
+    }
+
     /**
      * @return Builder<DisplayHistory>
      */
@@ -87,7 +92,8 @@ class DisplayHistory extends Model
     {
         return static::query()
             ->where('created_at', '<', now()->subDays((int) config('display.history_retention_days')))
-            ->whereDoesntHave('streams');
+            ->whereDoesntHave('streams')
+            ->whereDoesntHave('coveredStreams');
     }
 
     /**

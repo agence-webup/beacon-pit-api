@@ -46,8 +46,8 @@ final class DisplayStreamManager
     {
         $current = DisplayStream::query()->where('display_id', $display->id)->first();
 
-        [$previousContentId, $previousPlaylistId, $previousExpiresAt] = $duration === null
-            ? [null, null, null]
+        [$previousContentId, $previousPlaylistId, $previousExpiresAt, $previousHistoryId] = $duration === null
+            ? [null, null, null, null]
             : $this->covered($current, $moment);
 
         DisplayStream::query()->updateOrCreate(
@@ -61,6 +61,7 @@ final class DisplayStreamManager
                 'playlist_item_id' => $item?->id,
                 'item_ends_at' => $item === null ? null : $moment->copy()->addSeconds($item->duration_seconds),
                 'previous_content_id' => $previousContentId,
+                'previous_history_id' => $previousHistoryId,
                 'previous_playlist_id' => $previousPlaylistId,
                 'previous_expires_at' => $previousExpiresAt,
                 'duration_seconds' => $duration,
@@ -75,23 +76,25 @@ final class DisplayStreamManager
     /**
      * What a new temporary display will cover, and until when it stays valid.
      *
-     * @return array{0: int|null, 1: int|null, 2: Carbon|null} Content id, playlist id, expiry.
+     * @return array{0: int|null, 1: int|null, 2: Carbon|null, 3: int|null} Content id, playlist id, expiry, replayed history entry id.
      */
     private function covered(?DisplayStream $current, Carbon $moment): array
     {
         if ($current === null || $current->isExpired($moment)) {
-            return [$current?->previous_content_id, $current?->previous_playlist_id, $current?->previous_expires_at];
+            return [$current?->previous_content_id, $current?->previous_playlist_id, $current?->previous_expires_at, $current?->previous_history_id];
         }
 
         // The schedule starts the playlist again by itself: nothing to hand back.
         if ($current->source === DisplayStream::Scheduled) {
-            return [null, null, null];
+            return [null, null, null, null];
         }
 
-        if ($current->previous_content_id !== null) {
-            return [$current->previous_content_id, $current->previous_playlist_id, $current->previous_expires_at];
+        if ($current->previous_content_id !== null || $current->previous_history_id !== null) {
+            return [$current->previous_content_id, $current->previous_playlist_id, $current->previous_expires_at, $current->previous_history_id];
         }
 
-        return $current->expires_at === null ? [$current->content_id, $current->playlist_id, null] : [null, null, null];
+        return $current->expires_at === null
+            ? [$current->content_id, $current->playlist_id, null, $current->display_history_id]
+            : [null, null, null, null];
     }
 }

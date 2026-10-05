@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
     'playlist_item_id',
     'item_ends_at',
     'previous_content_id',
+    'previous_history_id',
     'previous_playlist_id',
     'previous_expires_at',
     'duration_seconds',
@@ -96,6 +97,14 @@ class DisplayStream extends Model
     public function previousContent(): BelongsTo
     {
         return $this->belongsTo(Content::class, 'previous_content_id');
+    }
+
+    /**
+     * The replayed history entry a temporary display covers.
+     */
+    public function previousHistory(): BelongsTo
+    {
+        return $this->belongsTo(DisplayHistory::class, 'previous_history_id');
     }
 
     public function isExpired(?Carbon $at = null): bool
