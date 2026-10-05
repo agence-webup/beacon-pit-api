@@ -133,7 +133,7 @@ class PlaylistFilamentTest extends TestCase
                 'content_id' => $content->id,
                 'order' => 1,
                 'duration_seconds' => 20,
-                'display_mode' => PlaylistDisplayMode::Scroll,
+                'display_mode' => PlaylistDisplayMode::Slide,
                 'direction' => null,
                 'speed' => null,
                 'enabled' => true,

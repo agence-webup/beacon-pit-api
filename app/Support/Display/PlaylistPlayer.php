@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
  * Chooses which playlist item comes next. Items play in order and loop.
  *
  * Disabled items, and items whose content is disabled or gone, are skipped.
- * Transition modes (scroll, fade, slide) are not played yet: every item is shown at once.
+ * The transition into an item is chosen by {@see DisplayTransition::forItem()} and played by the node.
  */
 final class PlaylistPlayer
 {

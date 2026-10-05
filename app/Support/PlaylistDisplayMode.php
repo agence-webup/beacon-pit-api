@@ -6,8 +6,6 @@ final class PlaylistDisplayMode
 {
     public const Static = 'static';
 
-    public const Scroll = 'scroll';
-
     public const Fade = 'fade';
 
     public const Slide = 'slide';
@@ -19,7 +17,6 @@ final class PlaylistDisplayMode
     {
         return [
             self::Static,
-            self::Scroll,
             self::Fade,
             self::Slide,
         ];
@@ -32,7 +29,6 @@ final class PlaylistDisplayMode
     {
         return [
             self::Static => 'Statique',
-            self::Scroll => 'Défilement',
             self::Fade => 'Fondu',
             self::Slide => 'Glissement',
         ];

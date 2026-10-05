@@ -58,7 +58,7 @@ class SendDisplayContentTest extends TestCase
         $this->assertArrayNotHasKey('duration_seconds', $frame->payload);
         $this->assertArrayNotHasKey('display_mode', $frame->payload);
         $this->assertEqualsCanonicalizing(
-            ['type', 'protocol_version', 'id', 'mode', 'duration', 'name', 'width', 'height', 'pixels'],
+            ['type', 'protocol_version', 'id', 'mode', 'duration', 'name', 'transition', 'width', 'height', 'pixels'],
             array_keys($frame->payload),
         );
         $this->assertSame($content->name, $frame->payload['name']);

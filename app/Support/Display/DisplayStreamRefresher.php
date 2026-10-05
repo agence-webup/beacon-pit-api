@@ -78,7 +78,11 @@ final class DisplayStreamRefresher
         return $this->refresh($stream, $moment, force: true);
     }
 
-    private function refresh(DisplayStream $stream, Carbon $moment, bool $force = false): int
+    /**
+     * @param  array<string, mixed>|null  $transition  Set when the content itself changes (next playlist item, end of a
+     *                                                 temporary display); a refresh of the same content comes in at once.
+     */
+    private function refresh(DisplayStream $stream, Carbon $moment, bool $force = false, ?array $transition = null): int
     {
         $content = $stream->content;
 
@@ -106,7 +110,7 @@ final class DisplayStreamRefresher
             return 0;
         }
 
-        $payload = $this->payload($stream, $content, $moment);
+        $payload = $this->payload($stream, $content, $moment, $transition);
 
         if ($payload === null) {
             return $this->clearAndForget($stream, DisplayEvent::Error, $content->name, 'Rendu impossible');
@@ -175,7 +179,7 @@ final class DisplayStreamRefresher
         ])->save();
         $stream->setRelation('content', $next->content);
 
-        return $this->refresh($stream, $moment, force: true);
+        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::forItem($next));
     }
 
     private function intervalElapsed(DisplayStream $stream, Carbon $moment): bool
@@ -225,7 +229,7 @@ final class DisplayStreamRefresher
             $ended === null ? null : "Fin de « {$ended->name} »",
         );
 
-        return $this->refresh($stream, $moment, force: true);
+        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::default());
     }
 
     private function clearAndForget(DisplayStream $stream, string $event, ?string $contentName, ?string $message): int
@@ -245,15 +249,17 @@ final class DisplayStreamRefresher
     }
 
     /**
+     * @param  array<string, mixed>|null  $transition
      * @return array<string, mixed>|null
      */
-    private function payload(DisplayStream $stream, Content $content, Carbon $moment): ?array
+    private function payload(DisplayStream $stream, Content $content, Carbon $moment, ?array $transition = null): ?array
     {
         try {
             return DisplayPayload::fromContent(
                 $content,
                 $this->preview->renderContent($content, $moment),
                 $this->payloadDuration($stream, $moment),
+                transition: $transition,
             );
         } catch (InvalidArgumentException) {
             return null;

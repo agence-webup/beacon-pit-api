@@ -43,9 +43,14 @@ final class DisplayFrameQueue
         return $this->push($displayId, DisplayPayload::brightness($brightness));
     }
 
-    public function clear(int $displayId): DisplayFrame
+    /**
+     * Blank the panel, fading to black unless told otherwise.
+     *
+     * @param  array<string, mixed>|null  $transition
+     */
+    public function clear(int $displayId, ?array $transition = null): DisplayFrame
     {
-        return $this->push($displayId, DisplayPayload::clear(), replacePending: true);
+        return $this->push($displayId, DisplayPayload::clear(transition: $transition ?? DisplayTransition::default()), replacePending: true);
     }
 
     /**

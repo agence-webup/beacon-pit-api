@@ -2,7 +2,7 @@
 
 API et backend Laravel destinés à piloter et administrer un panneau LED connecté à un Raspberry Pi. Laravel gère le métier, l’administration et le choix des contenus affichés ; le service Node.js sur le Raspberry reste responsable de la communication matérielle et du rendu sur la matrice.
 
-Le projet est fonctionnel de bout en bout : administration Filament, serveur WebSocket, playlists, contenus dynamiques, alertes et API d'ingestion pour les systèmes externes. Les transitions animées entre contenus et l'historique des affichages restent à faire (voir « Reste à faire »).
+Le projet est fonctionnel de bout en bout : administration Filament, serveur WebSocket, playlists, contenus dynamiques, alertes et API d'ingestion pour les systèmes externes. L'historique des affichages reste à faire (voir « Reste à faire »).
 
 ## Stack technique
 
@@ -118,7 +118,7 @@ Afficher un contenu sur un panneau :
 
 Depuis l'admin, l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) fait la même chose que `display:send`, avec une durée optionnelle ; **Effacer le panneau** (page d'un display) le remet au noir.
 
-**Playlists :** l'action **Diffuser** existe aussi sur une playlist (et « Diffuser une playlist » sur un display). Les items défilent dans l'ordre, chacun pendant sa durée, en boucle ; les items désactivés ou dont le contenu est désactivé ou supprimé sont sautés, et le panneau est effacé si plus rien n'est jouable. Les contenus dynamiques (horloge, météo) se rafraîchissent pendant leur item. Une durée donnée à la playlist la rend temporaire, comme pour un contenu : à la fin, le panneau reprend ce qu'elle recouvrait, et une playlist interrompue par un contenu temporaire reprend sur l'item en cours. Les modes de transition (défilement, fondu, glissement) sont enregistrés mais pas encore joués : chaque item s'affiche d'un coup. **Playlists programmées :** les affectations d'un display (`DisplayPlaylist`, onglet Playlists du display) démarrent seules, sans commande. Parmi celles qui sont valables à l'instant (activées, dans leur plage de dates, playlist activée et jouable), la plus haute priorité gagne, et à égalité la plus récente. La plage de dates est suivie à la seconde : à son début la playlist démarre ou remplace une moins prioritaire, à sa fin le panneau passe à la suivante ou s'efface. Un affichage manuel (admin ou `display:send`) passe toujours par-dessus la playlist programmée et reste tant qu'on ne le retire pas ; avec « Effacer le panneau », ou à la fin d'un affichage temporaire, la playlist programmée reprend (depuis son premier item) sans écran noir intermédiaire.
+**Playlists :** l'action **Diffuser** existe aussi sur une playlist (et « Diffuser une playlist » sur un display). Les items défilent dans l'ordre, chacun pendant sa durée, en boucle ; les items désactivés ou dont le contenu est désactivé ou supprimé sont sautés, et le panneau est effacé si plus rien n'est jouable. Les contenus dynamiques (horloge, météo) se rafraîchissent pendant leur item. Une durée donnée à la playlist la rend temporaire, comme pour un contenu : à la fin, le panneau reprend ce qu'elle recouvrait, et une playlist interrompue par un contenu temporaire reprend sur l'item en cours. Chaque item entre avec sa **transition** : *Statique* (d'un coup), *Fondu* ou *Glissement* (direction au choix, gauche par défaut). La vitesse règle la durée : 1 ≈ 1 s, 2 ≈ 0,5 s, 4 ≈ 0,25 s, vide = 0,5 s. C'est le Raspberry qui anime (voir ci-dessous). **Playlists programmées :** les affectations d'un display (`DisplayPlaylist`, onglet Playlists du display) démarrent seules, sans commande. Parmi celles qui sont valables à l'instant (activées, dans leur plage de dates, playlist activée et jouable), la plus haute priorité gagne, et à égalité la plus récente. La plage de dates est suivie à la seconde : à son début la playlist démarre ou remplace une moins prioritaire, à sa fin le panneau passe à la suivante ou s'efface. Un affichage manuel (admin ou `display:send`) passe toujours par-dessus la playlist programmée et reste tant qu'on ne le retire pas ; avec « Effacer le panneau », ou à la fin d'un affichage temporaire, la playlist programmée reprend (depuis son premier item) sans écran noir intermédiaire.
 
 Chaque display garde un **état voulu** (table `display_streams`) que le processus `display:websocket` maintient :
 
@@ -129,6 +129,20 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - à la reconnexion du Raspberry, l'état voulu est renvoyé ;
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
+
+### Transitions
+
+Laravel choisit la transition et l'ajoute au message (`transition`, voir `led-panel-node/PROJECT_CONTEXT.md`) ; le Raspberry joue l'animation, le glissement se faisant par fractions de pixel pour rester fluide.
+
+| Situation | Transition |
+| --- | --- |
+| Item suivant d'une playlist | celle de l'item (aucune s'il est statique) |
+| Démarrage d'une playlist | celle du premier item, sinon fondu de 0,4 s |
+| Affichage manuel, retour après un affichage temporaire, effacement | fondu de 0,4 s (vers le noir pour un effacement) |
+| Rafraîchissement du même contenu (horloge, météo, modification dans l'admin), reconnexion du Pi | aucune |
+| Alerte | aucune : elle apparaît tout de suite |
+
+Les transitions ne sont pas visibles dans l'aperçu de l'admin, seulement sur le panneau.
 
 ## Configuration (`.env`)
 
@@ -150,7 +164,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 
 ## Reste à faire
 
-- Transitions entre items de playlist (défilement, fondu, glissement) : enregistrées mais jouées d'un coup.
+- Réglage de la transition par défaut (fondu de 0,4 s, fixe pour l'instant) et transitions sur les alertes.
 - Historique des affichages et rejeu d'un envoi, pages Événements, Utilisateurs et Configuration.
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).
 

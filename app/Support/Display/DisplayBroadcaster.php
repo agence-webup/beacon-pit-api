@@ -53,6 +53,7 @@ final class DisplayBroadcaster
                 $content,
                 $this->preview->renderContent($content),
                 $duration ?? DisplayPayload::InfiniteDuration,
+                transition: DisplayTransition::default(),
             );
         } catch (InvalidArgumentException $exception) {
             throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);
@@ -103,6 +104,7 @@ final class DisplayBroadcaster
                 $item->content,
                 $this->preview->renderContent($item->content),
                 $item->duration_seconds,
+                transition: DisplayTransition::forPlaylistStart($item),
             );
         } catch (InvalidArgumentException $exception) {
             throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);

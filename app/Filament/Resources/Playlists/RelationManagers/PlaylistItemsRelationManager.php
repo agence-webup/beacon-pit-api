@@ -69,11 +69,13 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->required()
                     ->native(false)
                     ->default(PlaylistDisplayMode::Static)
+                    ->helperText('Transition jouée à l’entrée du contenu. Statique : le contenu apparaît d’un coup.')
                     ->rules([
                         Rule::in(PlaylistDisplayMode::all()),
                     ]),
                 Select::make('direction')
                     ->label('Direction')
+                    ->helperText('Glissement : sens du mouvement (gauche par défaut).')
                     ->options(PlaylistDirection::labels())
                     ->nullable()
                     ->native(false)
@@ -82,6 +84,7 @@ class PlaylistItemsRelationManager extends RelationManager
                     ]),
                 TextInput::make('speed')
                     ->label('Vitesse')
+                    ->helperText('Transition plus rapide quand la valeur augmente : 1 ≈ 1 s, 2 ≈ 0,5 s, 4 ≈ 0,25 s. Vide : 0,5 s.')
                     ->numeric()
                     ->integer()
                     ->minValue(1)

@@ -8,7 +8,7 @@ use App\Support\PlaylistDisplayMode;
 /**
  * One step of a playlist, with the 64×32 frame {@see PanelPreview} already rasterized.
  *
- * Scroll, fade and slide stay labels: the image is the same static scene the content preview draws.
+ * Fade and slide stay labels (the node plays them): the image is the same static scene the content preview draws.
  */
 final readonly class PlaylistFrame
 {

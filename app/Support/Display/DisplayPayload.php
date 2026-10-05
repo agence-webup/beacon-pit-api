@@ -25,22 +25,27 @@ final class DisplayPayload
     public const InfiniteDuration = 86400;
 
     /**
-     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, name?: string, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
+     * @param  array<string, mixed>|null  $transition  Ignored for an alert, which always appears at once.
+     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, name?: string, transition?: array<string, mixed>, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
      */
-    public static function fromContent(Content $content, PixelBuffer $buffer, int $duration, ?string $id = null): array
+    public static function fromContent(Content $content, PixelBuffer $buffer, int $duration, ?string $id = null, ?array $transition = null): array
     {
-        return self::make($buffer, self::modeFor($content), $duration, $id, $content->name);
+        $mode = self::modeFor($content);
+
+        return self::make($buffer, $mode, $duration, $id, $content->name, $mode === self::Alert ? null : $transition);
     }
 
     /**
-     * @return array{type: string, protocol_version: int, id: string}
+     * @param  array<string, mixed>|null  $transition
+     * @return array{type: string, protocol_version: int, id: string, transition?: array<string, mixed>}
      */
-    public static function clear(?string $id = null): array
+    public static function clear(?string $id = null, ?array $transition = null): array
     {
         return [
             'type' => 'clear',
             'protocol_version' => DisplayWebSocketSession::Version,
             'id' => $id ?? (string) Str::uuid(),
+            ...($transition === null ? [] : ['transition' => $transition]),
         ];
     }
 
@@ -69,9 +74,10 @@ final class DisplayPayload
 
     /**
      * @param  string|null  $name  The content name, only used by the node to enrich its logs.
-     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, name?: string, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
+     * @param  array<string, mixed>|null  $transition  How the node moves from the current image to this one.
+     * @return array{type: string, protocol_version: int, id: string, mode: string, duration: int, name?: string, transition?: array<string, mixed>, width: int, height: int, pixels: list<array{0: int, 1: int, 2: string}>}
      */
-    public static function make(PixelBuffer $buffer, string $mode, int $duration, ?string $id = null, ?string $name = null): array
+    public static function make(PixelBuffer $buffer, string $mode, int $duration, ?string $id = null, ?string $name = null, ?array $transition = null): array
     {
         if ($mode !== self::Display && $mode !== self::Alert) {
             throw new InvalidArgumentException('Display mode must be DISPLAY or ALERT.');
@@ -98,6 +104,7 @@ final class DisplayPayload
             'mode' => $mode,
             'duration' => $duration,
             ...($name === null || $name === '' ? [] : ['name' => $name]),
+            ...($transition === null ? [] : ['transition' => $transition]),
             'width' => $buffer->width,
             'height' => $buffer->height,
             'pixels' => $buffer->litPixels(),

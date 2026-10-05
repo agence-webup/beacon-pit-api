@@ -39,7 +39,7 @@ class PlaylistPreviewTest extends TestCase
         PlaylistItem::factory()->for($playlist)->for($clock)->create([
             'order' => 2,
             'duration_seconds' => 8,
-            'display_mode' => PlaylistDisplayMode::Scroll,
+            'display_mode' => PlaylistDisplayMode::Slide,
             'direction' => PlaylistDirection::Left,
             'speed' => 3,
             'enabled' => false,
@@ -68,7 +68,7 @@ class PlaylistPreviewTest extends TestCase
         $this->assertSame(2, $frames[1]->order);
         $this->assertSame('Horloge', $frames[1]->contentName);
         $this->assertSame(8, $frames[1]->durationSeconds);
-        $this->assertSame(PlaylistDisplayMode::Scroll, $frames[1]->displayMode);
+        $this->assertSame(PlaylistDisplayMode::Slide, $frames[1]->displayMode);
         $this->assertSame(PlaylistDirection::Left, $frames[1]->direction);
         $this->assertSame(3, $frames[1]->speed);
         $this->assertFalse($frames[1]->enabled);

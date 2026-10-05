@@ -117,7 +117,7 @@ class DemoSeeder extends Seeder
             ['Texte · centré', 'text', ['message' => 'BIENVENUE A TROYES'], 'Texte centré, retour à la ligne automatique.', PlaylistDisplayMode::Slide, PlaylistDirection::Left, 2],
             ['Texte · en haut', 'text', ['message' => 'EN HAUT', 'layout' => 'top'], 'Texte aligné en haut.', PlaylistDisplayMode::Slide, PlaylistDirection::Right, 2],
             ['Texte · en bas', 'text', ['message' => 'EN BAS', 'layout' => 'bottom', 'color' => '#FF00FF'], 'Texte aligné en bas, en magenta.', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 2],
-            ['Texte · long', 'text', ['message' => 'UN TEXTE LONG PASSE A LA LIGNE'], 'Texte plus long : il passe à la ligne et la taille diminue.', PlaylistDisplayMode::Scroll, PlaylistDirection::Up, 1],
+            ['Texte · long', 'text', ['message' => 'UN TEXTE LONG PASSE A LA LIGNE'], 'Texte plus long : il passe à la ligne et la taille diminue.', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 1],
 
             // Alertes : les trois niveaux et le clignotement.
             ['Alerte · information', 'alert', ['message' => 'INFORMATION', 'level' => 'info'], 'Niveau information.', $static, null, null],
