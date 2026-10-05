@@ -49,12 +49,12 @@ class PanelStatsOverview extends StatsOverviewWidget
     {
         $streams = DisplayStream::query()
             ->whereHas('display', fn ($query) => $query->whereBelongsTo(auth()->user()))
-            ->with('content')
+            ->with('content', 'history')
             ->get();
 
         $description = match ($streams->count()) {
             0 => 'Aucun contenu diffusé',
-            1 => (string) ($streams->first()->content->name ?? 'Contenu supprimé'),
+            1 => (string) ($streams->first()->content->name ?? $streams->first()->history?->content_name ?? 'Contenu supprimé'),
             default => 'Sur '.$streams->count().' panneaux',
         };
 

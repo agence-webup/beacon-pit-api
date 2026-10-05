@@ -25,7 +25,7 @@ class DisplaysStatusTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => Display::query()->whereBelongsTo(auth()->user())->with('stream.content', 'stream.playlist')->orderBy('name'))
+            ->query(fn () => Display::query()->whereBelongsTo(auth()->user())->with('stream.content', 'stream.playlist', 'stream.history')->orderBy('name'))
             ->paginated(false)
             ->emptyStateHeading('Aucun panneau configuré')
             ->columns([
@@ -57,7 +57,7 @@ class DisplaysStatusTable extends TableWidget
 
                         $scheduled = $stream->source === DisplayStream::Scheduled ? ' (programmée)' : '';
                         $name = $stream->playlist === null
-                            ? ($stream->content->name ?? 'Contenu supprimé')
+                            ? ($stream->content->name ?? $stream->history?->content_name ?? 'Contenu supprimé')
                             : "Playlist {$stream->playlist->name} › ".($stream->content->name ?? '…');
 
                         return $stream->expires_at === null

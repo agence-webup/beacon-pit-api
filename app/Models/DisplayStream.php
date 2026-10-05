@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
  * What a display currently shows: its wanted state.
  *
  * A null {@see expires_at} means the content stays until something else replaces it.
+ * A stream can also replay a {@see history} entry: it then has no content and its image never changes.
  * A stream can also play a playlist: {@see content_id} is then the current item's content and
  * {@see item_ends_at} says when to move on to the next one.
  * A temporary content remembers the {@see previous_content_id} it covers so the
@@ -22,6 +23,7 @@ use Illuminate\Support\Carbon;
     'source',
     'display_playlist_id',
     'content_id',
+    'display_history_id',
     'playlist_id',
     'playlist_item_id',
     'item_ends_at',
@@ -66,6 +68,14 @@ class DisplayStream extends Model
     public function content(): BelongsTo
     {
         return $this->belongsTo(Content::class);
+    }
+
+    /**
+     * The history entry being replayed: its image is shown as it was, not re-rendered from a content.
+     */
+    public function history(): BelongsTo
+    {
+        return $this->belongsTo(DisplayHistory::class, 'display_history_id');
     }
 
     public function assignment(): BelongsTo

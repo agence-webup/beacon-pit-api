@@ -2,7 +2,7 @@
 
 API et backend Laravel destinés à piloter et administrer un panneau LED connecté à un Raspberry Pi. Laravel gère le métier, l’administration et le choix des contenus affichés ; le service Node.js sur le Raspberry reste responsable de la communication matérielle et du rendu sur la matrice.
 
-Le projet est fonctionnel de bout en bout : administration Filament, serveur WebSocket, playlists, contenus dynamiques, alertes et API d'ingestion pour les systèmes externes. L'historique des affichages reste à faire (voir « Reste à faire »).
+Le projet est fonctionnel de bout en bout : administration Filament, serveur WebSocket, playlists, contenus dynamiques, alertes et API d'ingestion pour les systèmes externes. Chaque affichage est gardé dans un historique et peut être rejoué.
 
 ## Stack technique
 
@@ -54,11 +54,11 @@ http://localhost/admin/login
 
 ```text
 Administration : Displays, Contenus, Playlists, Alertes (badge des alertes actives)
-Données        : Commandes
+Données        : Commandes, Historique
 Système        : Émetteurs
 ```
 
-Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. Les pages **Événements**, **Historique**, **Utilisateurs** et **Configuration** ne sont pas encore créées.
+Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. Les pages **Événements**, **Utilisateurs** et **Configuration** ne sont pas encore créées.
 
 Conventions (groupes, libellés, ordre, icônes Heroicons) : [`docs/filament-navigation.md`](docs/filament-navigation.md) et `App\Support\Filament\ResourceNavigation`.
 
@@ -130,6 +130,15 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
 
+### Historique et rejeu
+
+**Données → Historique** liste chaque changement de ce qu'affichent vos panneaux, avec l'image exacte envoyée (pixels, mode, nom du contenu), son origine (envoi manuel, playlist, playlist programmée, retour après un affichage temporaire, rejeu) et le panneau concerné. Filtres par panneau et par origine.
+
+- Ne sont enregistrés que les **vrais changements** : l'horloge ou la météo qui se rafraîchissent, une modification du même contenu, un effacement ou un changement de luminosité n'en sont pas (les effacements restent dans l'activité récente).
+- Les images identiques ne sont stockées qu'une fois : une playlist qui boucle ne fait pas grossir la base.
+- **Rejouer** renvoie la même image, avec un nouvel identifiant, sur les panneaux de votre choix (celui d'origine est pré-rempli), avec une durée optionnelle. C'est une diffusion manuelle : fondu par défaut, l'image reste jusqu'à ce qu'un autre contenu la remplace (elle passe par-dessus une playlist en cours), et elle ne change plus même si le contenu d'origine est modifié ou supprimé.
+- Conservation : `DISPLAY_HISTORY_RETENTION_DAYS` jours (90), purge quotidienne par le planificateur ; une entrée encore affichée par un panneau n'est jamais purgée.
+
 ### Transitions
 
 Laravel choisit la transition et l'ajoute au message (`transition`, voir `led-panel-node/PROJECT_CONTEXT.md`) ; le Raspberry joue l'animation, le glissement se faisant par fractions de pixel pour rester fluide.
@@ -152,6 +161,7 @@ Les transitions ne sont pas visibles dans l'aperçu de l'admin, seulement sur le
 | `DISPLAY_WS_PING_INTERVAL` | Intervalle des `ping` vers les Raspberry, en secondes (30) |
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
 | `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
+| `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
 ## Tests
@@ -165,7 +175,8 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 ## Reste à faire
 
 - Réglage de la transition par défaut (fondu de 0,4 s, fixe pour l'instant) et transitions sur les alertes.
-- Historique des affichages et rejeu d'un envoi, pages Événements, Utilisateurs et Configuration.
+- Pages Événements, Utilisateurs et Configuration.
+- Un affichage temporaire envoyé par-dessus un rejeu rend un panneau noir à sa fin (le rejeu n'est pas mémorisé comme « contenu précédent »).
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).
 
 ## Note pour le dev

@@ -4,6 +4,7 @@ namespace App\Filament\Actions;
 
 use App\Models\Content;
 use App\Models\Display;
+use App\Models\DisplayHistory;
 use App\Models\Playlist;
 use App\Support\Display\DisplayBroadcaster;
 use App\Support\Display\DisplayBroadcastException;
@@ -88,7 +89,7 @@ final class BroadcastActions
             ->label('Diffuser une playlist')
             ->icon('heroicon-o-queue-list')
             ->modalHeading('Diffuser une playlist')
-            ->modalDescription('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle. Les transitions (défilement, fondu…) ne sont pas encore jouées.')
+            ->modalDescription('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle.')
             ->modalSubmitActionLabel('Diffuser')
             ->schema([
                 Select::make('playlist_id')
@@ -136,6 +137,53 @@ final class BroadcastActions
                 $displays = self::displays()->whereIn('id', $data['display_ids'])->get()->all();
 
                 self::broadcastPlaylist($displays, $record, self::duration($data));
+            });
+    }
+
+    /**
+     * Show a history entry again on the displays of your choice: the exact image that was sent.
+     */
+    public static function replay(): Action
+    {
+        return Action::make('replay')
+            ->label('Rejouer')
+            ->icon('heroicon-o-arrow-path')
+            ->modalHeading('Rejouer cet affichage')
+            ->modalDescription('Le panneau affiche exactement la même image, comme une diffusion manuelle : elle reste affichée jusqu’à ce qu’un autre contenu la remplace, sauf si une durée est indiquée.')
+            ->modalSubmitActionLabel('Rejouer')
+            ->schema([
+                Select::make('display_ids')
+                    ->label('Panneaux')
+                    ->multiple()
+                    ->options(fn (): array => self::displays()->pluck('name', 'id')->all())
+                    ->default(fn (DisplayHistory $record): array => self::displays()->whereKey($record->display_id)->pluck('id')->all())
+                    ->required(),
+                self::durationField(),
+            ])
+            ->action(function (DisplayHistory $record, array $data): void {
+                $displays = self::displays()->whereIn('id', $data['display_ids'])->get()->all();
+                $duration = self::duration($data);
+                $broadcaster = app(DisplayBroadcaster::class);
+                $sent = [];
+
+                foreach ($displays as $display) {
+                    try {
+                        $broadcaster->replay($display, $record, $duration);
+                        $sent[] = $display->name;
+                    } catch (DisplayBroadcastException $exception) {
+                        self::failed("{$display->name} : {$exception->getMessage()}");
+                    }
+                }
+
+                if ($sent === []) {
+                    return;
+                }
+
+                Notification::make()
+                    ->title('Affichage rejoué')
+                    ->body(implode(', ', $sent).($duration === null ? ' — jusqu’au prochain contenu.' : " — pendant {$duration} s."))
+                    ->success()
+                    ->send();
             });
     }
 

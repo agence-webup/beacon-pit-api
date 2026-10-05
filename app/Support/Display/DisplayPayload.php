@@ -3,6 +3,7 @@
 namespace App\Support\Display;
 
 use App\Models\Content;
+use App\Models\DisplayHistory;
 use App\Support\ContentType;
 use App\Support\Preview\Panel;
 use App\Support\Preview\PixelBuffer;
@@ -33,6 +34,23 @@ final class DisplayPayload
         $mode = self::modeFor($content);
 
         return self::make($buffer, $mode, $duration, $id, $content->name, $mode === self::Alert ? null : $transition);
+    }
+
+    /**
+     * The message that shows a history entry again, with a new id: the same pixels, mode and name as when it was first sent.
+     *
+     * @param  array<string, mixed>|null  $transition  Ignored for an alert, which always appears at once.
+     * @return array<string, mixed>
+     */
+    public static function fromHistory(DisplayHistory $entry, int $duration, ?array $transition = null): array
+    {
+        return self::make(
+            $entry->snapshot->buffer(),
+            $entry->mode,
+            $duration,
+            name: $entry->content_name,
+            transition: $entry->mode === self::Alert ? null : $transition,
+        );
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Support\Display;
 use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayEvent;
+use App\Models\DisplayHistory;
 use App\Models\DisplayPlaylist;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
@@ -26,6 +27,7 @@ final class DisplayBroadcaster
         private DisplayEventLog $events,
         private PlaylistPlayer $playlists,
         private PlaylistAssignments $assignments,
+        private DisplayHistoryLog $history,
     ) {}
 
     /**
@@ -60,6 +62,7 @@ final class DisplayBroadcaster
         }
 
         $this->queue->push($display->id, $payload);
+        $this->history->record($display->id, $payload, DisplayHistory::Manual, $content);
         $this->streams->syncForQueuedContent($display, $content, $duration);
         $this->events->record(
             $display->id,
@@ -111,6 +114,13 @@ final class DisplayBroadcaster
         }
 
         $this->queue->push($display->id, $payload);
+        $this->history->record(
+            $display->id,
+            $payload,
+            $assignment === null ? DisplayHistory::Manual : DisplayHistory::Scheduled,
+            $item->content,
+            $playlist,
+        );
         $this->streams->syncForQueuedPlaylist($display, $playlist, $item, $duration, assignment: $assignment);
         $this->events->record(
             $display->id,
@@ -119,6 +129,47 @@ final class DisplayBroadcaster
             $assignment !== null
                 ? 'Playlist programmée'
                 : 'Playlist — '.($duration === null ? 'jusqu’au prochain contenu' : "pendant {$duration} s"),
+        );
+
+        return $payload;
+    }
+
+    /**
+     * Show a history entry again: the exact image that was sent, as a fixed display like a manual send.
+     *
+     * @param  int|null  $duration  Seconds, or null to keep the image until it is replaced.
+     * @return array<string, mixed> The queued display payload.
+     *
+     * @throws DisplayBroadcastException
+     */
+    public function replay(Display $display, DisplayHistory $entry, ?int $duration = null): array
+    {
+        if (! $display->enabled) {
+            throw new DisplayBroadcastException("Display [{$display->identifier}] is disabled.");
+        }
+
+        if ($duration !== null && $duration < 1) {
+            throw new DisplayBroadcastException('Duration must be a positive integer number of seconds.');
+        }
+
+        try {
+            $payload = DisplayPayload::fromHistory(
+                $entry,
+                $duration ?? DisplayPayload::InfiniteDuration,
+                DisplayTransition::default(),
+            );
+        } catch (InvalidArgumentException $exception) {
+            throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);
+        }
+
+        $this->queue->push($display->id, $payload);
+        $replayed = $this->history->record($display->id, $payload, DisplayHistory::Replay, $entry->content, $entry->playlist);
+        $this->streams->syncForReplay($display, $replayed, $duration);
+        $this->events->record(
+            $display->id,
+            DisplayEvent::Shown,
+            $entry->content_name,
+            'Rejeu de l’historique'.($duration === null ? '' : " — pendant {$duration} s"),
         );
 
         return $payload;

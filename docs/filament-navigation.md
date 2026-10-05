@@ -31,7 +31,7 @@ protected static string | BackedEnum | null $navigationIcon = Heroicon::Outlined
 
 ### Administration
 
-| Entrée future | Label | Sort | Icône Heroicon |
+| Entrée | Label | Sort | Icône Heroicon |
 |---------------|-------|------|----------------|
 | `DisplayResource` | Displays | 10 | `OutlinedComputerDesktop` |
 | `ContentResource` | Contenus | 20 | `OutlinedDocumentText` |
@@ -40,7 +40,7 @@ protected static string | BackedEnum | null $navigationIcon = Heroicon::Outlined
 
 ### Données
 
-| Entrée future | Label | Sort | Icône Heroicon |
+| Entrée | Label | Sort | Icône Heroicon |
 |---------------|-------|------|----------------|
 | `EventResource` | Événements | 10 | `OutlinedCalendarDays` |
 | `OrderResource` | Commandes | 20 | `OutlinedShoppingCart` |
@@ -48,7 +48,7 @@ protected static string | BackedEnum | null $navigationIcon = Heroicon::Outlined
 
 ### Système
 
-| Entrée future | Label | Sort | Icône Heroicon |
+| Entrée | Label | Sort | Icône Heroicon |
 |---------------|-------|------|----------------|
 | `UserResource` | Utilisateurs | 10 | `OutlinedUsers` |
 | `AuthorizedSenderResource` | Émetteurs | 15 | `OutlinedKey` |

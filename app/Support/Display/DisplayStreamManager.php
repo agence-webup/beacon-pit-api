@@ -4,6 +4,7 @@ namespace App\Support\Display;
 
 use App\Models\Content;
 use App\Models\Display;
+use App\Models\DisplayHistory;
 use App\Models\DisplayPlaylist;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
@@ -33,7 +34,15 @@ final class DisplayStreamManager
         $this->sync($display, $item->content, $playlist, $item, $duration, $at ?? now(), $assignment);
     }
 
-    private function sync(Display $display, Content $content, ?Playlist $playlist, ?PlaylistItem $item, ?int $duration, Carbon $moment, ?DisplayPlaylist $assignment = null): void
+    /**
+     * The panel now shows a replayed history entry: that exact image, kept as it is.
+     */
+    public function syncForReplay(Display $display, DisplayHistory $entry, ?int $duration, ?Carbon $at = null): void
+    {
+        $this->sync($display, null, null, null, $duration, $at ?? now(), replay: $entry);
+    }
+
+    private function sync(Display $display, ?Content $content, ?Playlist $playlist, ?PlaylistItem $item, ?int $duration, Carbon $moment, ?DisplayPlaylist $assignment = null, ?DisplayHistory $replay = null): void
     {
         $current = DisplayStream::query()->where('display_id', $display->id)->first();
 
@@ -46,7 +55,8 @@ final class DisplayStreamManager
             [
                 'source' => $assignment === null ? DisplayStream::Manual : DisplayStream::Scheduled,
                 'display_playlist_id' => $assignment?->id,
-                'content_id' => $content->id,
+                'content_id' => $content?->id,
+                'display_history_id' => $replay?->id,
                 'playlist_id' => $playlist?->id,
                 'playlist_item_id' => $item?->id,
                 'item_ends_at' => $item === null ? null : $moment->copy()->addSeconds($item->duration_seconds),
@@ -54,7 +64,7 @@ final class DisplayStreamManager
                 'previous_playlist_id' => $previousPlaylistId,
                 'previous_expires_at' => $previousExpiresAt,
                 'duration_seconds' => $duration,
-                'refresh_interval_seconds' => $this->refresh->intervalSeconds($content),
+                'refresh_interval_seconds' => $content === null ? null : $this->refresh->intervalSeconds($content),
                 'expires_at' => $duration === null ? null : $moment->copy()->addSeconds($duration),
                 'last_refreshed_at' => null,
                 'needs_refresh' => false,

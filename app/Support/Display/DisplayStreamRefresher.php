@@ -5,6 +5,7 @@ namespace App\Support\Display;
 use App\Models\Content;
 use App\Models\DisplayEvent;
 use App\Models\DisplayFrame;
+use App\Models\DisplayHistory;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
 use App\Support\Preview\PanelPreview;
@@ -28,6 +29,7 @@ final class DisplayStreamRefresher
         private PlaylistPlayer $playlists,
         private PlaylistScheduler $schedule,
         private PlaylistAssignments $assignments,
+        private DisplayHistoryLog $history,
     ) {}
 
     /**
@@ -79,11 +81,16 @@ final class DisplayStreamRefresher
     }
 
     /**
+     * @param  string|null  $historySource  Set when the content itself changes: the new display is added to the history.
      * @param  array<string, mixed>|null  $transition  Set when the content itself changes (next playlist item, end of a
      *                                                 temporary display); a refresh of the same content comes in at once.
      */
-    private function refresh(DisplayStream $stream, Carbon $moment, bool $force = false, ?array $transition = null): int
+    private function refresh(DisplayStream $stream, Carbon $moment, bool $force = false, ?array $transition = null, ?string $historySource = null): int
     {
+        if ($stream->display_history_id !== null) {
+            return $this->refreshReplay($stream, $moment, $force);
+        }
+
         $content = $stream->content;
 
         if ($stream->playlist_id !== null && $this->itemIsOver($stream, $content, $moment)) {
@@ -129,6 +136,34 @@ final class DisplayStreamRefresher
         }
 
         $this->queue->push((int) $stream->display_id, $payload, replacePending: $edited);
+
+        if ($historySource !== null) {
+            $this->history->record((int) $stream->display_id, $payload, $historySource, $content, $stream->playlist);
+        }
+
+        return 1;
+    }
+
+    /**
+     * A replayed image never changes: it is only sent again to a panel that just (re)connected.
+     */
+    private function refreshReplay(DisplayStream $stream, Carbon $moment, bool $force): int
+    {
+        if (! $force) {
+            return 0;
+        }
+
+        $entry = $stream->history()->with('snapshot')->first();
+
+        if ($entry === null) {
+            return $this->clearAndForget($stream, DisplayEvent::Removed, null, 'Entrée de l’historique supprimée');
+        }
+
+        $stream->forceFill(['needs_refresh' => false])->save();
+        $this->queue->push(
+            (int) $stream->display_id,
+            DisplayPayload::fromHistory($entry, $this->payloadDuration($stream, $moment)),
+        );
 
         return 1;
     }
@@ -179,7 +214,7 @@ final class DisplayStreamRefresher
         ])->save();
         $stream->setRelation('content', $next->content);
 
-        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::forItem($next));
+        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::forItem($next), historySource: $stream->source === DisplayStream::Scheduled ? DisplayHistory::Scheduled : DisplayHistory::Playlist);
     }
 
     private function intervalElapsed(DisplayStream $stream, Carbon $moment): bool
@@ -196,7 +231,7 @@ final class DisplayStreamRefresher
      */
     private function endTemporary(DisplayStream $stream, Carbon $moment): int
     {
-        $ended = $stream->content ?? $stream->playlist;
+        $endedName = $stream->content?->name ?? $stream->playlist?->name ?? $stream->history?->content_name;
         $previous = $stream->previous_content_id === null ? null : Content::query()->find($stream->previous_content_id);
         $previousExpiresAt = $stream->previous_expires_at;
         $playlist = $stream->previous_playlist_id === null ? null : Playlist::query()->find($stream->previous_playlist_id);
@@ -204,11 +239,12 @@ final class DisplayStreamRefresher
         $content = $resumed?->content ?? ($previous?->enabled ? $previous : null);
 
         if ($content === null || ($previousExpiresAt !== null && $moment->gte($previousExpiresAt))) {
-            return $this->clearAndForget($stream, DisplayEvent::Ended, $ended?->name, 'Durée écoulée');
+            return $this->clearAndForget($stream, DisplayEvent::Ended, $endedName, 'Durée écoulée');
         }
 
         $stream->forceFill([
             'content_id' => $content->id,
+            'display_history_id' => null,
             'playlist_id' => $resumed === null ? null : $playlist->id,
             'playlist_item_id' => $resumed?->id,
             'item_ends_at' => $resumed === null ? null : $moment->copy()->addSeconds($resumed->duration_seconds),
@@ -226,10 +262,10 @@ final class DisplayStreamRefresher
             (int) $stream->display_id,
             DisplayEvent::Restored,
             $resumed === null ? $content->name : $playlist->name,
-            $ended === null ? null : "Fin de « {$ended->name} »",
+            $endedName === null ? null : "Fin de « {$endedName} »",
         );
 
-        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::default());
+        return $this->refresh($stream, $moment, force: true, transition: DisplayTransition::default(), historySource: DisplayHistory::Restored);
     }
 
     private function clearAndForget(DisplayStream $stream, string $event, ?string $contentName, ?string $message): int
