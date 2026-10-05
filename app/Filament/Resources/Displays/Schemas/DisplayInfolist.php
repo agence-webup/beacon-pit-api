@@ -9,6 +9,7 @@ use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Carbon;
 
 class DisplayInfolist
 {
@@ -74,6 +75,47 @@ class DisplayInfolist
                                 return $label.' de '.$transition['duration_ms'].' ms'.($record->transition_type === null ? ' (réglage du système)' : '');
                             }),
                     ]),
+                Section::make('Raspberry')
+                    ->description('Ce que le Raspberry annonce de lui-même, chaque minute.')
+                    ->schema([
+                        TextEntry::make('client_version')
+                            ->label('Version du logiciel')
+                            ->placeholder('Inconnue (jamais reçue)'),
+                        TextEntry::make('node_version')
+                            ->label('Node.js')
+                            ->state(fn (Display $record): ?string => $record->client_status['node_version'] ?? null)
+                            ->placeholder('—'),
+                        TextEntry::make('led_enabled')
+                            ->label('Matériel LED')
+                            ->state(fn (Display $record): ?string => match ($record->client_status['led_enabled'] ?? null) {
+                                true => 'Actif',
+                                false => 'Désactivé (mode logiciel)',
+                                default => null,
+                            })
+                            ->placeholder('—'),
+                        TextEntry::make('reported_brightness')
+                            ->label('Luminosité réelle')
+                            ->state(fn (Display $record): ?string => isset($record->client_status['brightness']) ? $record->client_status['brightness'].' %' : null)
+                            ->placeholder('—'),
+                        TextEntry::make('started_at')
+                            ->label('Démarré')
+                            ->state(fn (Display $record): ?string => ($record->client_status['started_at'] ?? null) === null
+                                ? null
+                                : Carbon::parse($record->client_status['started_at'])->diffForHumans())
+                            ->placeholder('—'),
+                        TextEntry::make('client_status_at')
+                            ->label('Dernier rapport')
+                            ->state(fn (Display $record): string => $record->client_status_at === null
+                                ? 'Aucun'
+                                : $record->client_status_at->diffForHumans().($record->hasRecentClientStatus() ? '' : ' (ancien : le panneau est probablement hors ligne)')),
+                        TextEntry::make('client_last_error')
+                            ->label('Dernière erreur')
+                            ->state(fn (Display $record): string => ($error = $record->clientLastError()) === null
+                                ? 'Aucune'
+                                : $error['message'].' ('.Carbon::parse($error['at'])->timezone(config('app.display_timezone'))->format('d/m/Y H:i:s').')')
+                            ->color(fn (Display $record): string => $record->clientLastError() === null ? 'success' : 'danger'),
+                    ])
+                    ->columns(2),
                 Section::make('Connexion')
                     ->schema([
                         TextEntry::make('websocket_token')

@@ -130,6 +130,10 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
 
+### Suivi du Raspberry
+
+Chaque minute, le Raspberry envoie un message `status` (version du logiciel, version de Node, temps de fonctionnement, matériel LED actif ou non, luminosité réelle, dernière erreur). La page d'un display (section « Raspberry ») et le tableau de bord (colonne « Version », erreur en rouge) l'affichent ; une nouvelle erreur ajoute une ligne à l'activité récente. Un rapport de plus de 5 minutes est signalé comme ancien et son erreur n'est plus mise en avant.
+
 ### Module Image
 
 Le module **Image** (modèle « Image ») convertit une image téléversée en pixels pour le panneau 64×32 : PNG, JPEG, GIF ou WebP, 2 Mo maximum, 4096 px de côté au plus. Réglage « Ajustement » : *Contenir* (image entière, centrée), *Couvrir* (remplit le panneau, rogne le surplus), *Remplir* (étire) ou *Taille réelle* (centrée). Les zones transparentes restent éteintes ; le noir est du noir. Le résultat est mis en cache jusqu'à ce que le fichier change. Tant qu'aucune image n'est choisie, ou si le fichier a disparu, un petit cadre marque la place. L'aperçu de l'image apparaît une fois le contenu enregistré (pas pendant le téléversement). Les fichiers sont dans `storage/app/private/display-images` (disque `DISPLAY_IMAGE_DISK`).

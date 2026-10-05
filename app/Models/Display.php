@@ -37,6 +37,9 @@ use Illuminate\Support\Str;
     'transition_duration_ms',
     'enabled',
     'last_seen_at',
+    'client_version',
+    'client_status',
+    'client_status_at',
 ])]
 #[Hidden(['token_hash'])]
 class Display extends Model
@@ -59,6 +62,8 @@ class Display extends Model
             'night_brightness' => 'integer',
             'applied_brightness' => 'integer',
             'transition_duration_ms' => 'integer',
+            'client_status' => 'array',
+            'client_status_at' => 'datetime',
         ];
     }
 
@@ -75,6 +80,24 @@ class Display extends Model
     public function frames(): HasMany
     {
         return $this->hasMany(DisplayFrame::class);
+    }
+
+    /**
+     * The last error the Raspberry reported, if its report is recent (otherwise it is no news).
+     *
+     * @return array{message: string, at: string}|null
+     */
+    public function clientLastError(): ?array
+    {
+        return $this->hasRecentClientStatus() ? ($this->client_status['last_error'] ?? null) : null;
+    }
+
+    /**
+     * A report is recent while the Raspberry keeps sending them (every minute): a few missed ones are tolerated.
+     */
+    public function hasRecentClientStatus(): bool
+    {
+        return $this->client_status_at !== null && $this->client_status_at->greaterThanOrEqualTo(now()->subMinutes(5));
     }
 
     public function stream(): HasOne

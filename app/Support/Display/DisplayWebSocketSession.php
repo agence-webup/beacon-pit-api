@@ -3,6 +3,7 @@
 namespace App\Support\Display;
 
 use App\Models\Display;
+use App\Models\DisplayEvent;
 
 /**
  * Protocol v1 session for one Raspberry connection.
@@ -39,6 +40,7 @@ final class DisplayWebSocketSession
             'display.ack' => $this->acknowledge($message),
             'ping' => $this->pong($message),
             'error' => $this->nodeError($message),
+            'status' => $this->status($message),
             default => DisplayWebSocketReply::none(),
         };
     }
@@ -169,6 +171,65 @@ final class DisplayWebSocketSession
         $this->touch();
 
         return DisplayWebSocketReply::none();
+    }
+
+    /**
+     * The Raspberry describes itself: software version, uptime, hardware, last error. Only what is expected is
+     * kept, shortened; a new error also reaches the activity feed once.
+     *
+     * @param  array<string, mixed>  $message
+     */
+    private function status(array $message): DisplayWebSocketReply
+    {
+        if (! $this->currentProtocol($message) || $this->display === null) {
+            return DisplayWebSocketReply::none();
+        }
+
+        $this->touch();
+
+        $uptime = is_int($message['uptime_seconds'] ?? null) ? max(0, $message['uptime_seconds']) : null;
+        $brightness = is_int($message['brightness'] ?? null) ? max(0, min(100, $message['brightness'])) : null;
+        $error = $this->reportedError($message['last_error'] ?? null);
+        $previous = $this->display->client_status['last_error']['at'] ?? null;
+
+        $this->display->forceFill([
+            'client_version' => $this->text($message['app_version'] ?? null, 32),
+            'client_status' => [
+                'node_version' => $this->text($message['node_version'] ?? null, 32),
+                'uptime_seconds' => $uptime,
+                'started_at' => $uptime === null ? null : now()->subSeconds($uptime)->toIso8601String(),
+                'led_enabled' => is_bool($message['led_enabled'] ?? null) ? $message['led_enabled'] : null,
+                'brightness' => $brightness,
+                'last_error' => $error,
+            ],
+            'client_status_at' => now(),
+        ])->save();
+
+        if ($error !== null && $error['at'] !== $previous) {
+            app(DisplayEventLog::class)->record((int) $this->display->id, DisplayEvent::Error, null, 'Raspberry : '.$error['message']);
+        }
+
+        return DisplayWebSocketReply::none();
+    }
+
+    /**
+     * @return array{message: string, at: string}|null
+     */
+    private function reportedError(mixed $error): ?array
+    {
+        if (! is_array($error)) {
+            return null;
+        }
+
+        $message = $this->text($error['message'] ?? null, 500);
+        $at = $this->text($error['at'] ?? null, 40);
+
+        return $message === null || $at === null ? null : ['message' => $message, 'at' => $at];
+    }
+
+    private function text(mixed $value, int $max): ?string
+    {
+        return is_string($value) && $value !== '' ? mb_substr($value, 0, $max) : null;
     }
 
     /**

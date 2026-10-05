@@ -43,6 +43,11 @@ class DisplaysStatusTable extends TableWidget
                         'Hors ligne' => 'danger',
                         default => 'gray',
                     }),
+                TextColumn::make('client_version')
+                    ->label('Version')
+                    ->placeholder('—')
+                    ->description(fn (Display $record): ?string => $record->clientLastError()['message'] ?? null)
+                    ->color(fn (Display $record): ?string => $record->clientLastError() === null ? null : 'danger'),
                 TextColumn::make('last_seen_at')
                     ->label('Dernière activité')
                     ->state(fn (Display $record): string => $record->last_seen_at?->diffForHumans() ?? 'Jamais connecté'),
