@@ -55,10 +55,12 @@ http://localhost/admin/login
 ```text
 Administration : Displays, Contenus, Playlists, Alertes (badge des alertes actives)
 Données        : Commandes, Historique
-Système        : Émetteurs
+Système        : Utilisateurs*, Émetteurs*, Configuration*
 ```
 
-Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. Les pages **Événements**, **Utilisateurs** et **Configuration** ne sont pas encore créées.
+\* réservé aux administrateurs (voir « Utilisateurs et droits »).
+
+Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. La page **Événements** (journal des diffusions) n'est pas encore créée : l'activité récente du tableau de bord en tient lieu.
 
 Conventions (groupes, libellés, ordre, icônes Heroicons) : [`docs/filament-navigation.md`](docs/filament-navigation.md) et `App\Support\Filament\ResourceNavigation`.
 
@@ -87,11 +89,13 @@ composer install
 - Filament : http://localhost/admin (port configurable via `APP_PORT` dans `.env`)
 - Mailpit (UI) : http://localhost:8025
 
-Créer un utilisateur administrateur Filament (local uniquement, ne pas committer de mot de passe) :
+Créer le premier administrateur (le mot de passe est demandé, sans l'afficher ; ne pas le committer) :
 
 ```bash
-./vendor/bin/sail artisan make:filament-user
+./vendor/bin/sail artisan user:create "Prénom Nom" admin@exemple.fr --admin
 ```
+
+Les autres comptes se créent ensuite depuis l'admin (Système → Utilisateurs). `make:filament-user` ne donne pas de droits d'administrateur : à éviter.
 
 ## Serveur WebSocket du panneau
 
@@ -130,6 +134,25 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
 
 
+### Utilisateurs et droits
+
+Deux rôles. Un **administrateur** gère les comptes (Système → Utilisateurs), les clés des émetteurs (Système → Émetteurs) et la Configuration. Un **utilisateur** gère ses displays, les contenus, les playlists, les alertes, l'historique, et son propre profil (menu en haut à droite : nom, e-mail, mot de passe). Chaque utilisateur ne voit que ses propres displays, même un administrateur.
+
+- **Création de compte : uniquement par un administrateur.** Il n'y a pas d'inscription publique ni de lien « mot de passe oublié » : un administrateur crée le compte et réinitialise un mot de passe depuis la fiche de l'utilisateur.
+- **Mot de passe :** 12 caractères minimum, avec des lettres et des chiffres, saisi deux fois. Laissé vide à la modification, il reste inchangé.
+- **Compte actif :** désactiver un compte l'empêche de se connecter et coupe ses sessions ouvertes à la requête suivante, sans rien supprimer.
+- **Garde-fous :** on ne peut pas modifier ses propres droits ni se désactiver ou se supprimer soi-même depuis l'admin ; le **dernier administrateur actif** ne peut être ni rétrogradé, ni désactivé, ni supprimé (même en ligne de commande) ; un compte qui possède des displays ne peut pas être supprimé (désactivez-le, ou supprimez d'abord ses displays).
+- **Connexion :** limitée en nombre d'essais par minute (protection intégrée de Filament).
+- **Commandes :** `sail artisan user:create <nom> <email> [--admin]` crée un compte ; `sail artisan user:admin <email> [--revoke]` donne ou retire le rôle d'administrateur. Lors de la mise à jour, le tout premier compte existant devient administrateur.
+
+### Configuration
+
+**Système → Configuration** (administrateurs) règle sans redémarrage : la transition par défaut (fondu, glissement ou aucune, sa durée), le rythme du clignotement des alertes, la validité des mesures domotiques, le rafraîchissement des modules Commandes et Domotique, la conservation de l'historique et des alertes résolues. Tant qu'un réglage n'a pas été enregistré, la valeur du `.env` s'applique ; « Rétablir les valeurs par défaut » revient à ces valeurs. Un display peut avoir sa propre transition par défaut (page du display, section « Transition par défaut ») ; vide, il suit celle du système.
+
+### Limitation de débit de l'API
+
+Chaque clé d'émetteur est limitée à `API_RATE_LIMIT_PER_KEY` requêtes par minute (120) et chaque adresse IP à `API_RATE_LIMIT_PER_IP` (300, ce qui couvre aussi les clés inconnues). Au-delà, l'API répond `429` avec un en-tête `Retry-After`.
+
 ### Suivi du Raspberry
 
 Chaque minute, le Raspberry envoie un message `status` (version du logiciel, version de Node, temps de fonctionnement, matériel LED actif ou non, luminosité réelle, dernière erreur). La page d'un display (section « Raspberry ») et le tableau de bord (colonne « Version », erreur en rouge) l'affichent ; une nouvelle erreur ajoute une ligne à l'activité récente. Un rapport de plus de 5 minutes est signalé comme ancien et son erreur n'est plus mise en avant.
@@ -167,6 +190,8 @@ Les transitions ne sont pas visibles dans l'aperçu de l'admin, seulement sur le
 
 ## Configuration (`.env`)
 
+Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans Système → Configuration (transition, clignotement, mesures domotiques, rafraîchissement, conservation) les remplacent dès qu'ils sont enregistrés.
+
 | Variable | Rôle |
 | --- | --- |
 | `DISPLAY_WS_HOST` / `DISPLAY_WS_PORT` / `DISPLAY_WS_PATH` | Écoute du serveur WebSocket (défaut `0.0.0.0`, `8080`, `/ws`) |
@@ -176,6 +201,7 @@ Les transitions ne sont pas visibles dans l'aperçu de l'admin, seulement sur le
 | `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
 | `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |
 | `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
+| `API_RATE_LIMIT_PER_KEY`, `API_RATE_LIMIT_PER_IP` | Requêtes par minute acceptées par clé d'émetteur (120) et par adresse IP (300) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
 ## Tests
@@ -189,8 +215,10 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 ## Reste à faire
 
 - Module Événements (aucune source de calendrier branchée ; la source n'est pas encore choisie).
-- Réglage de la transition par défaut (fondu de 0,4 s, fixe pour l'instant) et transitions sur les alertes.
-- Pages Événements, Utilisateurs et Configuration.
+- Transitions sur les alertes (elles apparaissent toujours d'un coup).
+- Page Événements (journal des diffusions).
+- Alertes ciblées par display (elles vont sur tous les panneaux), choix du lieu et mesures lumière / présence du module Domotique.
+- Déploiement en production (HTTPS / `wss://`, sauvegardes) : volontairement reporté.
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry).
 
 ## Note pour le dev
