@@ -136,4 +136,55 @@ class DisplayEventJournalTest extends TestCase
         Livewire::test(ListDisplayEvents::class)->assertCanSeeTableRecords([$shown, $connected])->assertSee('Panneau connecté');
         Livewire::test(\App\Filament\Widgets\RecentActivityTable::class)->assertCanSeeTableRecords([$shown])->assertCanNotSeeTableRecords([$connected]);
     }
+
+    private function sentContent(): \App\Models\Content
+    {
+        return app(\App\Support\Modules\ContentModuleSync::class)->sync(\App\Models\Content::factory()->create(['enabled' => true]), 'text', ['message' => 'A']);
+    }
+
+    #[Test]
+    public function a_broadcast_and_an_alert_link_to_their_history_entry(): void
+    {
+        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a, $this->sentContent());
+        \App\Models\Alert::factory()->create(['title' => 'PANNE']);
+        app(\App\Support\Display\DisplayAlertOverlay::class)->tick();
+
+        $shown = DisplayEvent::query()->where('display_id', $this->a->id)->where('type', DisplayEvent::Shown)->sole();
+        $alert = DisplayEvent::query()->where('display_id', $this->a->id)->where('type', DisplayEvent::Alert)->sole();
+        $this->assertSame(\App\Models\DisplayHistory::Manual, $shown->history->source);
+        $this->assertSame(\App\Models\DisplayHistory::Alert, $alert->history->source);
+
+        Livewire::test(ListDisplayEvents::class)
+            ->assertTableActionVisible('history', $shown)
+            ->assertTableActionHasUrl('history', \App\Filament\Resources\DisplayHistories\DisplayHistoryResource::getUrl('index', ['tableFilters' => ['entry' => ['id' => $shown->display_history_id]]]), $shown);
+    }
+
+    #[Test]
+    public function events_without_an_image_have_no_link_and_a_purged_entry_empties_it(): void
+    {
+        $stopped = $this->event($this->a, DisplayEvent::Stopped);
+        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a, $this->sentContent());
+        $shown = DisplayEvent::query()->where('type', DisplayEvent::Shown)->sole();
+
+        Livewire::test(ListDisplayEvents::class)->assertTableActionHidden('history', $stopped)->assertTableActionVisible('history', $shown);
+
+        $shown->history->delete();
+
+        $this->assertNull($shown->fresh()->display_history_id);
+        Livewire::test(ListDisplayEvents::class)->assertTableActionHidden('history', $shown);
+    }
+
+    #[Test]
+    public function the_history_page_can_be_narrowed_to_one_entry(): void
+    {
+        $broadcaster = app(\App\Support\Display\DisplayBroadcaster::class);
+        $content = $this->sentContent();
+        $broadcaster->show($this->a, $content);
+        $broadcaster->show($this->b, $content);
+        [$first, $second] = \App\Models\DisplayHistory::query()->orderBy('id')->get()->all();
+
+        Livewire::test(\App\Filament\Resources\DisplayHistories\Pages\ListDisplayHistories::class)
+            ->filterTable('entry', ['id' => $second->id])
+            ->assertCanSeeTableRecords([$second])->assertCanNotSeeTableRecords([$first]);
+    }
 }

@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Re-renders of a dynamic content (a clock ticking) are not events. {@see connection()} lists the types about
  * the WebSocket link, which the dashboard feed leaves out.
  */
-#[Fillable(['display_id', 'type', 'content_name', 'message', 'created_at'])]
+#[Fillable(['display_id', 'type', 'content_name', 'message', 'display_history_id', 'created_at'])]
 class DisplayEvent extends Model
 {
     use MassPrunable;
@@ -55,6 +55,14 @@ class DisplayEvent extends Model
     protected function casts(): array
     {
         return ['created_at' => 'datetime'];
+    }
+
+    /**
+     * The exact image of a broadcast or alert, until the history purges it.
+     */
+    public function history(): BelongsTo
+    {
+        return $this->belongsTo(DisplayHistory::class, 'display_history_id');
     }
 
     public function display(): BelongsTo

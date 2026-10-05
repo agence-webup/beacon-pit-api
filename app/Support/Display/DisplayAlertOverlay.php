@@ -89,8 +89,8 @@ final class DisplayAlertOverlay
         }
 
         $display->forceFill(['alert_id' => $alert->id, 'alert_signature' => $signature])->save();
-        $this->push($display, $alert);
-        $this->events->record($display->id, DisplayEvent::Alert, $alert->title, AlertLevel::labels()[$alert->level] ?? $alert->level);
+        $entry = $this->push($display, $alert);
+        $this->events->record($display->id, DisplayEvent::Alert, $alert->title, AlertLevel::labels()[$alert->level] ?? $alert->level, $entry);
 
         return 1;
     }
@@ -107,7 +107,7 @@ final class DisplayAlertOverlay
         return $this->streams->restoreAfterAlert($display->id, $moment);
     }
 
-    private function push(Display $display, Alert $alert): void
+    private function push(Display $display, Alert $alert): ?DisplayHistory
     {
         $payload = DisplayPayload::make(
             $this->modules->render(ContentType::Alert, ['message' => $alert->title, 'level' => $alert->level]),
@@ -118,7 +118,7 @@ final class DisplayAlertOverlay
         );
 
         $this->queue->push($display->id, $payload, replacePending: true, alertOverlay: true);
-        $this->history->record($display->id, $payload, DisplayHistory::Alert);
+        return $this->history->record($display->id, $payload, DisplayHistory::Alert);
     }
 
     private function signature(Alert $alert): string

@@ -7,6 +7,8 @@ use App\Models\DisplayHistory;
 use App\Support\Preview\Panel;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,6 +49,12 @@ class DisplayHistoriesTable
                 SelectFilter::make('display_id')
                     ->label('Panneau')
                     ->relationship('display', 'name'),
+                // Target of the « Voir l’image » link of the journal des diffusions.
+                Filter::make('entry')
+                    ->label('Entrée')
+                    ->schema([TextInput::make('id')->label('Entrée n°')->numeric()])
+                    ->query(fn (Builder $query, array $data): Builder => $query->when($data['id'] ?? null, fn (Builder $query, $id) => $query->whereKey($id)))
+                    ->indicateUsing(fn (array $data): array => ($data['id'] ?? null) ? ['Entrée n° '.$data['id']] : []),
                 SelectFilter::make('source')
                     ->label('Origine')
                     ->options(DisplayHistory::sources()),

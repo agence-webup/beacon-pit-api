@@ -62,13 +62,14 @@ final class DisplayBroadcaster
         }
 
         $this->queue->push($display->id, $payload);
-        $this->history->record($display->id, $payload, DisplayHistory::Manual, $content);
+        $entry = $this->history->record($display->id, $payload, DisplayHistory::Manual, $content);
         $this->streams->syncForQueuedContent($display, $content, $duration);
         $this->events->record(
             $display->id,
             DisplayEvent::Shown,
             $content->name,
             ($duration === null ? 'Jusqu’au prochain contenu' : "Pendant {$duration} s").' — '.DisplayTransition::describe($payload['transition'] ?? null),
+            $entry,
         );
 
         return $payload;
@@ -114,7 +115,7 @@ final class DisplayBroadcaster
         }
 
         $this->queue->push($display->id, $payload);
-        $this->history->record(
+        $entry = $this->history->record(
             $display->id,
             $payload,
             $assignment === null ? DisplayHistory::Manual : DisplayHistory::Scheduled,
@@ -129,6 +130,7 @@ final class DisplayBroadcaster
             $assignment !== null
                 ? 'Playlist programmée'
                 : 'Playlist — '.($duration === null ? 'jusqu’au prochain contenu' : "pendant {$duration} s").' — '.DisplayTransition::describe($payload['transition'] ?? null),
+            $entry,
         );
 
         return $payload;
@@ -170,6 +172,7 @@ final class DisplayBroadcaster
             DisplayEvent::Shown,
             $entry->content_name,
             'Rejeu de l’historique'.($duration === null ? '' : " — pendant {$duration} s").' — '.DisplayTransition::describe($payload['transition'] ?? null),
+            $replayed,
         );
 
         return $payload;

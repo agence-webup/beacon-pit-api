@@ -3,7 +3,10 @@
 namespace App\Filament\Resources\DisplayEvents\Tables;
 
 use App\Models\DisplayEvent;
+use App\Filament\Resources\DisplayHistories\DisplayHistoryResource;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -69,6 +72,14 @@ class DisplayEventsTable
             ])
             ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(25)
+            ->recordActions([
+                Action::make('history')
+                    ->label('Voir l’image')
+                    ->icon(Heroicon::OutlinedPhoto)
+                    ->color('gray')
+                    ->visible(fn (DisplayEvent $record): bool => $record->display_history_id !== null)
+                    ->url(fn (DisplayEvent $record): string => DisplayHistoryResource::getUrl('index', ['tableFilters' => ['entry' => ['id' => $record->display_history_id]]])),
+            ])
             ->recordUrl(null)
             ->emptyStateHeading('Aucun événement')
             ->emptyStateDescription('Les diffusions, fins de diffusion, alertes et erreurs apparaîtront ici.');
