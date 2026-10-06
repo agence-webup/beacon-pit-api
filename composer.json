@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "beaconpit/beaconpit-api",
     "type": "project",
-    "description": "Backend and administration for the LED panel display system.",
+    "description": "Backend and administration for the Beacon Pit display system.",
     "keywords": ["laravel", "filament", "beaconpit"],
     "license": "MIT",
     "require": {
