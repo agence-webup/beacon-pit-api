@@ -220,7 +220,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 - Transitions sur les alertes (elles apparaissent toujours d'un coup).
 - Choix du lieu et mesures lumière / présence du module Domotique.
 - Déploiement en production (HTTPS / `wss://`, sauvegardes) : volontairement reporté.
-- Validation sur le panneau réel du rendu et des polices (côté Raspberry).
+- Validation sur le panneau réel du rendu et des polices (côté Raspberry), dont les minuscules (police 5×7, `g j p q y` à queue d'un pixel).
 
 ## Note pour le dev
 

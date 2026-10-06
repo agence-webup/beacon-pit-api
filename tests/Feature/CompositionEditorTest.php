@@ -7,9 +7,10 @@ use App\Filament\Resources\Contents\Pages\CreateContent;
 use App\Models\Composition;
 use App\Models\Content;
 use App\Models\Display;
-use App\Support\Composition\DisplaySizes;
+use App\Models\DisplayStream;
 use App\Models\User;
 use App\Support\Composition\CompositionRenderer;
+use App\Support\Composition\DisplaySizes;
 use App\Support\Display\DynamicDisplayRefresh;
 use App\Support\Modules\ContentModuleSync;
 use App\Support\Preview\PanelPreview;
@@ -52,6 +53,16 @@ class CompositionEditorTest extends TestCase
         $this->assertNull($buffer->get(15, 16));
         $this->assertNull($buffer->get(32, 16));
         $this->assertNull($buffer->get(16, 24));
+    }
+
+    #[Test]
+    public function a_color_can_carry_an_alpha_that_dims_it_on_the_panel(): void
+    {
+        $renderer = app(CompositionRenderer::class);
+        $widgets = [['kind' => 'rectangle', 'x' => 0, 'y' => 0, 'w' => 0.5, 'h' => 0.5, 'color' => '#FF000080']];
+
+        $this->assertSame('#FF000080', $renderer->normalize($widgets)[0]['color']);
+        $this->assertSame('#800000', $renderer->render($widgets, 64, 32)->get(1, 1));
     }
 
     #[Test]
@@ -207,6 +218,27 @@ class CompositionEditorTest extends TestCase
         $composition->update(['widgets' => [['id' => 'a', 'kind' => 'rectangle', 'x' => 0, 'y' => 0, 'w' => 0.5, 'h' => 0.5, 'color' => '#00FF00']]]);
 
         $this->assertSame('#00FF00', app(PanelPreview::class)->renderContent($content->fresh())->get(1, 1));
+    }
+
+    #[Test]
+    public function saving_a_text_in_lowercase_refreshes_the_displays_showing_it(): void
+    {
+        $text = fn (string $value): array => [['id' => 'a', 'kind' => 'text', 'text' => $value, 'size' => 8, 'align' => 'left', 'color' => '#FFFFFF', 'x' => 0, 'y' => 0, 'w' => 1, 'h' => 1]];
+        $page = Livewire::test(CompositionEditor::class)->instance();
+        $id = $page->save(null, 'Texte', 64, 32, $text('A'));
+        $content = app(ContentModuleSync::class)->sync(Content::factory()->create(['enabled' => true]), 'composition', ['composition_id' => $id]);
+        $display = Display::factory()->create();
+        DisplayStream::query()->create(['display_id' => $display->id, 'content_id' => $content->id, 'needs_refresh' => false]);
+
+        $before = app(PanelPreview::class)->renderContent($content->fresh())->litPixels();
+
+        $page->save($id, 'Texte', 64, 32, $text('a'));
+
+        $this->assertTrue(DisplayStream::query()->where('display_id', $display->id)->first()->needs_refresh);
+        $after = app(PanelPreview::class)->renderContent($content->fresh())->litPixels();
+        $this->assertNotEmpty($before);
+        $this->assertNotEmpty($after);
+        $this->assertNotSame($before, $after);
     }
 
     #[Test]

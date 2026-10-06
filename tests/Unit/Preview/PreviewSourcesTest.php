@@ -49,7 +49,7 @@ class PreviewSourcesTest extends TestCase
     }
 
     #[Test]
-    public function preview_draws_accented_letters_with_the_uppercase_font(): void
+    public function preview_draws_accented_letters_without_their_accent(): void
     {
         $preview = app(PanelPreview::class)->render([
             new ContentElement([
@@ -59,7 +59,7 @@ class PreviewSourcesTest extends TestCase
                 'width' => 8,
                 'height' => 8,
                 'data' => [
-                    'text' => 'é',
+                    'text' => 'É',
                     'size' => 8,
                     'align' => 'left',
                     'color' => '#FFFFFF',
