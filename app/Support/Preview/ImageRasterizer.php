@@ -28,8 +28,10 @@ final class ImageRasterizer
      * @return list<array{0: int, 1: int, 2: string}>|null Pixels relative to the element, or null when the image
      *                                                     cannot be read (missing, not an image, too large).
      */
-    public function pixels(string $path, int $width, int $height, string $fit): ?array
+    public function pixels(string $path, int $width, int $height, string $fit, int $rotation = 0): ?array
     {
+        $rotation = in_array($rotation, [90, 180, 270], true) ? $rotation : 0;
+
         if ($width < 1 || $height < 1 || ! extension_loaded('gd')) {
             return null;
         }
@@ -41,9 +43,9 @@ final class ImageRasterizer
         }
 
         $fit = in_array($fit, self::Fits, true) ? $fit : 'contain';
-        $key = 'display-image:'.sha1(implode('|', [$path, $disk->lastModified($path), $disk->size($path), $width, $height, $fit]));
+        $key = 'display-image:'.sha1(implode('|', [$path, $disk->lastModified($path), $disk->size($path), $width, $height, $fit, $rotation]));
 
-        $pixels = Cache::remember($key, now()->addDay(), fn (): ?array => $this->convert($disk->get($path), $width, $height, $fit) ?? []);
+        $pixels = Cache::remember($key, now()->addDay(), fn (): ?array => $this->convert($disk->get($path), $width, $height, $fit, $rotation) ?? []);
 
         return $pixels === [] ? null : $pixels;
     }
@@ -51,7 +53,7 @@ final class ImageRasterizer
     /**
      * @return list<array{0: int, 1: int, 2: string}>|null
      */
-    private function convert(?string $contents, int $width, int $height, string $fit): ?array
+    private function convert(?string $contents, int $width, int $height, string $fit, int $rotation = 0): ?array
     {
         if ($contents === null || $contents === '' || strlen($contents) > self::MaxBytes) {
             return null;
@@ -67,6 +69,11 @@ final class ImageRasterizer
 
         if (! $source instanceof GdImage) {
             return null;
+        }
+
+        // GD turns counter-clockwise: the angle is negated to turn clockwise.
+        if ($rotation !== 0) {
+            $source = imagerotate($source, -$rotation, 0) ?: $source;
         }
 
         $flat = $this->flatten($source);

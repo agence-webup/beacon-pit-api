@@ -161,6 +161,26 @@
             color: #111;
         }
 
+        .ce-upload {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            width: 100%;
+            padding: .75rem .5rem;
+            border: 2px dashed #f59e0b;
+            border-radius: .5rem;
+            background: rgba(245, 158, 11, .12);
+            color: inherit;
+            font-size: .85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .ce-upload:hover {
+            background: rgba(245, 158, 11, .25);
+        }
+
         .ce-hint {
             font-size: .75rem;
             opacity: .6;
@@ -291,6 +311,23 @@
                         h
                     });
                     this.refresh();
+                },
+                uploading: false,
+                // The picture goes to the server, which stores it and answers with its path.
+                uploadFile(key, event) {
+                    const input = event.target,
+                        file = input.files[0];
+                    if (!file) return;
+                    this.uploading = true;
+                    this.$wire.upload('imageUpload', file, async () => {
+                        const path = await this.$wire.storeImage();
+                        this.uploading = false;
+                        input.value = '';
+                        if (path) await this.setParam(key, path);
+                    }, () => {
+                        this.uploading = false;
+                        input.value = '';
+                    });
                 },
                 toggleParam(key, option) {
                     const current = Array.isArray(this.sel.params[key]) ? [...this.sel.params[key]] : [];
@@ -632,7 +669,7 @@
                             <span class="ce-title">Réglages du module</span>
                             <p class="ce-hint" x-show="fieldsOf(sel).length === 0">Ce module n’a pas de réglage.</p>
                             <template x-for="f in fieldsOf(sel)" :key="sel.id + f.key">
-                                <label class="ce-field">
+                                <div class="ce-field">
                                     <span x-text="f.label"></span>
 
                                     <template x-if="f.component === 'select' && Array.isArray(f.default)">
@@ -677,6 +714,41 @@
                                             x-on:change="setParam(f.key, $event.target.value)">
                                     </template>
 
+                                    <template x-if="f.component === 'file'">
+                                        <div style="display:flex;flex-direction:column;gap:.35rem;min-width:0;">
+                                            <span class="ce-hint" x-show="sel.params[f.key]"
+                                                style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                                                :title="(sel.params[f.key] || '').split('/').pop()"
+                                                x-text="(sel.params[f.key] || '').split('/').pop()"></span>
+                                            <button type="button" class="ce-upload"
+                                                x-on:click.prevent="$el.nextElementSibling.click()">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>
+                                                <span x-text="sel.params[f.key] ? 'Changer l’image' : 'Choisir une image'"></span>
+                                            </button>
+                                            <input type="file" hidden accept="image/png,image/jpeg,image/gif,image/webp"
+                                                x-on:change="uploadFile(f.key, $event)">
+                                            <span class="ce-hint" x-show="uploading">Téléversement…</span>
+                                            <button type="button" class="ce-input" x-show="sel.params[f.key]"
+                                                x-on:click.prevent="setParam(f.key, null)">Retirer l’image</button>
+                                        </div>
+                                    </template>
+
+                                    <template x-if="f.component === 'rotation'">
+                                        <div style="display:flex;align-items:center;gap:.5rem;">
+                                            <button type="button" class="ce-input" title="Pivoter vers la gauche"
+                                                aria-label="Pivoter vers la gauche" style="width:2.5rem;height:2.5rem;padding:0;display:inline-flex;align-items:center;justify-content:center;"
+                                                x-on:click.prevent="setParam(f.key, ((Number(sel.params[f.key]) || 0) + 270) % 360)">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="11" width="10" height="9" rx="1.5" /><path d="M12 7H8a4 4 0 0 0-4 4" /><path d="M7 4 4 7l3 3" /></svg>
+                                            </button>
+                                            <button type="button" class="ce-input" title="Pivoter vers la droite"
+                                                aria-label="Pivoter vers la droite" style="width:2.5rem;height:2.5rem;padding:0;display:inline-flex;align-items:center;justify-content:center;"
+                                                x-on:click.prevent="setParam(f.key, ((Number(sel.params[f.key]) || 0) + 90) % 360)">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="10" height="9" rx="1.5" /><path d="M12 7h4a4 4 0 0 1 4 4" /><path d="m17 4 3 3-3 3" /></svg>
+                                            </button>
+                                            <span class="ce-hint" x-text="(Number(sel.params[f.key]) || 0) + '°'"></span>
+                                        </div>
+                                    </template>
+
                                     <template x-if="f.component === 'number'">
                                         <input type="number" class="ce-input" :min="f.min"
                                             :max="f.max" :step="f.step || 1" :value="sel.params[f.key]"
@@ -684,7 +756,7 @@
                                     </template>
 
                                     <span class="ce-hint" x-show="f.helperText" x-text="f.helperText"></span>
-                                </label>
+                                </div>
                             </template>
                         </div>
                     </template>

@@ -22,6 +22,9 @@ final class FilamentFieldType
 
     public const Toggle = 'toggle';
 
+    /** Two buttons turning a picture a quarter turn left or right; a module parameter stores 0, 90, 180 or 270. */
+    public const Rotation = 'rotation';
+
     public const KeyValue = 'key_value';
 
     public const Repeater = 'repeater';

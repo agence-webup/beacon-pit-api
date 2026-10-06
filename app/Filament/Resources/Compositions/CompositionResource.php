@@ -41,6 +41,19 @@ class CompositionResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * The editor belongs to this menu entry: it stays selected while a composition is edited.
+     *
+     * @return list<string>
+     */
+    public static function getNavigationItemActiveRoutePattern(): array
+    {
+        return [
+            static::getRouteBaseName().'.*',
+            CompositionEditor::getRouteName(),
+        ];
+    }
+
     public static function canCreate(): bool
     {
         return false;

@@ -30,7 +30,7 @@ class ContentInfolist
             ->components([
                 Section::make('Informations générales')
                     ->columns(2)
-                    ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextEntry::make('name')
                             ->label('Nom'),
@@ -53,7 +53,7 @@ class ContentInfolist
                             ->columnSpanFull(),
                     ]),
                 Section::make('Panneau')
-                    ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         ViewEntry::make('panel')
                             ->hiddenLabel()

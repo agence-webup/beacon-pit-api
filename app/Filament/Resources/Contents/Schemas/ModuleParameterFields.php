@@ -11,6 +11,10 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Forms\Components\Toggle;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
@@ -23,7 +27,10 @@ final class ModuleParameterFields
     public function __construct(private ModuleRegistry $modules) {}
 
     /**
-     * @return list<Field>
+     * The controls of a module. A module declaring a `column` ('left' or 'right') on its fields gets two
+     * side by side columns, in a single full-width component.
+     *
+     * @return list<Component>
      */
     public function componentsFor(?string $module): array
     {
@@ -34,10 +41,26 @@ final class ModuleParameterFields
         $definition = $this->modules->get($module);
         $rules = $definition->parameterValidationRules();
 
-        return array_map(
+        $fields = $definition->filamentFields();
+        $components = fn (array $fields): array => array_map(
             fn (array $field): Field => $this->component($field, $rules[$field['key']] ?? []),
-            $definition->filamentFields(),
+            $fields,
         );
+
+        if (! array_filter($fields, fn (array $field): bool => isset($field['column']))) {
+            return $components($fields);
+        }
+
+        $column = fn (string $side): Group => Group::make($components(array_values(array_filter(
+            $fields,
+            fn (array $field): bool => ($field['column'] ?? 'left') === $side,
+        ))))->columns(1);
+
+        return [
+            Grid::make(['default' => 1, 'lg' => 2])
+                ->schema([$column('left'), $column('right')])
+                ->columnSpanFull(),
+        ];
     }
 
     /**
@@ -60,6 +83,7 @@ final class ModuleParameterFields
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
             FilamentFieldType::Composition => $this->composition($name),
+            FilamentFieldType::Rotation => ViewField::make($name)->view('filament.contents.rotation-field'),
             FilamentFieldType::File => FileUpload::make($name)
                 ->disk((string) config('display.image_disk', 'local'))
                 ->directory((string) config('display.image_directory', 'display-images'))

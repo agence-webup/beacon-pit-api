@@ -340,7 +340,7 @@ final class PanelPreview
             return false;
         }
 
-        $pixels = $this->images->pixels($path, $element->width, $element->height, is_string($data['fit'] ?? null) ? $data['fit'] : 'contain');
+        $pixels = $this->images->pixels($path, $element->width, $element->height, is_string($data['fit'] ?? null) ? $data['fit'] : 'contain', is_numeric($data['rotation'] ?? null) ? (int) $data['rotation'] : 0);
 
         if ($pixels === null) {
             return false;

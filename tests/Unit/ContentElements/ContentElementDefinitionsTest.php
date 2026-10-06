@@ -44,7 +44,7 @@ class ContentElementDefinitionsTest extends TestCase
         $definition = new ImageElementDefinition;
 
         $this->assertSame(
-            ['source', 'path', 'url', 'fit', 'opacity'],
+            ['source', 'path', 'url', 'fit', 'rotation', 'opacity'],
             array_keys($definition->defaultData()),
         );
     }

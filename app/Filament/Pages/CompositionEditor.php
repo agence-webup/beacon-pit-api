@@ -11,7 +11,9 @@ use App\Support\Modules\ModuleRegistry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
 
 /**
  * Drag-and-drop editor to arrange widgets freely on a canvas of any display size.
@@ -20,6 +22,11 @@ use Livewire\Attributes\Url;
  */
 class CompositionEditor extends Page
 {
+    use WithFileUploads;
+
+    /** Temporary holder of a picture being uploaded from the editor. */
+    public mixed $imageUpload = null;
+
     protected static ?string $title = 'Éditeur de composition';
 
     protected static ?string $slug = 'composition';
@@ -56,6 +63,34 @@ class CompositionEditor extends Page
     public function moduleSize(string $module, array $params = []): array
     {
         return app(CompositionRenderer::class)->moduleSize($module, $params);
+    }
+
+    /**
+     * Stores the picture just uploaded in {@see $imageUpload} where the image module reads its files.
+     *
+     * @return string|null The stored path, null when the file is not an acceptable picture.
+     */
+    public function storeImage(): ?string
+    {
+        $validator = Validator::make(
+            ['image' => $this->imageUpload],
+            ['image' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048']],
+        );
+
+        if ($validator->fails()) {
+            $this->imageUpload = null;
+            Notification::make()->title('Image refusée')->body('PNG, JPEG, GIF ou WebP, 2 Mo maximum.')->danger()->send();
+
+            return null;
+        }
+
+        $path = $this->imageUpload->store(
+            (string) config('display.image_directory', 'display-images'),
+            (string) config('display.image_disk', 'local'),
+        );
+        $this->imageUpload = null;
+
+        return $path === false ? null : $path;
     }
 
     /**
@@ -129,6 +164,8 @@ class CompositionEditor extends Page
             FilamentFieldType::Color,
             FilamentFieldType::Number,
             FilamentFieldType::Toggle,
+            FilamentFieldType::File,
+            FilamentFieldType::Rotation,
         ];
         $choices = [];
 

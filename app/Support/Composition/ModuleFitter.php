@@ -18,6 +18,9 @@ use Throwable;
  */
 final class ModuleFitter
 {
+    /** An image is not measured by what it draws: it fills the rectangle it is given, of any size. */
+    private const ImageModule = 'image';
+
     /** Spare pixels kept on the open sides of a text box so a longer value is not cut. */
     private const Slack = 6;
 
@@ -50,6 +53,10 @@ final class ModuleFitter
      */
     public function minimumSize(string $module, array $parameters = []): array
     {
+        if ($module === self::ImageModule) {
+            return ['w' => 1, 'h' => 1];
+        }
+
         return $this->naturalSize($module, $parameters);
     }
 
@@ -63,6 +70,10 @@ final class ModuleFitter
 
         if ($prepared === null) {
             return [];
+        }
+
+        if ($module === self::ImageModule) {
+            return $this->stretched($prepared['items'], $x, $y, $w, $h);
         }
 
         $parameters = $prepared['parameters'];
@@ -83,6 +94,24 @@ final class ModuleFitter
         $offsetY = $y + intdiv($h - ($drawn[3] - $drawn[1] + 1), 2) - $drawn[1];
 
         return $this->blueprints($items, $offsetX, $offsetY, $canvasWidth, $canvasHeight);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return list<ModuleElementBlueprint>
+     */
+    private function stretched(array $items, int $x, int $y, int $w, int $h): array
+    {
+        return array_map(fn (array $item): ModuleElementBlueprint => new ModuleElementBlueprint(
+            elementType: $item['element_type'],
+            positionX: $x,
+            positionY: $y,
+            width: $w,
+            height: $h,
+            color: $item['color'],
+            data: $item['data'],
+            sortOrder: 0,
+        ), $items);
     }
 
     /**

@@ -5,6 +5,8 @@ namespace App\Support\Modules;
 use App\Models\Composition;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Preview\ModulePreview;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * Resolves the module form into the parameters {@see ContentModuleSync} already understands.
@@ -94,7 +96,8 @@ final class ContentModuleFormState
                 continue;
             }
 
-            $path = collect($parameters[$key])->first(fn (mixed $value): bool => is_string($value) && $value !== '');
+            $path = collect($parameters[$key])->first(fn (mixed $value): bool => is_string($value) && $value !== '')
+                ?? $this->previewCopy(collect($parameters[$key])->first(fn (mixed $value): bool => $value instanceof TemporaryUploadedFile));
 
             if ($path === null) {
                 unset($parameters[$key]);
@@ -104,6 +107,33 @@ final class ContentModuleFormState
         }
 
         return $parameters;
+    }
+
+    /**
+     * A file just uploaded is not stored until the form is saved: copy it (once, the name is derived from
+     * the upload) next to the stored images so that the preview can render it right away.
+     */
+    private function previewCopy(?TemporaryUploadedFile $file): ?string
+    {
+        if ($file === null) {
+            return null;
+        }
+
+        $disk = Storage::disk((string) config('display.image_disk', 'local'));
+        $path = trim((string) config('display.image_directory', 'display-images'), '/')
+            .'/previews/'.sha1($file->getFilename()).'.'.($file->guessExtension() ?: 'png');
+
+        if (! $disk->exists($path)) {
+            $contents = $file->get();
+
+            if ($contents === false || $contents === '' || $contents === null) {
+                return null;
+            }
+
+            $disk->put($path, $contents);
+        }
+
+        return $path;
     }
 
     /**

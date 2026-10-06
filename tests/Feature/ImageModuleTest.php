@@ -191,6 +191,23 @@ class ImageModuleTest extends TestCase
     }
 
     #[Test]
+    public function an_image_saved_before_the_rotation_existed_still_shows_its_settings(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $content = app(ContentModuleSync::class)->sync(Content::factory()->create(), 'image', ['path' => 'display-images/old.png', 'fit' => 'contain']);
+        $content->update(['settings' => ['module' => 'image', 'parameters' => ['fit' => 'contain', 'path' => 'display-images/old.png', 'color' => '#FFFFFF']]]);
+
+        Storage::disk('local')->put('display-images/old.png', UploadedFile::fake()->image('old.png', 64, 32)->getContent());
+
+        Livewire::test(EditContent::class, ['record' => $content->getRouteKey()])
+            ->assertSee('Ajustement')->assertSee('Couleur du cadre')->assertSee('Pivoter vers la gauche')
+            ->assertFormSet(['preset' => 'picture', 'module' => 'image', 'parameters.fit' => 'contain'])
+            ->assertFormFieldExists('parameters.fit')
+            ->assertFormFieldExists('parameters.rotation')
+            ->assertFormFieldExists('parameters.path');
+    }
+
+    #[Test]
     public function the_form_keeps_only_the_path_of_a_stored_file(): void
     {
         $formState = app(ContentModuleFormState::class);

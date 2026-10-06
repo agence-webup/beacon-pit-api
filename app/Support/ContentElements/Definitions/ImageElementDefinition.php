@@ -5,6 +5,7 @@ namespace App\Support\ContentElements\Definitions;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\ContentElementType;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Validation\Rule;
 
 final class ImageElementDefinition extends AbstractContentElementDefinition
 {
@@ -23,6 +24,7 @@ final class ImageElementDefinition extends AbstractContentElementDefinition
             'path' => null,
             'url' => null,
             'fit' => 'contain',
+            'rotation' => 0,
             'opacity' => 1.0,
         ];
     }
@@ -37,6 +39,7 @@ final class ImageElementDefinition extends AbstractContentElementDefinition
             'path' => $this->optionalStringRules(512),
             'url' => ['nullable', 'string', 'max:2048', 'url'],
             'fit' => $this->optionalInRules(['contain', 'cover', 'fill', 'none']),
+            'rotation' => ['nullable', 'integer', Rule::in([0, 90, 180, 270])],
             'opacity' => $this->optionalOpacityRules(),
         ];
     }
@@ -79,6 +82,18 @@ final class ImageElementDefinition extends AbstractContentElementDefinition
                     'cover' => 'Couvrir',
                     'fill' => 'Remplir',
                     'none' => 'Aucun',
+                ],
+            ],
+            [
+                'key' => 'rotation',
+                'component' => FilamentFieldType::Select,
+                'label' => 'Rotation',
+                'default' => 0,
+                'options' => [
+                    0 => '0°',
+                    90 => '90° vers la droite',
+                    180 => '180°',
+                    270 => '90° vers la gauche',
                 ],
             ],
             [
