@@ -191,7 +191,10 @@
                 },
                 // One line per pixel boundary, so each square of the grid is one pixel of the panel.
                 get gridSvg() {
-                    const { width: W, height: H } = this.size;
+                    const {
+                        width: W,
+                        height: H
+                    } = this.size;
                     let d = '';
                     for (let x = 1; x < W; x++) d += `M${x} 0V${H}`;
                     for (let y = 1; y < H; y++) d += `M0 ${y}H${W}`;
@@ -211,7 +214,10 @@
                     });
                     this.$watch('target', () => this.$nextTick(measure));
                     this.widgets.filter(w => w.kind === 'module').forEach(w => {
-                        w.params = { ...this.defaultsOf(w.module), ...(w.params || {}) };
+                        w.params = {
+                            ...this.defaultsOf(w.module),
+                            ...(w.params || {})
+                        };
                         this.loadLimits(w);
                     });
                     this.refresh();
@@ -254,7 +260,8 @@
                     return (this.modules.find(m => m.key === widget.module) || {}).fields || [];
                 },
                 async loadLimits(widget) {
-                    const size = await this.$wire.moduleSize(widget.module, JSON.parse(JSON.stringify(widget.params)));
+                    const size = await this.$wire.moduleSize(widget.module, JSON.parse(JSON.stringify(widget
+                        .params)));
                     this.limits[widget.id] = {
                         w: size.minW,
                         h: size.minH
@@ -265,7 +272,8 @@
                 async setParam(key, value) {
                     const widget = this.sel;
                     if (!widget) return;
-                    const before = this.limits[widget.id], rect = this.px(widget);
+                    const before = this.limits[widget.id],
+                        rect = this.px(widget);
                     const wasFramed = before && rect.w === before.w && rect.h === before.h;
                     widget.params[key] = value;
                     const size = await this.loadLimits(widget);
@@ -555,12 +563,12 @@
 
             <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
                 <x-filament::button x-on:click="save()">Enregistrer</x-filament::button>
-                <label style="font-size:.85rem;display:flex;gap:.35rem;align-items:center;"><input type="checkbox"
-                        x-model="showGrid"> Grille de pixels</label>
                 @if ($editorState['id'])
                     <x-filament::button color="danger" outlined wire:click="deleteComposition({{ $editorState['id'] }})"
                         wire:confirm="Supprimer cette composition ?">Supprimer</x-filament::button>
                 @endif
+                <label style="font-size:.85rem;display:flex;gap:.35rem;align-items:center;"><input type="checkbox"
+                        x-model="showGrid"> Grille de pixels</label>
             </div>
             <p class="ce-hint">Glissez les éléments, tirez les poignées pour redimensionner, flèches du clavier pour
                 décaler d’un pixel, Suppr pour retirer. Les positions sont relatives : changez la taille d’affichage
@@ -620,9 +628,12 @@
 
                                     <template x-if="f.component === 'select' && Array.isArray(f.default)">
                                         <div style="display:flex;flex-direction:column;gap:.15rem;">
-                                            <template x-for="(optionLabel, optionKey) in f.options" :key="optionKey">
+                                            <template x-for="(optionLabel, optionKey) in f.options"
+                                                :key="optionKey">
                                                 <span style="display:flex;gap:.35rem;align-items:center;">
-                                                    <input type="checkbox" :checked="(sel.params[f.key] || []).includes(optionKey)" x-on:change="toggleParam(f.key, optionKey)">
+                                                    <input type="checkbox"
+                                                        :checked="(sel.params[f.key] || []).includes(optionKey)"
+                                                        x-on:change="toggleParam(f.key, optionKey)">
                                                     <span x-text="optionLabel"></span>
                                                 </span>
                                             </template>
@@ -631,26 +642,36 @@
 
                                     <template x-if="f.component === 'select' && !Array.isArray(f.default)">
                                         <select class="ce-input" x-on:change="setParam(f.key, $event.target.value)">
-                                            <template x-for="(optionLabel, optionKey) in f.options" :key="optionKey">
-                                                <option :value="optionKey" :selected="String(sel.params[f.key]) === String(optionKey)" x-text="optionLabel"></option>
+                                            <template x-for="(optionLabel, optionKey) in f.options"
+                                                :key="optionKey">
+                                                <option :value="optionKey"
+                                                    :selected="String(sel.params[f.key]) === String(optionKey)"
+                                                    x-text="optionLabel"></option>
                                             </template>
                                         </select>
                                     </template>
 
                                     <template x-if="f.component === 'toggle'">
-                                        <input type="checkbox" :checked="!!sel.params[f.key]" x-on:change="setParam(f.key, $event.target.checked)">
+                                        <input type="checkbox" :checked="!!sel.params[f.key]"
+                                            x-on:change="setParam(f.key, $event.target.checked)">
                                     </template>
 
                                     <template x-if="f.component === 'textarea'">
-                                        <textarea class="ce-input" rows="3" :value="sel.params[f.key]" x-on:change="setParam(f.key, $event.target.value)"></textarea>
+                                        <textarea class="ce-input" rows="3" :value="sel.params[f.key]"
+                                            x-on:change="setParam(f.key, $event.target.value)"></textarea>
                                     </template>
 
                                     <template x-if="['text', 'color'].includes(f.component)">
-                                        <input type="text" class="ce-input" :placeholder="f.component === 'color' ? '#FFFFFF' : ''" :value="sel.params[f.key]" x-on:change="setParam(f.key, $event.target.value)">
+                                        <input type="text" class="ce-input"
+                                            :placeholder="f.component === 'color' ? '#FFFFFF' : ''"
+                                            :value="sel.params[f.key]"
+                                            x-on:change="setParam(f.key, $event.target.value)">
                                     </template>
 
                                     <template x-if="f.component === 'number'">
-                                        <input type="number" class="ce-input" :min="f.min" :max="f.max" :step="f.step || 1" :value="sel.params[f.key]" x-on:change="setParam(f.key, $event.target.value === '' ? null : Number($event.target.value))">
+                                        <input type="number" class="ce-input" :min="f.min"
+                                            :max="f.max" :step="f.step || 1" :value="sel.params[f.key]"
+                                            x-on:change="setParam(f.key, $event.target.value === '' ? null : Number($event.target.value))">
                                     </template>
 
                                     <span class="ce-hint" x-show="f.helperText" x-text="f.helperText"></span>
