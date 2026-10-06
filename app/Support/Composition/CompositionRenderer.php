@@ -188,7 +188,7 @@ final class CompositionRenderer
                 'module' => $module,
                 'params' => $widget['kind'] === 'module' ? $this->moduleParameters((string) $module, $widget['params'] ?? []) : [],
                 'text' => is_string($widget['text'] ?? null) ? mb_substr($widget['text'], 0, 60) : '',
-                'color' => is_string($widget['color'] ?? null) && preg_match('/^#[0-9A-Fa-f]{6}$/', $widget['color']) === 1 ? $widget['color'] : '#FFFFFF',
+                'color' => is_string($widget['color'] ?? null) && preg_match('/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/', $widget['color']) === 1 ? $widget['color'] : '#FFFFFF',
                 'size' => in_array($size, self::TextSizes, true) ? $size : 8,
                 'align' => in_array($widget['align'] ?? null, self::Aligns, true) ? $widget['align'] : 'center',
                 'x' => $x,

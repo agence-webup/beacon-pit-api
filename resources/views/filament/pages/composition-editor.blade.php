@@ -614,8 +614,17 @@
                     </template>
 
                     <label class="ce-field" x-show="sel.kind !== 'module'">Couleur
-                        <input type="color" x-bind:value="sel.color"
-                            x-on:input="field('color', $event.target.value)" style="width:100%;height:2rem;">
+                        <div style="display:flex;gap:.5rem;align-items:center;">
+                            <input type="color" x-bind:value="sel.color.slice(0, 7)"
+                                x-on:input="field('color', $event.target.value + sel.color.slice(7))"
+                                style="width:2.5rem;height:2rem;flex:none;">
+                            <input type="text" class="ce-input" placeholder="#RRGGBB ou #RRGGBBAA" maxlength="9"
+                                x-bind:value="sel.color.toUpperCase()"
+                                x-on:change="/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/.test($event.target.value.trim())
+                                    ? field('color', $event.target.value.trim())
+                                    : $event.target.value = sel.color.toUpperCase()">
+                        </div>
+                        <span class="ce-hint">Les 2 derniers chiffres (optionnels) règlent la transparence : FF opaque, 80 moitié, 00 invisible.</span>
                     </label>
 
                     <template x-if="sel.kind === 'module'">
