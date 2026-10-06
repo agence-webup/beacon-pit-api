@@ -5,7 +5,7 @@ namespace App\Filament\Resources\DisplayHistories;
 use App\Filament\Resources\DisplayHistories\Pages\ListDisplayHistories;
 use App\Filament\Resources\DisplayHistories\Tables\DisplayHistoriesTable;
 use App\Models\DisplayHistory;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -25,7 +25,7 @@ class DisplayHistoryResource extends Resource
 
     protected static ?string $navigationLabel = 'Historique';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Donnees;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Donnees;
 
     protected static ?int $navigationSort = 30;
 

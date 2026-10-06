@@ -1,4 +1,4 @@
-# Navigation Filament — LED Panel API
+# Navigation Filament — Beacon Pit API
 
 Ce document décrit la structure de navigation prévue pour l’administration. **Seules les entrées dont la Resource ou la Page existe apparaissent dans Filament** ; les groupes vides ne sont pas affichés.
 
@@ -8,7 +8,7 @@ Ce document décrit la structure de navigation prévue pour l’administration. 
 2. **Données** — événements, commandes, historique des affichages  
 3. **Système** — utilisateurs, configuration  
 
-L’ordre des groupes est défini par l’enum `App\Support\Filament\LedPanelNavigationGroup` et enregistré sur le panel admin.
+L’ordre des groupes est défini par l’enum `App\Support\Filament\BeaconPitNavigationGroup` et enregistré sur le panel admin.
 
 ## Conventions par entrée
 
@@ -17,10 +17,10 @@ Référence centralisée : `App\Support\Filament\ResourceNavigation::conventions
 Lors de la création d’une Resource Filament, appliquer par exemple :
 
 ```php
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use Filament\Support\Icons\Heroicon;
 
-protected static string | UnitEnum | null $navigationGroup = LedPanelNavigationGroup::Administration;
+protected static string | UnitEnum | null $navigationGroup = BeaconPitNavigationGroup::Administration;
 
 protected static ?string $navigationLabel = 'Displays';
 

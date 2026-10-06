@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use App\Support\PlaylistDirection;
 use App\Support\Settings\Settings;
 use BackedEnum;
@@ -31,7 +31,7 @@ class Configuration extends Page
 
     protected static ?string $slug = 'configuration';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Systeme;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
 
     protected static ?int $navigationSort = 20;
 

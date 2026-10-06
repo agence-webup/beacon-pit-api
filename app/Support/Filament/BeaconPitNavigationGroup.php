@@ -12,7 +12,7 @@ use Filament\Support\Contracts\HasLabel;
  * pour fixer l’ordre dès qu’une Resource ou Page déclare un groupe.
  * Les groupes sans entrée ne s’affichent pas dans la barre latérale.
  */
-enum LedPanelNavigationGroup: string implements HasLabel
+enum BeaconPitNavigationGroup: string implements HasLabel
 {
     case Administration = 'Administration';
     case Donnees = 'Données';

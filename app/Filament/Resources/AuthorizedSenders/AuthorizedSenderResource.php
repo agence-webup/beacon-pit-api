@@ -8,7 +8,7 @@ use App\Filament\Resources\AuthorizedSenders\Pages\ListAuthorizedSenders;
 use App\Filament\Resources\AuthorizedSenders\Schemas\AuthorizedSenderForm;
 use App\Filament\Resources\AuthorizedSenders\Tables\AuthorizedSendersTable;
 use App\Models\AuthorizedSender;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -26,7 +26,7 @@ class AuthorizedSenderResource extends Resource
 
     protected static ?string $navigationLabel = 'Émetteurs';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Systeme;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
 
     protected static ?int $navigationSort = 15;
 

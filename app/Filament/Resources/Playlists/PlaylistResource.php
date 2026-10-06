@@ -12,7 +12,7 @@ use App\Filament\Resources\Playlists\Schemas\PlaylistForm;
 use App\Filament\Resources\Playlists\Schemas\PlaylistInfolist;
 use App\Filament\Resources\Playlists\Tables\PlaylistsTable;
 use App\Models\Playlist;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -31,7 +31,7 @@ class PlaylistResource extends Resource
 
     protected static ?string $navigationLabel = 'Playlists';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
 
     protected static ?int $navigationSort = 30;
 

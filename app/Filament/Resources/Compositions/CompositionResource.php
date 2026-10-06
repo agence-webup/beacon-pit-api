@@ -7,7 +7,7 @@ use App\Filament\Resources\Compositions\Pages\ListCompositions;
 use App\Filament\Resources\Compositions\Pages\ViewComposition;
 use App\Models\Composition;
 use App\Support\Composition\CompositionRenderer;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
@@ -33,7 +33,7 @@ class CompositionResource extends Resource
 
     protected static ?string $navigationLabel = 'Compositions';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
 
     protected static ?int $navigationSort = 35;
 

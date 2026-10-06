@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use App\Support\Filament\ResourceNavigation;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -12,7 +12,7 @@ class ResourceNavigationTest extends TestCase
     #[Test]
     public function navigation_groups_are_ordered_for_the_admin_panel(): void
     {
-        $cases = LedPanelNavigationGroup::cases();
+        $cases = BeaconPitNavigationGroup::cases();
 
         $this->assertSame('Administration', $cases[0]->getLabel());
         $this->assertSame('Données', $cases[1]->getLabel());

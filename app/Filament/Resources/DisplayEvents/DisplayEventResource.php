@@ -5,7 +5,7 @@ namespace App\Filament\Resources\DisplayEvents;
 use App\Filament\Resources\DisplayEvents\Pages\ListDisplayEvents;
 use App\Filament\Resources\DisplayEvents\Tables\DisplayEventsTable;
 use App\Models\DisplayEvent;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -26,7 +26,7 @@ class DisplayEventResource extends Resource
 
     protected static ?string $navigationLabel = 'Journal des diffusions';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Donnees;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Donnees;
 
     protected static ?int $navigationSort = 10;
 

@@ -11,7 +11,7 @@ use App\Filament\Resources\Displays\Schemas\DisplayForm;
 use App\Filament\Resources\Displays\Schemas\DisplayInfolist;
 use App\Filament\Resources\Displays\Tables\DisplaysTable;
 use App\Models\Display;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -30,7 +30,7 @@ class DisplayResource extends Resource
 
     protected static ?string $navigationLabel = 'Displays';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
 
     protected static ?int $navigationSort = 10;
 

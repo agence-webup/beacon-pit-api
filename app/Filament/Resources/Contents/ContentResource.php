@@ -11,7 +11,7 @@ use App\Filament\Resources\Contents\Schemas\ContentForm;
 use App\Filament\Resources\Contents\Schemas\ContentInfolist;
 use App\Filament\Resources\Contents\Tables\ContentsTable;
 use App\Models\Content;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use App\Support\Modules\ContentModuleFormState;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -31,7 +31,7 @@ class ContentResource extends Resource
 
     protected static ?string $navigationLabel = 'Contenus';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
 
     protected static ?int $navigationSort = 20;
 

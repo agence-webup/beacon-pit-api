@@ -2,7 +2,7 @@
 
 namespace App\Providers\Filament;
 
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -33,7 +33,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
-            ->navigationGroups(LedPanelNavigationGroup::class)
+            ->navigationGroups(BeaconPitNavigationGroup::class)
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<style>
                 .fi-grid-col:has(.stretch-section), .fi-sc-component:has(.stretch-section), .fi-sc-component:has(.stretch-section) > div, .stretch-section, .stretch-section > .fi-section { height: 100%; }
             </style>')

@@ -1,4 +1,4 @@
-# LED Panel API
+# Beacon Pit API
 
 API et backend Laravel destinés à piloter et administrer un panneau LED connecté à un Raspberry Pi. Laravel gère le métier, l’administration et le choix des contenus affichés ; le service Node.js sur le Raspberry reste responsable de la communication matérielle et du rendu sur la matrice.
 
@@ -101,7 +101,7 @@ Les autres comptes se créent ensuite depuis l'admin (Système → Utilisateurs)
 
 1. Admin → **Displays** → créer le display (son `identifier`, ex. `panel-64x32`).
 2. Page d'édition du display → bloc **Connexion** → **Générer un token** (ou le token affiché à la création). Il n'est affiché qu'une fois : le copier.
-3. Le coller dans le `.env` **du Raspberry** (`DISPLAY_IDENTIFIER`, `DISPLAY_TOKEN`, `LARAVEL_WS_URL=ws://<ip-du-mac>:8080/ws`), en SSH avec `nano ~/led-panel-node/.env`. Pas-à-pas complet (SSH, copie du projet, `.env`, service) : [`led-panel-node/README.md`](../led-panel-node/README.md#installation-sur-le-raspberry-une-seule-fois).
+3. Le coller dans le `.env` **du Raspberry** (`DISPLAY_IDENTIFIER`, `DISPLAY_TOKEN`, `LARAVEL_WS_URL=ws://<ip-du-mac>:8080/ws`), en SSH avec `nano ~/beaconpit-node/.env`. Pas-à-pas complet (SSH, copie du projet, `.env`, service) : [`beaconpit-node/README.md`](../beaconpit-node/README.md#installation-sur-le-raspberry-une-seule-fois).
 
 Cette clé est propre à un panneau. Les clés des systèmes externes (revendeurs, domotique…) sont d'une autre nature : voir [`docs/api-senders.md`](docs/api-senders.md).
 
@@ -119,7 +119,7 @@ Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défau
 ./vendor/bin/sail logs -f display-websocket
 ```
 
-Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, vérifier que le service `display-websocket` tourne (`sail ps`). Checklist complète (SSH, Cursor, dépannage) : README de `led-panel-node`.
+Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, vérifier que le service `display-websocket` tourne (`sail ps`). Checklist complète (SSH, Cursor, dépannage) : README de `beaconpit-node`.
 
 Pour afficher un contenu, utiliser l'admin : l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) (avec une durée optionnelle ; équivalent de `display:send`, voir « Note pour le dev ») ; **Effacer le panneau** (page d'un display) le remet au noir.
 
@@ -177,7 +177,7 @@ Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur les displa
 
 ### Transitions
 
-Laravel choisit la transition et l'ajoute au message (`transition`, voir `led-panel-node/PROJECT_CONTEXT.md`) ; le Raspberry joue l'animation, le glissement se faisant par fractions de pixel pour rester fluide.
+Laravel choisit la transition et l'ajoute au message (`transition`, voir `beaconpit-node/PROJECT_CONTEXT.md`) ; le Raspberry joue l'animation, le glissement se faisant par fractions de pixel pour rester fluide.
 
 | Situation | Transition |
 | --- | --- |

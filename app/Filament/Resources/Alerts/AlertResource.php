@@ -5,7 +5,7 @@ namespace App\Filament\Resources\Alerts;
 use App\Filament\Resources\Alerts\Pages\ListAlerts;
 use App\Filament\Resources\Alerts\Tables\AlertsTable;
 use App\Models\Alert;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -25,7 +25,7 @@ class AlertResource extends Resource
 
     protected static ?string $navigationLabel = 'Alertes';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
 
     protected static ?int $navigationSort = 40;
 

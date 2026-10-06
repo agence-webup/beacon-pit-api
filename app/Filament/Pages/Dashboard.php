@@ -7,7 +7,7 @@ use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * Accueil de l’administration LED Panel.
+ * Accueil de l’administration Beacon Pit.
  *
  * Les tuiles de chiffres clés sont dans {@see PanelStatsOverview}.
  */
@@ -15,7 +15,7 @@ class Dashboard extends BaseDashboard
 {
     protected static ?string $navigationLabel = 'Tableau de bord';
 
-    protected static ?string $title = 'Administration LED Panel';
+    protected static ?string $title = 'Administration Beacon Pit';
 
     public function getSubheading(): string|Htmlable|null
     {

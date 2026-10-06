@@ -9,7 +9,7 @@ use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
 use App\Policies\UserPolicy;
-use App\Support\Filament\LedPanelNavigationGroup;
+use App\Support\Filament\BeaconPitNavigationGroup;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -30,7 +30,7 @@ class UserResource extends Resource
 
     protected static ?string $navigationLabel = 'Utilisateurs';
 
-    protected static string|UnitEnum|null $navigationGroup = LedPanelNavigationGroup::Systeme;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
 
     protected static ?int $navigationSort = 10;
 

@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * One protocol v1 display message, the shape led-panel-node renders onto the matrix.
+ * One protocol v1 display message, the shape beaconpit-node renders onto the matrix.
  */
 final class DisplayPayload
 {

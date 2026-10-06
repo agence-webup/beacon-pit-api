@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | The Raspberry Pi opens this socket. Laravel never dials the device.
-    | The path and message shapes match led-panel-node protocol v1.
+    | The path and message shapes match beaconpit-node protocol v1.
     |
     */
 
