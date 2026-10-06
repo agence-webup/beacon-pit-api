@@ -14,6 +14,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -68,6 +70,16 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->options(PlaylistDisplayMode::labels())
                     ->required()
                     ->native(false)
+                    ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set): void {
+                        if (! in_array($state, [PlaylistDisplayMode::Fade, PlaylistDisplayMode::Slide], true)) {
+                            $set('speed', null);
+                        }
+
+                        if ($state !== PlaylistDisplayMode::Slide) {
+                            $set('direction', null);
+                        }
+                    })
                     ->default(PlaylistDisplayMode::Static)
                     ->helperText('Transition jouée à l’entrée du contenu. Statique : le contenu apparaît d’un coup.')
                     ->rules([
@@ -79,6 +91,7 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->options(PlaylistDirection::labels())
                     ->nullable()
                     ->native(false)
+                    ->visible(fn (Get $get): bool => $get('display_mode') === PlaylistDisplayMode::Slide)
                     ->rules([
                         Rule::in(PlaylistDirection::all()),
                     ]),
@@ -88,7 +101,8 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->numeric()
                     ->integer()
                     ->minValue(1)
-                    ->nullable(),
+                    ->nullable()
+                    ->visible(fn (Get $get): bool => in_array($get('display_mode'), [PlaylistDisplayMode::Fade, PlaylistDisplayMode::Slide], true)),
                 Toggle::make('enabled')
                     ->label('Activé')
                     ->default(true),
