@@ -15,6 +15,7 @@ return new class extends Migration
             $table->string('content_name')->nullable();
             $table->text('message')->nullable();
             $table->timestamp('created_at')->useCurrent();
+            $table->foreignId('display_history_id')->nullable()->constrained('display_histories')->nullOnDelete();
 
             $table->index(['display_id', 'id']);
         });

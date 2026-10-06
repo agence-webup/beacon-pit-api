@@ -8,22 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('consumption_readings', function (Blueprint $table) {
+        Schema::create('domotics_readings', function (Blueprint $table) {
             $table->id();
             $table->foreignId('authorized_sender_id')->constrained()->cascadeOnDelete();
-            $table->string('location');
-            $table->string('kind');
-            $table->decimal('value', 12, 3);
-            $table->string('unit', 16);
+            $table->string('location', 100);
+            $table->string('metric', 20);
+            $table->decimal('value', 8, 2);
             $table->timestamp('measured_at');
             $table->timestamps();
 
-            $table->index(['authorized_sender_id', 'location', 'measured_at'], 'consumption_sender_location_measured_index');
+            $table->unique(['authorized_sender_id', 'location', 'metric']);
+            $table->index(['metric', 'measured_at']);
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('consumption_readings');
+        Schema::dropIfExists('domotics_readings');
     }
 };

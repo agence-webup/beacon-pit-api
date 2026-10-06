@@ -8,22 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('displays', function (Blueprint $table) {
+        Schema::create('authorized_senders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('identifier')->unique();
-            $table->string('token_hash')->nullable();
-            $table->unsignedSmallInteger('width')->default(64);
-            $table->unsignedSmallInteger('height')->default(32);
+            $table->string('type')->default('other');
+            $table->string('token_hash', 64)->unique();
+            $table->string('token_prefix', 12)->nullable();
+            $table->json('abilities');
             $table->boolean('enabled')->default(true);
-            $table->timestamp('last_seen_at')->nullable();
+            $table->timestamp('last_used_at')->nullable();
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('displays');
+        Schema::dropIfExists('authorized_senders');
     }
 };
