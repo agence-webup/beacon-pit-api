@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Displays\Schemas;
 
+use App\Filament\Actions\DisplayActions;
 use App\Support\PlaylistDirection;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -19,6 +21,7 @@ class DisplayForm
         return $schema
             ->components([
                 Section::make('Informations générales')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextInput::make('name')
                             ->label('Nom')
@@ -33,6 +36,7 @@ class DisplayForm
                             ->helperText('Identifiant technique du Raspberry (ex. display-01).'),
                     ]),
                 Section::make('Matériel')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextInput::make('width')
                             ->label('Largeur')
@@ -50,9 +54,11 @@ class DisplayForm
                             ->default(32),
                         Toggle::make('enabled')
                             ->label('Activé')
-                            ->default(true),
+                            ->default(true)
+                            ->columnSpanFull(),
                     ])
-                    ->columns(2),
+                    ->columns(2)
+                    ->extraAttributes(['class' => 'stretch-section']),
                 Section::make('Luminosité')
                     ->schema([
                         TextInput::make('brightness')
@@ -66,9 +72,10 @@ class DisplayForm
                             ->default(100),
                         Toggle::make('night_mode_enabled')
                             ->label('Mode nuit')
-                            ->helperText('Baisse ou éteint le panneau pendant une plage horaire (heure de Paris).')
+                            ->helperText('Baisse ou éteint le panneau la nuit (heure de Paris).')
                             ->live()
-                            ->default(false),
+                            ->default(false)
+                            ->columnSpanFull(),
                         TimePicker::make('night_starts_at')
                             ->label('Début de la nuit')
                             ->seconds(false)
@@ -98,9 +105,10 @@ class DisplayForm
                             ->default(0)
                             ->visible(fn (Get $get): bool => (bool) $get('night_mode_enabled')),
                     ])
-                    ->columns(2),
+                    ->columns(2)
+                    ->extraAttributes(['class' => 'stretch-section']),
                 Section::make('Transition par défaut')
-                    ->description('Jouée quand l’affichage fixe de ce panneau change (envoi manuel, effacement, retour après un affichage temporaire). Les contenus d’une playlist gardent la leur ; les alertes apparaissent toujours d’un coup.')
+                    ->description('Jouée quand l’affichage fixe du panneau change. Les alertes apparaissent toujours d’un coup.')
                     ->schema([
                         Select::make('transition_type')
                             ->label('Transition')
@@ -109,13 +117,14 @@ class DisplayForm
                                 'slide' => 'Glissement',
                                 'none' => 'Aucune (changement d’un coup)',
                             ])
-                            ->placeholder('Réglage du système')
+                            ->placeholder('Réglage système')
                             ->native(false)
-                            ->live(),
+                            ->live()
+                            ->columnSpanFull(),
                         Select::make('transition_direction')
                             ->label('Direction')
                             ->options(PlaylistDirection::labels())
-                            ->placeholder('Réglage du système')
+                            ->placeholder('Réglage système')
                             ->native(false)
                             ->visible(fn (Get $get): bool => $get('transition_type') === 'slide'),
                         TextInput::make('transition_duration_ms')
@@ -125,22 +134,35 @@ class DisplayForm
                             ->minValue(100)
                             ->maxValue(3000)
                             ->suffix('ms')
-                            ->placeholder('Réglage du système')
+                            ->placeholder('Réglage système')
                             ->visible(fn (Get $get): bool => in_array($get('transition_type'), ['fade', 'slide'], true)),
                     ])
-                    ->columns(3),
+                    ->columns(2)
+                    ->extraAttributes(['class' => 'stretch-section']),
                 Section::make('Connexion')
+                    ->columnSpanFull()
                     ->schema([
-                        Placeholder::make('websocket_token')
+                        Placeholder::make('websocket_token_notice')
                             ->hiddenLabel()
-                            ->content('Le token du Raspberry se génère depuis l’édition du display. Il n’est affiché qu’une seule fois.'),
+                            ->content('Le token du Raspberry sera généré avec le display et affiché une seule fois.')
+                            ->visibleOn('create'),
+                        TextInput::make('token_prefix')
+                            ->label('Token actuel')
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(fn ($record): string => $record?->maskedToken() ?? 'Aucun token')
+                            ->helperText('Seul le début est conservé, pour reconnaître le token. Le token complet n’est affiché qu’à sa création.')
+                            ->visibleOn('edit'),
                         TextInput::make('last_seen_at')
                             ->label('Dernière activité')
                             ->disabled()
                             ->dehydrated(false)
                             ->formatStateUsing(fn ($record): string => $record?->lastSeenLabel() ?? 'Jamais connecté')
                             ->visibleOn('edit'),
-                    ]),
+                        Actions::make([DisplayActions::generateToken()])->key('token_actions')
+                            ->visibleOn('edit'),
+                    ])
+                    ->columns(2),
             ]);
     }
 }

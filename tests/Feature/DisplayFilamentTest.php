@@ -9,6 +9,7 @@ use App\Filament\Resources\Displays\Pages\ViewDisplay;
 use App\Models\Display;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -75,8 +76,12 @@ class DisplayFilamentTest extends TestCase
             'width' => 64,
             'height' => 32,
             'enabled' => 1,
-            'token_hash' => null,
         ]);
+
+        $display = Display::query()->where('identifier', 'display-01')->sole();
+        $this->assertNotNull($display->token_hash);
+        $this->assertSame($display->token_prefix.str_repeat('*', 34), $display->maskedToken());
+        $this->assertSame(6, strlen($display->token_prefix));
     }
 
     #[Test]
@@ -199,8 +204,8 @@ class DisplayFilamentTest extends TestCase
 
         try {
             Livewire::test(EditDisplay::class, ['record' => $display->getRouteKey()])
-                ->callAction('generateDisplayToken')
-                ->assertNotified('Token du Raspberry');
+                ->callAction(TestAction::make('generateDisplayToken')->schemaComponent('token_actions'))
+                ->assertDispatched('token-generated', title: 'Token de « Panneau hall »', token: $plainText);
         } finally {
             Str::createRandomStringsNormally();
         }
@@ -211,7 +216,7 @@ class DisplayFilamentTest extends TestCase
         $this->assertNotSame($plainText, $display->token_hash);
 
         Livewire::test(ViewDisplay::class, ['record' => $display->getRouteKey()])
-            ->assertSee('Configuré')
+            ->assertSee(substr($plainText, 0, 6).str_repeat('*', 34))
             ->assertDontSee($plainText)
             ->assertDontSee($display->token_hash);
     }

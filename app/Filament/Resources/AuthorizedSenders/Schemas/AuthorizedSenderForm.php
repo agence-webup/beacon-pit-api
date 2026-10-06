@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\AuthorizedSenders\Schemas;
 
+use App\Filament\Actions\SenderActions;
 use App\Support\SenderAbility;
 use App\Support\SenderType;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -46,12 +48,23 @@ class AuthorizedSenderForm
                             ->native(false),
                         Toggle::make('enabled')
                             ->label('Activé')
-                            ->helperText('Un émetteur désactivé est refusé (401) sans perdre sa clé.')
+                            ->helperText('Désactivé : refusé (401), clé conservée.')
                             ->default(true),
                     ])
                     ->columns(2),
+                Section::make('Clé d’accès')
+                    ->schema([
+                        TextInput::make('token_prefix')
+                            ->label('Clé actuelle')
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->formatStateUsing(fn ($record): string => $record?->maskedToken() ?? 'Aucune clé')
+                            ->helperText('Seul le début est conservé, pour reconnaître la clé.'),
+                        Actions::make([SenderActions::regenerateTokenInForm()])->key('token_actions'),
+                    ])
+                    ->visibleOn('edit'),
                 Section::make('Autorisations')
-                    ->description('Les endpoints que cet émetteur peut appeler. Une autre ressource répond 403.')
+                    ->description('Les endpoints que cet émetteur peut appeler (sinon : 403).')
                     ->schema([
                         CheckboxList::make('abilities')
                             ->label('Peut envoyer')

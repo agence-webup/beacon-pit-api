@@ -29,6 +29,10 @@ class DisplaysTable
                     ->label('Dimensions')
                     ->state(fn (Display $record): string => $record->formattedDimensions())
                     ->sortable(query: fn ($query, string $direction) => $query->orderBy('width', $direction)->orderBy('height', $direction)),
+                TextColumn::make('token_prefix')
+                    ->label('Token')
+                    ->state(fn (Display $record): string => $record->maskedToken() ?? '—')
+                    ->fontFamily('mono'),
                 IconColumn::make('enabled')
                     ->label('Activé')
                     ->boolean(),

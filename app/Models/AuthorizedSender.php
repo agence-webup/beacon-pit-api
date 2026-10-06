@@ -27,6 +27,10 @@ class AuthorizedSender extends Model
     /** @use HasFactory<AuthorizedSenderFactory> */
     use HasFactory;
 
+    public const TOKEN_LENGTH = 52;
+
+    public const TOKEN_PREFIX_LENGTH = 10;
+
     /**
      * @return array<string, string>
      */
@@ -91,11 +95,22 @@ class AuthorizedSender extends Model
      */
     public function generateToken(): string
     {
-        $plainText = 'lps_'.Str::random(48);
+        $plainText = 'lps_'.Str::random(self::TOKEN_LENGTH - 4);
 
-        $this->forceFill(['token_hash' => hash('sha256', $plainText)])->save();
+        $this->forceFill([
+            'token_hash' => hash('sha256', $plainText),
+            'token_prefix' => substr($plainText, 0, self::TOKEN_PREFIX_LENGTH),
+        ])->save();
 
         return $plainText;
+    }
+
+    /**
+     * The start of the key followed by stars, to tell several keys apart without exposing any.
+     */
+    public function maskedToken(): ?string
+    {
+        return $this->token_prefix === null ? null : $this->token_prefix.str_repeat('*', self::TOKEN_LENGTH - self::TOKEN_PREFIX_LENGTH);
     }
 
     /**

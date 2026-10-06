@@ -42,7 +42,7 @@ http://localhost/admin/login
 
 ### Entités métier
 
-**Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. Le Raspberry s'authentifie en WebSocket avec l'`identifier` du display et un token, généré depuis l'édition du display (action « Générer un token », affiché une seule fois, seul son hash SHA-256 est stocké). Un display a aussi une **luminosité** (0–100 %) et un **mode nuit** (plage horaire et luminosité dédiées, `0` éteint le panneau) ; Laravel envoie la valeur voulue au Raspberry à chaque changement et à chaque reconnexion.
+**Display** (`/admin/displays`) — panneau LED physique rattaché à un Raspberry Pi et à un utilisateur propriétaire. Le Raspberry s'authentifie en WebSocket avec l'`identifier` du display et un token, généré à la création du display ou depuis le bloc « Connexion » de son édition (bouton « Générer un token », affiché une seule fois dans une popup, seul son hash SHA-256 et ses 6 premiers caractères sont stockés pour le reconnaître dans les tableaux). Un display a aussi une **luminosité** (0–100 %) et un **mode nuit** (plage horaire et luminosité dédiées, `0` éteint le panneau) ; Laravel envoie la valeur voulue au Raspberry à chaque changement et à chaque reconnexion.
 
 **Content** (`/admin/contents`) — unité d’affichage réutilisable composée d’**éléments graphiques** (`ContentElement` : texte, icône, rectangle, ligne, pixel, image, pixel art, groupe). Un contenu peut être créé à partir d'un **module** prêt à l'emploi (date et heure, météo OpenWeather, météo + horloge, texte, image, pixel art, alerte, commandes, domotique, image ; le module « Calendrier d’événements » attend une source de calendrier) ; l'aperçu du panneau s'affiche dans l'admin.
 
@@ -100,7 +100,7 @@ Les autres comptes se créent ensuite depuis l'admin (Système → Utilisateurs)
 ### Connecter un panneau
 
 1. Admin → **Displays** → créer le display (son `identifier`, ex. `panel-64x32`).
-2. Page d'édition du display → **Générer un token**. Il n'est affiché qu'une fois : le copier.
+2. Page d'édition du display → bloc **Connexion** → **Générer un token** (ou le token affiché à la création). Il n'est affiché qu'une fois : le copier.
 3. Le coller dans le `.env` **du Raspberry** (`DISPLAY_IDENTIFIER`, `DISPLAY_TOKEN`, `LARAVEL_WS_URL=ws://<ip-du-mac>:8080/ws`), en SSH avec `nano ~/led-panel-node/.env`. Pas-à-pas complet (SSH, copie du projet, `.env`, service) : [`led-panel-node/README.md`](../led-panel-node/README.md#installation-sur-le-raspberry-une-seule-fois).
 
 Cette clé est propre à un panneau. Les clés des systèmes externes (revendeurs, domotique…) sont d'une autre nature : voir [`docs/api-senders.md`](docs/api-senders.md).

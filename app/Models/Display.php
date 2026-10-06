@@ -47,6 +47,10 @@ class Display extends Model
     /** @use HasFactory<DisplayFactory> */
     use HasFactory;
 
+    public const TOKEN_LENGTH = 40;
+
+    public const TOKEN_PREFIX_LENGTH = 6;
+
     /**
      * @return array<string, string>
      */
@@ -192,13 +196,22 @@ class Display extends Model
 
     public function generateToken(): string
     {
-        $plainText = Str::random(40);
+        $plainText = Str::random(self::TOKEN_LENGTH);
 
         $this->forceFill([
             'token_hash' => hash('sha256', $plainText),
+            'token_prefix' => substr($plainText, 0, self::TOKEN_PREFIX_LENGTH),
         ])->save();
 
         return $plainText;
+    }
+
+    /**
+     * The start of the token followed by stars, to tell several tokens apart without exposing any.
+     */
+    public function maskedToken(): ?string
+    {
+        return $this->token_prefix === null ? null : $this->token_prefix.str_repeat('*', self::TOKEN_LENGTH - self::TOKEN_PREFIX_LENGTH);
     }
 
     public function verifyToken(string $plainText): bool

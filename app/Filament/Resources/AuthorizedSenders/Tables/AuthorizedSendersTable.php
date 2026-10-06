@@ -26,6 +26,10 @@ class AuthorizedSendersTable
                     ->label('Identifiant')
                     ->searchable()
                     ->copyable(),
+                TextColumn::make('token_prefix')
+                    ->label('Clé')
+                    ->state(fn (AuthorizedSender $record): string => $record->maskedToken() ?? '—')
+                    ->fontFamily('mono'),
                 TextColumn::make('type')
                     ->label('Type')
                     ->badge()

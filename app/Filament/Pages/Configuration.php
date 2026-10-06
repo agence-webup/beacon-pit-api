@@ -58,7 +58,7 @@ class Configuration extends Page
             ->statePath('data')
             ->components([
                 Section::make('Transition par défaut')
-                    ->description('Jouée quand l’affichage fixe d’un panneau change. Chaque panneau peut avoir la sienne (page du display).')
+                    ->description('Jouée quand l’affichage fixe d’un panneau change. Modifiable par panneau.')
                     ->schema([
                         Select::make('transition_type')
                             ->label('Transition')
@@ -80,7 +80,7 @@ class Configuration extends Page
                     ])
                     ->columns(3),
                 Section::make('Clignotement des alertes')
-                    ->description('Le panneau montre le message pendant la première durée, puis reste noir pendant la seconde.')
+                    ->description('Message visible, puis écran noir, en alternance.')
                     ->schema([
                         TextInput::make('blink_on_ms')->label('Allumé')->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
                         TextInput::make('blink_off_ms')->label('Éteint')->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
@@ -90,7 +90,7 @@ class Configuration extends Page
                     ->schema([
                         TextInput::make('domotics_fresh_minutes')
                             ->label('Validité d’une mesure domotique')
-                            ->helperText('Au-delà, le panneau affiche « -- » au lieu d’une valeur périmée.')
+                            ->helperText('Au-delà, le panneau affiche « -- ».')
                             ->numeric()->integer()->minValue(1)->maxValue(1440)->suffix('min')->required(),
                         TextInput::make('live_modules_refresh_seconds')
                             ->label('Rafraîchissement des modules Commandes et Domotique')
@@ -108,7 +108,7 @@ class Configuration extends Page
                             ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
                         TextInput::make('alerts_retention_days')
                             ->label('Alertes résolues')
-                            ->helperText('Une alerte encore active n’est jamais supprimée.')
+                            ->helperText('Une alerte active n’est jamais supprimée.')
                             ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
                     ])
                     ->columns(3),
@@ -134,7 +134,7 @@ class Configuration extends Page
                 ->label('Rétablir les valeurs par défaut')
                 ->color('gray')
                 ->requiresConfirmation()
-                ->modalDescription('Tous les réglages reviennent aux valeurs d’origine (celles du fichier .env).')
+                ->modalDescription('Tous les réglages reviennent aux valeurs du fichier .env.')
                 ->action(fn () => $this->resetToDefaults()),
         ];
     }

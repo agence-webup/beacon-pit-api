@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AuthorizedSenders\Pages;
 
 use App\Filament\Actions\SenderActions;
+use App\Filament\Actions\TokenReveal;
 use App\Filament\Resources\AuthorizedSenders\AuthorizedSenderResource;
 use App\Models\AuthorizedSender;
 use Filament\Resources\Pages\CreateRecord;
@@ -30,7 +31,7 @@ class CreateAuthorizedSender extends CreateRecord
         /** @var AuthorizedSender $sender */
         $sender = $this->record;
 
-        SenderActions::notifyToken($sender, (string) $this->token);
+        TokenReveal::showAfterRedirect(SenderActions::revealTitle($sender), (string) $this->token);
     }
 
     protected function getCreatedNotification(): null

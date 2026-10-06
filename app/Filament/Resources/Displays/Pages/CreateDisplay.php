@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Displays\Pages;
 
+use App\Filament\Actions\TokenReveal;
 use App\Filament\Resources\Displays\DisplayResource;
+use App\Models\Display;
 use App\Models\User;
 use Filament\Resources\Pages\CreateRecord;
 
@@ -23,5 +25,16 @@ class CreateDisplay extends CreateRecord
         $data['user_id'] = $user->id;
 
         return $data;
+    }
+
+    /**
+     * The Raspberry token is issued with the display and shown once, in a modal.
+     */
+    protected function afterCreate(): void
+    {
+        /** @var Display $display */
+        $display = $this->record;
+
+        TokenReveal::showAfterRedirect("Token de « {$display->name} »", $display->generateToken());
     }
 }

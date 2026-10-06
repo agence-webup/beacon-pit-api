@@ -34,7 +34,7 @@ class DisplayInfolist
                             ->falseColor('danger'),
                     ]),
                 Section::make('Matériel')
-                    ->columns(3)
+                    ->columns(2)
                     ->schema([
                         TextEntry::make('dimensions')
                             ->label('Dimensions')
@@ -72,7 +72,7 @@ class DisplayInfolist
 
                                 $label = $transition['type'] === 'fade' ? 'Fondu' : 'Glissement vers '.mb_strtolower(PlaylistDirection::label($transition['direction']));
 
-                                return $label.' de '.$transition['duration_ms'].' ms'.($record->transition_type === null ? ' (réglage du système)' : '');
+                                return $label.' de '.$transition['duration_ms'].' ms'.($record->transition_type === null ? ' (réglage système)' : '');
                             }),
                     ]),
                 Section::make('Raspberry')
@@ -120,7 +120,7 @@ class DisplayInfolist
                     ->schema([
                         TextEntry::make('websocket_token')
                             ->label('Token Raspberry')
-                            ->state(fn (Display $record): string => filled($record->token_hash) ? 'Configuré' : 'Aucun token'),
+                            ->state(fn (Display $record): string => $record->maskedToken() ?? (filled($record->token_hash) ? 'Configuré' : 'Aucun token')),
                         TextEntry::make('last_seen_at')
                             ->label('Dernière activité')
                             ->state(fn (Display $record): string => $record->lastSeenLabel()),

@@ -48,10 +48,11 @@ class SenderFilamentTest extends TestCase
                 'enabled' => true,
             ])
             ->call('create')
-            ->assertHasNoFormErrors()
-            ->assertNotified();
+            ->assertHasNoFormErrors();
 
         $sender = AuthorizedSender::query()->sole();
+        $this->assertTrue(AuthorizedSender::findByToken((string) session('token_reveal.token'))?->is($sender));
+        $this->assertNotNull($sender->token_prefix);
         $this->assertSame(['orders'], $sender->abilities);
         $this->assertSame(64, strlen($sender->token_hash));
     }
@@ -75,9 +76,28 @@ class SenderFilamentTest extends TestCase
 
         Livewire::test(ListAuthorizedSenders::class)
             ->callAction(TestAction::make('regenerateToken')->table($sender))
-            ->assertNotified();
+            ->assertDispatched('token-generated');
 
         $this->assertNull(AuthorizedSender::findByToken($old));
+    }
+
+    #[Test]
+    public function the_key_start_is_kept_to_tell_keys_apart_and_the_edit_form_can_regenerate_it(): void
+    {
+        $sender = AuthorizedSender::factory()->create();
+        $token = $sender->generateToken();
+
+        $this->assertSame(substr($token, 0, 10), $sender->token_prefix);
+        $this->assertSame(substr($token, 0, 10).str_repeat('*', 42), $sender->maskedToken());
+
+        Livewire::test(ListAuthorizedSenders::class)->assertSee($sender->maskedToken());
+
+        Livewire::test(EditAuthorizedSender::class, ['record' => $sender->getKey()])
+            ->assertFormSet(['token_prefix' => $sender->maskedToken()])
+            ->callAction(TestAction::make('regenerateToken')->schemaComponent('token_actions'))
+            ->assertDispatched('token-generated');
+
+        $this->assertNotSame($sender->token_prefix, $sender->fresh()->token_prefix);
     }
 
     #[Test]
