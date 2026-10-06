@@ -97,6 +97,14 @@ Créer le premier administrateur (le mot de passe est demandé, sans l'afficher 
 
 Les autres comptes se créent ensuite depuis l'admin (Système → Utilisateurs). `make:filament-user` ne donne pas de droits d'administrateur : à éviter.
 
+### Connecter un panneau
+
+1. Admin → **Displays** → créer le display (son `identifier`, ex. `panel-64x32`).
+2. Page d'édition du display → **Générer un token**. Il n'est affiché qu'une fois : le copier.
+3. Le coller dans le `.env` **du Raspberry** (`DISPLAY_IDENTIFIER`, `DISPLAY_TOKEN`, `LARAVEL_WS_URL=ws://<ip-du-mac>:8080/ws`), en SSH avec `nano ~/led-panel-node/.env`. Pas-à-pas complet (SSH, copie du projet, `.env`, service) : [`led-panel-node/README.md`](../led-panel-node/README.md#installation-sur-le-raspberry-une-seule-fois).
+
+Cette clé est propre à un panneau. Les clés des systèmes externes (revendeurs, domotique…) sont d'une autre nature : voir [`docs/api-senders.md`](docs/api-senders.md).
+
 ## Serveur WebSocket du panneau
 
 Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défaut **8080**, chemin `/ws`). Deux services Docker dédiés démarrent avec `sail up -d` et redémarrent seuls (`restart: unless-stopped`) :
@@ -113,14 +121,7 @@ Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défau
 
 Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, vérifier que le service `display-websocket` tourne (`sail ps`). Checklist complète (SSH, Cursor, dépannage) : README de `led-panel-node`.
 
-Afficher un contenu sur un panneau :
-
-```bash
-./vendor/bin/sail artisan display:send <identifier> "<contenu>"                  # reste affiché jusqu'au prochain envoi
-./vendor/bin/sail artisan display:send <identifier> "<contenu>" --duration=30    # temporaire : revient au contenu précédent
-```
-
-Depuis l'admin, l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) fait la même chose que `display:send`, avec une durée optionnelle ; **Effacer le panneau** (page d'un display) le remet au noir.
+Pour afficher un contenu, utiliser l'admin : l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) (avec une durée optionnelle ; équivalent de `display:send`, voir « Note pour le dev ») ; **Effacer le panneau** (page d'un display) le remet au noir.
 
 **Playlists :** l'action **Diffuser** existe aussi sur une playlist (et « Diffuser une playlist » sur un display). Les items défilent dans l'ordre, chacun pendant sa durée, en boucle ; les items désactivés ou dont le contenu est désactivé ou supprimé sont sautés, et le panneau est effacé si plus rien n'est jouable. Les contenus dynamiques (horloge, météo) se rafraîchissent pendant leur item. Une durée donnée à la playlist la rend temporaire, comme pour un contenu : à la fin, le panneau reprend ce qu'elle recouvrait, et une playlist interrompue par un contenu temporaire reprend sur l'item en cours. Chaque item entre avec sa **transition** : *Statique* (d'un coup), *Fondu* ou *Glissement* (direction au choix, gauche par défaut). La vitesse règle la durée : 1 ≈ 1 s, 2 ≈ 0,5 s, 4 ≈ 0,25 s, vide = 0,5 s. C'est le Raspberry qui anime (voir ci-dessous). **Playlists programmées :** les affectations d'un display (`DisplayPlaylist`, onglet Playlists du display) démarrent seules, sans commande. Parmi celles qui sont valables à l'instant (activées, dans leur plage de dates, playlist activée et jouable), la plus haute priorité gagne, et à égalité la plus récente. La plage de dates est suivie à la seconde : à son début la playlist démarre ou remplace une moins prioritaire, à sa fin le panneau passe à la suivante ou s'efface. Un affichage manuel (admin ou `display:send`) passe toujours par-dessus la playlist programmée et reste tant qu'on ne le retire pas ; avec « Effacer le panneau », ou à la fin d'un affichage temporaire, la playlist programmée reprend (depuis son premier item) sans écran noir intermédiaire.
 
@@ -230,6 +231,13 @@ Le serveur WebSocket garde le code PHP en mémoire : après une modification du 
 ```
 
 Le Raspberry se reconnecte seul en quelques secondes et reçoit à nouveau le contenu affiché. Les changements de contenu faits dans l'admin n'ont pas besoin de ce redémarrage.
+
+Envoyer un contenu à un panneau en ligne de commande (test) :
+
+```bash
+./vendor/bin/sail artisan display:send <identifier> "<contenu>"                  # reste affiché jusqu'au prochain envoi
+./vendor/bin/sail artisan display:send <identifier> "<contenu>" --duration=30    # temporaire : revient au contenu précédent
+```
 
 ## Dépôt Git
 
