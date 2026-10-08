@@ -52,6 +52,14 @@ return [
         'max_unauthenticated_per_ip' => (int) env('DISPLAY_WS_MAX_UNAUTHENTICATED_PER_IP', 10),
         'handshake_timeout' => (float) env('DISPLAY_WS_HANDSHAKE_TIMEOUT', 5),
         'auth_timeout' => (float) env('DISPLAY_WS_AUTH_TIMEOUT', 10),
+
+        // An address that sends `max_auth_failures` refused credentials within `auth_failure_window` seconds is
+        // refused for `ban_seconds`. Behind a reverse proxy, list its address (or CIDR range, comma separated) in
+        // `trusted_proxies` so the ban targets the real client taken from X-Forwarded-For, not the proxy.
+        'max_auth_failures' => (int) env('DISPLAY_WS_MAX_AUTH_FAILURES', 5),
+        'auth_failure_window' => (float) env('DISPLAY_WS_AUTH_FAILURE_WINDOW', 60),
+        'ban_seconds' => (float) env('DISPLAY_WS_BAN_SECONDS', 300),
+        'trusted_proxies' => env('DISPLAY_WS_TRUSTED_PROXIES', ''),
     ],
 
 ];

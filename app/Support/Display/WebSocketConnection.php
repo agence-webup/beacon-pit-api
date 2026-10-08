@@ -4,6 +4,7 @@ namespace App\Support\Display;
 
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
  * One upgraded WebSocket connection speaking display protocol v1.
@@ -18,6 +19,8 @@ final class WebSocketConnection
 
     private bool $closed = false;
 
+    private bool $authenticationFailed = false;
+
     private float $lastApplicationPingAt = 0;
 
     /**
@@ -26,7 +29,7 @@ final class WebSocketConnection
     private function __construct(
         private $stream,
         private DisplayWebSocketSession $session,
-        private string $peerIp = '',
+        private string $clientIp = '',
         private float $connectedAt = 0,
     ) {}
 
@@ -52,8 +55,9 @@ final class WebSocketConnection
      * Closing the stream when it is refused is left to the caller.
      *
      * @param  resource  $stream
+     * @param  list<string>  $trustedProxies  Addresses or CIDR ranges of reverse proxies whose X-Forwarded-For is believed.
      */
-    public static function upgrade($stream, string $raw, string $expectedPath, string $peerIp = '', ?float $now = null): ?self
+    public static function upgrade($stream, string $raw, string $expectedPath, string $peerIp = '', ?float $now = null, array $trustedProxies = []): ?self
     {
         $splitAt = strpos($raw, "\r\n\r\n");
         $head = substr($raw, 0, $splitAt);
@@ -92,7 +96,7 @@ final class WebSocketConnection
             '',
         ]));
 
-        $connection = new self($stream, new DisplayWebSocketSession, $peerIp, $now ?? microtime(true));
+        $connection = new self($stream, new DisplayWebSocketSession, self::clientAddress($peerIp, $request['headers'], $trustedProxies), $now ?? microtime(true));
 
         if ($rest !== '') {
             $connection->consume($rest);
@@ -109,9 +113,23 @@ final class WebSocketConnection
         return $this->stream;
     }
 
-    public function peerIp(): string
+    /**
+     * The address of the panel: the socket peer, or the client a trusted reverse proxy says it forwards.
+     */
+    public function clientIp(): string
     {
-        return $this->peerIp;
+        return $this->clientIp;
+    }
+
+    /**
+     * Whether this socket sent a refused authentication since the last call (reported once).
+     */
+    public function takeAuthenticationFailure(): bool
+    {
+        $failed = $this->authenticationFailed;
+        $this->authenticationFailed = false;
+
+        return $failed;
     }
 
     public function isOlderThan(float $seconds, float $now): bool
@@ -385,6 +403,10 @@ final class WebSocketConnection
 
     private function dispatch(DisplayWebSocketReply $reply): void
     {
+        if ($reply->close && ! $this->session->isAuthenticated()) {
+            $this->authenticationFailed = true;
+        }
+
         foreach ($reply->messages as $message) {
             $this->sendText((string) json_encode($message, JSON_THROW_ON_ERROR));
         }
@@ -406,6 +428,25 @@ final class WebSocketConnection
         }
 
         self::writeAll($this->stream, $payload);
+    }
+
+    /**
+     * Only a trusted proxy may name the client: it appends the address it saw as the last X-Forwarded-For entry,
+     * so the entries before it, which anyone can forge, are ignored.
+     *
+     * @param  array<string, string>  $headers
+     * @param  list<string>  $trustedProxies
+     */
+    public static function clientAddress(string $peerIp, array $headers, array $trustedProxies): string
+    {
+        if ($peerIp === '' || $trustedProxies === [] || ! IpUtils::checkIp($peerIp, $trustedProxies)) {
+            return $peerIp;
+        }
+
+        $forwarded = array_map('trim', explode(',', $headers['x-forwarded-for'] ?? ''));
+        $last = end($forwarded);
+
+        return is_string($last) && filter_var($last, FILTER_VALIDATE_IP) !== false ? $last : $peerIp;
     }
 
     /**

@@ -3,8 +3,10 @@
 namespace Tests\Unit;
 
 use App\Support\Display\DisplayConnectionGate;
+use App\Support\Display\WebSocketConnection;
+use App\Support\Display\WebSocketFrame;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class DisplayConnectionGateTest extends TestCase
 {
@@ -47,7 +49,7 @@ class DisplayConnectionGateTest extends TestCase
         $upgraded = $gate->advance([$panelPeer], 100.1);
 
         $this->assertCount(1, $upgraded);
-        $this->assertSame('10.0.0.2', $upgraded[0]->peerIp());
+        $this->assertSame('10.0.0.2', $upgraded[0]->clientIp());
         $this->assertStringContainsString('101 Switching Protocols', (string) fread($panelClient, 1024));
         $this->assertSame(1, $gate->pendingCount());
     }
@@ -169,13 +171,130 @@ class DisplayConnectionGateTest extends TestCase
         $this->assertFalse($gate->admit($another, '10.0.0.9', 100.5, $open));
     }
 
-    private function gate(int $maxConnections = 100, int $maxUnauthenticatedPerIp = 10): DisplayConnectionGate
+    #[Test]
+    public function an_address_is_banned_after_repeated_refused_authentications_and_then_refused(): void
+    {
+        $gate = $this->gate();
+
+        $this->assertFalse($gate->recordFailure('10.0.0.5', 100.0));
+        $this->assertFalse($gate->recordFailure('10.0.0.5', 101.0));
+        $this->assertTrue($gate->recordFailure('10.0.0.5', 102.0), 'the third failure bans (max_auth_failures = 3)');
+        $this->assertTrue($gate->isBanned('10.0.0.5', 103.0));
+        $this->assertFalse($gate->isBanned('10.0.0.6', 103.0));
+
+        [$peer] = $this->socketPair();
+        [$other] = $this->socketPair();
+
+        $this->assertFalse($gate->admit($peer, '10.0.0.5', 103.0, []));
+        $this->assertFalse(is_resource($peer));
+        $this->assertTrue($gate->admit($other, '10.0.0.6', 103.0, []));
+    }
+
+    #[Test]
+    public function the_ban_ends_and_failures_spread_over_time_do_not_add_up(): void
+    {
+        $gate = $this->gate();
+
+        $gate->recordFailure('10.0.0.5', 100.0);
+        $gate->recordFailure('10.0.0.5', 101.0);
+        $this->assertFalse($gate->recordFailure('10.0.0.5', 200.0), 'the first two failures are older than the window');
+
+        $gate->recordFailure('10.0.0.7', 100.0);
+        $gate->recordFailure('10.0.0.7', 101.0);
+        $this->assertTrue($gate->recordFailure('10.0.0.7', 102.0));
+        $this->assertTrue($gate->isBanned('10.0.0.7', 401.0));
+        $this->assertFalse($gate->isBanned('10.0.0.7', 403.0));
+
+        [$peer] = $this->socketPair();
+        $this->assertTrue($gate->admit($peer, '10.0.0.7', 403.0, []));
+    }
+
+    #[Test]
+    public function a_banned_client_behind_a_trusted_proxy_is_cut_after_the_upgrade_and_others_are_not(): void
+    {
+        $gate = $this->gate(trustedProxies: ['172.18.0.0/16']);
+        $gate->recordFailure('203.0.113.9', 100.0);
+        $gate->recordFailure('203.0.113.9', 100.0);
+        $gate->recordFailure('203.0.113.9', 100.0);
+
+        [$bannedPeer, $bannedClient] = $this->socketPair();
+        [$okPeer, $okClient] = $this->socketPair();
+        $this->assertTrue($gate->admit($bannedPeer, '172.18.0.2', 101.0, []), 'the proxy itself is never banned');
+        $this->assertTrue($gate->admit($okPeer, '172.18.0.2', 101.0, []));
+        fwrite($bannedClient, $this->requestForwardedFor('203.0.113.9'));
+        fwrite($okClient, $this->requestForwardedFor('203.0.113.10'));
+
+        $upgraded = $gate->advance([$bannedPeer, $okPeer], 101.0);
+
+        $this->assertCount(1, $upgraded);
+        $this->assertSame('203.0.113.10', $upgraded[0]->clientIp());
+    }
+
+    #[Test]
+    public function only_a_trusted_proxy_may_name_the_client_and_only_by_its_last_forwarded_entry(): void
+    {
+        $forged = ['x-forwarded-for' => '6.6.6.6, 203.0.113.7'];
+
+        $this->assertSame('203.0.113.7', WebSocketConnection::clientAddress('172.18.0.2', $forged, ['172.18.0.0/16']));
+        $this->assertSame('198.51.100.1', WebSocketConnection::clientAddress('198.51.100.1', $forged, ['172.18.0.0/16']), 'not a proxy: header ignored');
+        $this->assertSame('198.51.100.1', WebSocketConnection::clientAddress('198.51.100.1', $forged, []));
+        $this->assertSame('172.18.0.2', WebSocketConnection::clientAddress('172.18.0.2', ['x-forwarded-for' => 'not-an-ip'], ['172.18.0.2']));
+        $this->assertSame('172.18.0.2', WebSocketConnection::clientAddress('172.18.0.2', [], ['172.18.0.2']));
+    }
+
+    #[Test]
+    public function a_refused_authentication_is_reported_once_by_the_connection(): void
+    {
+        $gate = $this->gate();
+        [$peer, $client] = $this->socketPair();
+        $gate->admit($peer, '10.0.0.1', 100.0, []);
+        fwrite($client, self::Request);
+        $connection = $gate->advance([$peer], 100.0)[0];
+        $this->assertFalse($connection->takeAuthenticationFailure());
+
+        fwrite($client, WebSocketFrame::encode(WebSocketFrame::OpcodeText, '{"type":"display.ack","id":"x"}', masked: true, maskKey: 'mask'));
+        $connection->readIncoming();
+
+        $this->assertTrue($connection->isClosed());
+        $this->assertTrue($connection->takeAuthenticationFailure());
+        $this->assertFalse($connection->takeAuthenticationFailure());
+    }
+
+    #[Test]
+    public function a_socket_that_just_hangs_up_is_not_a_refused_authentication(): void
+    {
+        $gate = $this->gate();
+        [$peer, $client] = $this->socketPair();
+        $gate->admit($peer, '10.0.0.1', 100.0, []);
+        fwrite($client, self::Request);
+        $connection = $gate->advance([$peer], 100.0)[0];
+
+        fclose($client);
+        $connection->readIncoming();
+
+        $this->assertTrue($connection->isClosed());
+        $this->assertFalse($connection->takeAuthenticationFailure());
+    }
+
+    private function requestForwardedFor(string $ip): string
+    {
+        return str_replace("Host: localhost\r\n", "Host: localhost\r\nX-Forwarded-For: {$ip}\r\n", self::Request);
+    }
+
+    /**
+     * @param  list<string>  $trustedProxies
+     */
+    private function gate(int $maxConnections = 100, int $maxUnauthenticatedPerIp = 10, array $trustedProxies = []): DisplayConnectionGate
     {
         return new DisplayConnectionGate('/ws', [
             'max_connections' => $maxConnections,
             'max_unauthenticated_per_ip' => $maxUnauthenticatedPerIp,
             'handshake_timeout' => 5.0,
             'auth_timeout' => 10.0,
+            'max_auth_failures' => 3,
+            'auth_failure_window' => 60.0,
+            'ban_seconds' => 300.0,
+            'trusted_proxies' => $trustedProxies,
         ]);
     }
 

@@ -201,6 +201,8 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `DISPLAY_WS_PING_INTERVAL` | Intervalle des `ping` vers les Raspberry, en secondes (30) |
 | `DISPLAY_WS_MAX_CONNECTIONS`, `DISPLAY_WS_MAX_UNAUTHENTICATED_PER_IP` | Sockets ouverts en même temps (256) et sockets non authentifiés par adresse IP (10) ; au-delà, la connexion est refusée |
 | `DISPLAY_WS_HANDSHAKE_TIMEOUT`, `DISPLAY_WS_AUTH_TIMEOUT` | Secondes laissées pour envoyer la requête d'upgrade (5) puis pour s'authentifier (10) ; au-delà, le socket est fermé |
+| `DISPLAY_WS_MAX_AUTH_FAILURES`, `DISPLAY_WS_AUTH_FAILURE_WINDOW`, `DISPLAY_WS_BAN_SECONDS` | Une adresse qui envoie 5 identifiants refusés en 60 s est bannie 300 s (journal : « address banned »). Un Pi mal configuré est donc banni quelques minutes : corriger son `.env` puis attendre la fin du bannissement ou redémarrer `display-websocket` |
+| `DISPLAY_WS_TRUSTED_PROXIES` | Adresses ou plages CIDR (séparées par des virgules) du reverse proxy, ex. `172.16.0.0/12`. Derrière lui, le bannissement vise le vrai client (dernière entrée de `X-Forwarded-For`) et non le proxy ; à renseigner, sinon un Pi fautif bannirait tous les panneaux |
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
 | `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
 | `DISPLAY_EVENT_RETENTION_DAYS` | Conservation du journal des diffusions (30 jours) |

@@ -2,6 +2,8 @@
 # Raspberry panels connect to wss://{$APP_DOMAIN}/ws, the admin and the API use https://{$APP_DOMAIN}.
 # The WebSocket server and the web app must then only be reachable from Caddy, never published on the internet
 # (DISPLAY_WS_HOST=127.0.0.1 when Caddy runs on the same host, or keep them on the private Docker network).
+# Set DISPLAY_WS_TRUSTED_PROXIES to Caddy's address or Docker network range so that the ban of a panel that keeps
+# sending a wrong token targets that panel's address (X-Forwarded-For) and not Caddy.
 {$APP_DOMAIN} {
 	encode zstd gzip
 

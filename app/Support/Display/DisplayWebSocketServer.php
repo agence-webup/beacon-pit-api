@@ -4,6 +4,7 @@ namespace App\Support\Display;
 
 use App\Models\Display;
 use App\Models\DisplayEvent;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -93,12 +94,17 @@ final class DisplayWebSocketServer
                     $client->readIncoming();
                 }
 
+                if ($client->takeAuthenticationFailure() && $gate->recordFailure($client->clientIp(), $now)) {
+                    Log::warning('Display WebSocket: address banned after repeated refused authentications', ['ip' => $client->clientIp()]);
+                }
+
                 if (! $client->isClosed()) {
                     $client->sendApplicationPingIfDue($pingInterval, $now);
                 }
             }
 
             $gate->dropUnauthenticated($clients, $now);
+            $gate->prune($now);
 
             $clients = $this->refreshConnections($clients);
         }
