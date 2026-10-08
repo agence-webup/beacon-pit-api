@@ -36,6 +36,10 @@ return [
 
     'image_directory' => 'display-images',
 
+    // A Raspberry token expires this many days after it was issued (0: never). It cannot renew itself: leave it at 0
+    // unless somebody tracks the expiry dates shown in the admin.
+    'token_lifetime_days' => (int) env('DISPLAY_TOKEN_LIFETIME_DAYS', 0),
+
     'event_retention_days' => (int) env('DISPLAY_EVENT_RETENTION_DAYS', 30),
 
     'history_retention_days' => (int) env('DISPLAY_HISTORY_RETENTION_DAYS', 90),

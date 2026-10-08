@@ -30,6 +30,22 @@ class AuthorizedSendersTable
                     ->label('Clé')
                     ->state(fn (AuthorizedSender $record): string => $record->maskedToken() ?? '—')
                     ->fontFamily('mono'),
+                TextColumn::make('token_expires_at')
+                    ->label('Expire')
+                    ->state(fn (AuthorizedSender $record): string => $record->token_expires_at?->timezone(config('app.display_timezone'))->format('d/m/Y') ?? 'Jamais')
+                    ->badge()
+                    ->color(fn (AuthorizedSender $record): string => match (true) {
+                        $record->tokenHasExpired() => 'danger',
+                        $record->tokenExpiresSoon() => 'warning',
+                        default => 'gray',
+                    })
+                    ->tooltip(fn (AuthorizedSender $record): ?string => $record->tokenHasExpired() ? 'Clé expirée : refusée (401). Régénérez-la.' : ($record->tokenExpiresSoon() ? 'Clé bientôt expirée : pensez à la régénérer.' : null))
+                    ->sortable(),
+                IconColumn::make('allowed_ips')
+                    ->label('IP limitées')
+                    ->boolean()
+                    ->state(fn (AuthorizedSender $record): bool => filled($record->allowed_ips))
+                    ->tooltip(fn (AuthorizedSender $record): ?string => filled($record->allowed_ips) ? implode(', ', $record->allowed_ips) : 'Toutes les adresses'),
                 TextColumn::make('type')
                     ->label('Type')
                     ->badge()

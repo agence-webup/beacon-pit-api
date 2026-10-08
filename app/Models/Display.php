@@ -35,6 +35,7 @@ use Illuminate\Support\Str;
     'transition_type',
     'transition_direction',
     'transition_duration_ms',
+    'token_expires_at',
     'enabled',
     'last_seen_at',
     'client_version',
@@ -58,6 +59,7 @@ class Display extends Model
     {
         return [
             'enabled' => 'boolean',
+            'token_expires_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'width' => 'integer',
             'height' => 'integer',
@@ -201,6 +203,7 @@ class Display extends Model
         $this->forceFill([
             'token_hash' => hash('sha256', $plainText),
             'token_prefix' => substr($plainText, 0, self::TOKEN_PREFIX_LENGTH),
+            'token_expires_at' => $this->defaultTokenExpiry(),
         ])->save();
 
         return $plainText;
@@ -214,8 +217,24 @@ class Display extends Model
         return $this->token_prefix === null ? null : $this->token_prefix.str_repeat('*', self::TOKEN_LENGTH - self::TOKEN_PREFIX_LENGTH);
     }
 
+    private function defaultTokenExpiry(): ?Carbon
+    {
+        $days = (int) config('display.token_lifetime_days', 0);
+
+        return $days > 0 ? now()->addDays($days) : null;
+    }
+
+    public function tokenHasExpired(): bool
+    {
+        return $this->token_expires_at !== null && $this->token_expires_at->lessThanOrEqualTo(now());
+    }
+
     public function verifyToken(string $plainText): bool
     {
+        if ($this->tokenHasExpired()) {
+            return false;
+        }
+
         $known = $this->token_hash;
         $given = hash('sha256', $plainText);
 

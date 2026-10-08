@@ -33,6 +33,13 @@ class DisplaysTable
                     ->label('Token')
                     ->state(fn (Display $record): string => $record->maskedToken() ?? '—')
                     ->fontFamily('mono'),
+                TextColumn::make('token_expires_at')
+                    ->label('Token expire')
+                    ->state(fn (Display $record): string => $record->token_expires_at?->timezone(config('app.display_timezone'))->format('d/m/Y') ?? 'Jamais')
+                    ->badge()
+                    ->color(fn (Display $record): string => $record->tokenHasExpired() ? 'danger' : 'gray')
+                    ->tooltip(fn (Display $record): ?string => $record->tokenHasExpired() ? 'Token expiré : le Raspberry est refusé. Régénérez-le.' : null)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('enabled')
                     ->label('Activé')
                     ->boolean(),

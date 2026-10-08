@@ -16,7 +16,13 @@ Système → **Émetteurs** : créer un émetteur (la clé est affichée une seu
 
 ## Authentification
 
-`Authorization: Bearer <clé>` — `401` clé inconnue/émetteur désactivé, `403` ability manquante, `422` payload invalide. L'origine de chaque donnée est l'émetteur de la clé : elle n'est jamais lue dans le payload.
+`Authorization: Bearer <clé>` — `401` clé inconnue, expirée ou émetteur désactivé, `403` ability manquante ou appel depuis une adresse IP non autorisée, `422` payload invalide. L'origine de chaque donnée est l'émetteur de la clé : elle n'est jamais lue dans le payload.
+
+### Durée de vie, rotation et adresses autorisées
+
+- **Expiration** : une clé expire `SENDER_KEY_LIFETIME_DAYS` jours (365 par défaut, `0` = jamais) après son émission ; la date se règle aussi par émetteur dans l'admin. Passé cette date : `401` jusqu'à la régénération. La liste des émetteurs colore la date en orange à moins de 30 jours, en rouge une fois expirée.
+- **Rotation sans coupure** : « Régénérer la clé » propose de **garder l'ancienne clé valable** `SENDER_KEY_ROTATION_GRACE_MINUTES` minutes (24 h par défaut) : les deux clés fonctionnent, le temps de reconfigurer l'émetteur, puis l'ancienne s'arrête. Sans cette option, l'ancienne clé s'arrête immédiatement.
+- **Adresses autorisées** : un émetteur peut être limité à des adresses IP ou plages CIDR (IPv4 et IPv6), dans l'admin (« Adresses autorisées ») ou avec `sender:create --ip=203.0.113.7 --ip=198.51.100.0/24`. Vide : toutes les adresses. Ailleurs : `403`, journalisé. L'adresse est celle vue par l'application : derrière un reverse proxy, renseigner `TRUSTED_PROXIES`, sinon c'est l'adresse du proxy qui est testée.
 
 ## POST /api/orders — ability `orders`
 

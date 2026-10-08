@@ -57,4 +57,22 @@ return [
 
     'alert_retention_days' => (int) env('ALERT_RETENTION_DAYS', 90),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Keys
+    |--------------------------------------------------------------------------
+    |
+    | A key expires `key_lifetime_days` after it was issued (0: never), and is then refused with 401 until it is
+    | regenerated. When a key is replaced on purpose, the old one may keep working `rotation_grace_minutes` so the
+    | sender can switch over without an interruption.
+    |
+    */
+
+    'key_lifetime_days' => (int) env('SENDER_KEY_LIFETIME_DAYS', 365),
+
+    'rotation_grace_minutes' => (int) env('SENDER_KEY_ROTATION_GRACE_MINUTES', 1440),
+
+    // Days before the expiry from which the admin warns about a key.
+    'key_expiry_warning_days' => 30,
+
 ];

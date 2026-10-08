@@ -209,6 +209,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
 | `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |
 | `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
+| `SENDER_KEY_LIFETIME_DAYS`, `SENDER_KEY_ROTATION_GRACE_MINUTES`, `DISPLAY_TOKEN_LIFETIME_DAYS` | Validité d'une clé d'émetteur (365 j, 0 = jamais), durée de l'ancienne clé pendant une rotation (1440 min), validité d'un token Raspberry (0 = jamais) |
 | `API_RATE_LIMIT_PER_KEY`, `API_RATE_LIMIT_PER_IP` | Requêtes par minute acceptées par clé d'émetteur (120) et par adresse IP (300) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
@@ -223,6 +224,10 @@ Chaque compte peut activer une application d'authentification (Google Authentica
 `ADMIN_MFA_REQUIRED=true` (activé par défaut quand `APP_ENV=production`, et exigé par `ProductionGuard`) oblige chaque compte à la configurer : sans elle, on est renvoyé vers la page de configuration après la connexion et l'admin reste inaccessible. En développement elle est facultative.
 
 Téléphone perdu : un administrateur ouvre **Système → Utilisateurs** et utilise l'action **Réinitialiser la 2FA** du compte ; la personne en configure une nouvelle à la connexion suivante. Un administrateur ne peut pas la réinitialiser sur son propre compte : prévoir au moins deux administrateurs, et conserver les codes de secours.
+
+### Durée de vie des clés
+
+Les clés des émetteurs expirent par défaut au bout d'un an, peuvent être limitées à des adresses IP, et se renouvellent sans coupure (l'ancienne clé reste valable le temps de la transition) : voir [`docs/api-senders.md`](docs/api-senders.md#durée-de-vie-rotation-et-adresses-autorisées). Les tokens des Raspberry n'expirent pas par défaut (`DISPLAY_TOKEN_LIFETIME_DAYS=0`) car un Pi ne peut pas se renouveler seul ; on peut leur fixer une date dans la fiche du display (le Pi est alors refusé après cette date, jusqu'à ce que le token régénéré soit copié sur le Pi).
 
 ### Mot de passe oublié et verrouillage des comptes
 

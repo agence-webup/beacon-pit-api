@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
  * An external system allowed to push data to this app (a reseller site, the agency site, home automation…).
@@ -20,8 +22,8 @@ use Illuminate\Support\Str;
  * Each sender has its own secret, sent as a Bearer token, and a list of abilities
  * ({@see SenderAbility}) naming the endpoints it may call. Only the sha256 hash of the secret is kept.
  */
-#[Fillable(['name', 'identifier', 'type', 'abilities', 'enabled', 'last_used_at'])]
-#[Hidden(['token_hash'])]
+#[Fillable(['name', 'identifier', 'type', 'abilities', 'allowed_ips', 'enabled', 'last_used_at', 'token_expires_at'])]
+#[Hidden(['token_hash', 'previous_token_hash'])]
 class AuthorizedSender extends Model
 {
     /** @use HasFactory<AuthorizedSenderFactory> */
@@ -38,6 +40,9 @@ class AuthorizedSender extends Model
     {
         return [
             'abilities' => 'array',
+            'allowed_ips' => 'array',
+            'token_expires_at' => 'datetime',
+            'previous_token_expires_at' => 'datetime',
             'enabled' => 'boolean',
             'last_used_at' => 'datetime',
         ];
@@ -75,9 +80,56 @@ class AuthorizedSender extends Model
         return $sender;
     }
 
+    /**
+     * The sender a key belongs to, when the key can be used now: the current key until it expires, or the key it
+     * replaced during the rotation grace period. Neither disabled senders nor allowed addresses are checked here.
+     */
     public static function findByToken(string $plainText): ?self
     {
-        return self::query()->where('token_hash', hash('sha256', $plainText))->first();
+        $hash = hash('sha256', $plainText);
+
+        $sender = self::query()
+            ->where('token_hash', $hash)
+            ->orWhere(fn ($query) => $query->where('previous_token_hash', $hash)->where('previous_token_expires_at', '>', now()))
+            ->first();
+
+        if ($sender === null) {
+            return null;
+        }
+
+        if (hash_equals($sender->token_hash, $hash)) {
+            return $sender->tokenHasExpired() ? null : $sender;
+        }
+
+        return $sender;
+    }
+
+    public function tokenHasExpired(?Carbon $at = null): bool
+    {
+        return $this->token_expires_at !== null && $this->token_expires_at->lessThanOrEqualTo($at ?? now());
+    }
+
+    /**
+     * Whether the key ends within the warning window (or already has).
+     */
+    public function tokenExpiresSoon(): bool
+    {
+        return $this->token_expires_at !== null
+            && $this->token_expires_at->lessThanOrEqualTo(now()->addDays((int) config('senders.key_expiry_warning_days', 30)));
+    }
+
+    /**
+     * Whether a request from this address is allowed. No list means any address.
+     */
+    public function allowsAddress(?string $ip): bool
+    {
+        $allowed = array_values(array_filter($this->allowed_ips ?? [], 'is_string'));
+
+        if ($allowed === []) {
+            return true;
+        }
+
+        return is_string($ip) && IpUtils::checkIp($ip, $allowed);
     }
 
     public function can(string $ability): bool
@@ -92,14 +144,22 @@ class AuthorizedSender extends Model
 
     /**
      * Issues a new secret, replacing the previous one. The plain text is returned once and never stored.
+     *
+     * The new key expires after `senders.key_lifetime_days`. With `$keepPreviousFor` (minutes) the replaced key keeps
+     * working that long, to let the sender switch over; otherwise it stops at once.
      */
-    public function generateToken(): string
+    public function generateToken(?int $keepPreviousFor = null): string
     {
         $plainText = 'lps_'.Str::random(self::TOKEN_LENGTH - 4);
+        $lifetimeDays = (int) config('senders.key_lifetime_days', 365);
+        $keepPrevious = $keepPreviousFor !== null && $keepPreviousFor > 0 && filled($this->token_hash);
 
         $this->forceFill([
+            'previous_token_hash' => $keepPrevious ? $this->token_hash : null,
+            'previous_token_expires_at' => $keepPrevious ? now()->addMinutes($keepPreviousFor) : null,
             'token_hash' => hash('sha256', $plainText),
             'token_prefix' => substr($plainText, 0, self::TOKEN_PREFIX_LENGTH),
+            'token_expires_at' => $lifetimeDays > 0 ? now()->addDays($lifetimeDays) : null,
         ])->save();
 
         return $plainText;

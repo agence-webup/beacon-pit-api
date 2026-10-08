@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Displays\Schemas;
 
 use App\Filament\Actions\DisplayActions;
 use App\Support\PlaylistDirection;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -152,6 +153,14 @@ class DisplayForm
                             ->dehydrated(false)
                             ->formatStateUsing(fn ($record): string => $record?->maskedToken() ?? 'Aucun token')
                             ->helperText('Seul le début est conservé, pour reconnaître le token. Le token complet n’est affiché qu’à sa création.')
+                            ->visibleOn('edit'),
+                        DateTimePicker::make('token_expires_at')
+                            ->label('Le token expire le')
+                            ->timezone(config('app.display_timezone'))
+                            ->native(false)
+                            ->seconds(false)
+                            ->placeholder('Jamais')
+                            ->helperText('Passé cette date, le Raspberry est refusé (Unauthorized) tant que le token n’est pas régénéré et copié sur le Pi. Vide : n’expire jamais.')
                             ->visibleOn('edit'),
                         TextInput::make('last_seen_at')
                             ->label('Dernière activité')
