@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Http\Middleware\EnsureAuthorizedSender;
+use App\Models\Concerns\Audited;
 use App\Support\SenderAbility;
 use App\Support\SenderType;
 use Database\Factories\AuthorizedSenderFactory;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\IpUtils;
 class AuthorizedSender extends Model
 {
     /** @use HasFactory<AuthorizedSenderFactory> */
-    use HasFactory;
+    use Audited, HasFactory;
 
     public const TOKEN_LENGTH = 52;
 
@@ -46,6 +47,19 @@ class AuthorizedSender extends Model
             'enabled' => 'boolean',
             'last_used_at' => 'datetime',
         ];
+    }
+
+    public function auditType(): string
+    {
+        return 'sender';
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function auditIgnoredAttributes(): array
+    {
+        return ['last_used_at', 'token_prefix', 'previous_token_expires_at'];
     }
 
     public function orders(): HasMany

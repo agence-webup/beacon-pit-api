@@ -8,6 +8,7 @@ use App\Models\Content;
 use App\Models\ContentElement;
 use App\Models\PixelArt;
 use App\Services\Weather\OpenWeatherService;
+use App\Support\Audit\AuditLogger;
 use App\Support\Composition\CompositionContentSync;
 use App\Support\ContentElements\ContentElementRegistry;
 use App\Support\Display\DisplayConnectionRegistry;
@@ -20,6 +21,8 @@ use App\Support\ProductionGuard;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login as LoggedIn;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -63,7 +66,15 @@ class AppServiceProvider extends ServiceProvider
             : Password::min(12)->letters()->numbers());
 
         // Failed sign-ins count against the account (see the admin Login page), a successful one clears them.
-        Event::listen(Failed::class, fn (Failed $event) => RateLimiter::hit(Login::lockoutKey((string) ($event->credentials['email'] ?? '')), Login::Window));
+        Event::listen(Failed::class, function (Failed $event): void {
+            $email = (string) ($event->credentials['email'] ?? '');
+
+            RateLimiter::hit(Login::lockoutKey($email), Login::Window);
+            AuditLogger::record('auth.login_failed', $event->user, null, mb_substr($email, 0, 250));
+        });
+        Event::listen(LoggedIn::class, fn (LoggedIn $event) => AuditLogger::record('auth.login', $event->user));
+        Event::listen(Logout::class, fn (Logout $event) => $event->user === null ? null : AuditLogger::record('auth.logout', $event->user));
+        Event::listen(PasswordReset::class, fn (PasswordReset $event) => AuditLogger::record('auth.password_reset', $event->user));
         Event::listen(LoggedIn::class, fn (LoggedIn $event) => RateLimiter::clear(Login::lockoutKey((string) $event->user->email)));
 
         // Senders are limited per key and, against floods of unknown keys, per address.

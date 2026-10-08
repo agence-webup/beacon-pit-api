@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Support\Audit\AuditLogger;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +29,11 @@ class Login extends BaseLogin
 
         if (RateLimiter::tooManyAttempts($key, self::MaxFailures)) {
             Log::warning('Admin sign-in refused: account locked after repeated failures', ['ip' => request()->ip()]);
+
+            // One entry per lockout rather than one per refused attempt.
+            if (RateLimiter::attempt(self::lockoutKey((string) ($this->data['email'] ?? '')).':logged', 1, fn () => true, self::Window)) {
+                AuditLogger::record('auth.locked', null, null, mb_substr((string) ($this->data['email'] ?? ''), 0, 250));
+            }
 
             throw ValidationException::withMessages([
                 'data.email' => 'Trop de tentatives de connexion échouées pour ce compte. Réessayez dans '.ceil(RateLimiter::availableIn($key) / 60).' minute(s) ou utilisez « Mot de passe oublié ».',

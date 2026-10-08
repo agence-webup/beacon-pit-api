@@ -55,7 +55,7 @@ http://localhost/admin/login
 ```text
 Administration : Displays, Contenus, Playlists, Alertes (badge des alertes actives)
 Données        : Commandes, Historique
-Système        : Utilisateurs*, Émetteurs*, Configuration*
+Système        : Utilisateurs*, Émetteurs*, Journal d'audit*, Configuration*
 ```
 
 \* réservé aux administrateurs (voir « Utilisateurs et droits »).
@@ -210,6 +210,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |
 | `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
 | `SENDER_KEY_LIFETIME_DAYS`, `SENDER_KEY_ROTATION_GRACE_MINUTES`, `DISPLAY_TOKEN_LIFETIME_DAYS` | Validité d'une clé d'émetteur (365 j, 0 = jamais), durée de l'ancienne clé pendant une rotation (1440 min), validité d'un token Raspberry (0 = jamais) |
+| `AUDIT_RETENTION_DAYS` | Conservation du journal d'audit en jours (365) |
 | `API_RATE_LIMIT_PER_KEY`, `API_RATE_LIMIT_PER_IP` | Requêtes par minute acceptées par clé d'émetteur (120) et par adresse IP (300) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
@@ -224,6 +225,12 @@ Chaque compte peut activer une application d'authentification (Google Authentica
 `ADMIN_MFA_REQUIRED=true` (activé par défaut quand `APP_ENV=production`, et exigé par `ProductionGuard`) oblige chaque compte à la configurer : sans elle, on est renvoyé vers la page de configuration après la connexion et l'admin reste inaccessible. En développement elle est facultative.
 
 Téléphone perdu : un administrateur ouvre **Système → Utilisateurs** et utilise l'action **Réinitialiser la 2FA** du compte ; la personne en configure une nouvelle à la connexion suivante. Un administrateur ne peut pas la réinitialiser sur son propre compte : prévoir au moins deux administrateurs, et conserver les codes de secours.
+
+### Journal d'audit
+
+**Système → Journal d'audit** (administrateurs, lecture seule) garde la trace de qui a fait quoi : création, modification et suppression des comptes, émetteurs et displays, génération des clés et tokens, activation ou retrait de la 2FA, changement de mot de passe, modifications de la Configuration, connexions réussies ou échouées, déconnexions et verrouillages. Chaque entrée porte la date, l'auteur (ou `console` pour une commande artisan), l'adresse IP, le navigateur et, pour une modification, les champs avec leur valeur avant et après. Les secrets (mots de passe, clés, tokens, secret 2FA) sont signalés comme modifiés mais **jamais enregistrés**. Ce que le Raspberry ou les émetteurs mettent à jour eux-mêmes (dernière activité, rapport d'état) n'est pas journalisé.
+
+Les entrées ne peuvent être ni modifiées ni supprimées depuis l'application ; seule la purge quotidienne retire celles de plus de `AUDIT_RETENTION_DAYS` jours (365). Un administrateur disposant d'un accès direct à la base peut cependant les altérer : pour une preuve opposable, exporter ou répliquer le journal vers un stockage séparé en lecture seule.
 
 ### Durée de vie des clés
 

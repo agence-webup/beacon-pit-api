@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Audited;
 use Database\Factories\DisplayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -46,7 +47,7 @@ use Illuminate\Support\Str;
 class Display extends Model
 {
     /** @use HasFactory<DisplayFactory> */
-    use HasFactory;
+    use Audited, HasFactory;
 
     public const TOKEN_LENGTH = 40;
 
@@ -71,6 +72,15 @@ class Display extends Model
             'client_status' => 'array',
             'client_status_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function auditIgnoredAttributes(): array
+    {
+        // Kept up to date by the Raspberry and the WebSocket server, not by an administrator.
+        return ['last_seen_at', 'client_version', 'client_status', 'client_status_at', 'applied_brightness', 'token_prefix'];
     }
 
     public function user(): BelongsTo

@@ -89,6 +89,13 @@ final class ResourceNavigation
                 'icon' => Heroicon::OutlinedKey,
                 'kind' => 'resource',
             ],
+            'AuditLogResource' => [
+                'group' => BeaconPitNavigationGroup::Systeme,
+                'label' => 'Journal d’audit',
+                'sort' => 30,
+                'icon' => Heroicon::OutlinedShieldCheck,
+                'kind' => 'resource',
+            ],
             'ConfigurationPage' => [
                 'group' => BeaconPitNavigationGroup::Systeme,
                 'label' => 'Configuration',

@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Filament\Resources\AuditLogs\Tables;
+
+use App\Models\AuditLog;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+
+class AuditLogsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('created_at')
+                    ->label('Date')
+                    ->dateTime('d/m/Y H:i:s', config('app.display_timezone'))
+                    ->sortable(),
+                TextColumn::make('actor')
+                    ->label('Qui')
+                    ->searchable(),
+                TextColumn::make('event')
+                    ->label('Action')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => AuditLog::label($state))
+                    ->color(fn (string $state): string => AuditLog::color($state))
+                    ->sortable(),
+                TextColumn::make('subject_label')
+                    ->label('Sur')
+                    ->placeholder('—')
+                    ->searchable(),
+                TextColumn::make('summary')
+                    ->label('Détail')
+                    ->state(fn (AuditLog $record): string => self::summary($record))
+                    ->wrap()
+                    ->limit(120),
+                TextColumn::make('ip_address')
+                    ->label('Adresse IP')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->toggleable(),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->filters([
+                SelectFilter::make('event')
+                    ->label('Action')
+                    ->options(AuditLog::labels())
+                    ->multiple(),
+                SelectFilter::make('subject_type')
+                    ->label('Objet')
+                    ->options(['user' => 'Utilisateur', 'sender' => 'Émetteur', 'display' => 'Display', 'setting' => 'Configuration']),
+                Filter::make('period')
+                    ->label('Période')
+                    ->schema([
+                        DatePicker::make('from')->label('Du')->native(false),
+                        DatePicker::make('until')->label('Au')->native(false),
+                    ])
+                    ->columns(2)
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['from'] ?? null, fn (Builder $query, string $date) => $query->where('created_at', '>=', self::startOfDay($date)))
+                        ->when($data['until'] ?? null, fn (Builder $query, string $date) => $query->where('created_at', '<', self::startOfDay($date)->addDay())))
+                    ->indicateUsing(fn (array $data): array => array_values(array_filter([
+                        ($data['from'] ?? null) ? 'Depuis le '.self::startOfDay($data['from'])->format('d/m/Y') : null,
+                        ($data['until'] ?? null) ? 'Jusqu’au '.self::startOfDay($data['until'])->format('d/m/Y') : null,
+                    ]))),
+            ])
+            ->paginated([25, 50, 100])
+            ->defaultPaginationPageOption(25)
+            ->recordActions([
+                Action::make('details')
+                    ->label('Détails')
+                    ->icon(Heroicon::OutlinedEye)
+                    ->color('gray')
+                    ->modalHeading(fn (AuditLog $record): string => AuditLog::label($record->event))
+                    ->modalContent(fn (AuditLog $record) => view('filament.audit.details', ['log' => $record]))
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Fermer'),
+            ])
+            ->recordUrl(null)
+            ->emptyStateHeading('Aucune entrée')
+            ->emptyStateDescription('Les actions d’administration apparaîtront ici.');
+    }
+
+    /**
+     * "field, field" for a change, so the list stays short; the details open the before and after.
+     */
+    public static function summary(AuditLog $log): string
+    {
+        $fields = array_keys($log->changes ?? []);
+
+        return $fields === [] ? '—' : implode(', ', $fields);
+    }
+
+    private static function startOfDay(string $date): Carbon
+    {
+        return Carbon::parse($date, config('app.display_timezone'))->startOfDay();
+    }
+}

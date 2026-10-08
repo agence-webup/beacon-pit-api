@@ -3,6 +3,7 @@
 namespace App\Support\Settings;
 
 use App\Models\Setting;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -74,7 +75,14 @@ final class Settings
      */
     public static function reset(?array $keys = null): void
     {
-        Setting::query()->when($keys !== null, fn ($query) => $query->whereIn('key', $keys))->delete();
+        $query = Setting::query()->when($keys !== null, fn ($query) => $query->whereIn('key', $keys));
+        $removed = $query->pluck('value', 'key')->all();
+
+        $query->delete();
+
+        if ($removed !== []) {
+            AuditLogger::record('settings.reset', null, array_map(fn ($value): array => [$value, null], $removed), implode(', ', array_keys($removed)));
+        }
 
         self::forget();
     }
