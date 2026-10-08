@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\Pages\Auth\Login;
 use App\Models\Composition;
 use App\Models\Content;
 use App\Models\ContentElement;
@@ -17,8 +18,11 @@ use App\Support\Preview\PreviewSourceRegistry;
 use App\Support\Preview\PreviewWeatherContext;
 use App\Support\ProductionGuard;
 use Filament\Support\Facades\FilamentTimezone;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login as LoggedIn;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -53,7 +57,14 @@ class AppServiceProvider extends ServiceProvider
 
         FilamentTimezone::set(config('app.display_timezone'));
 
-        Password::defaults(fn (): Password => Password::min(12)->letters()->numbers());
+        // In production a password found in a public breach is refused too (the check fails open when unreachable).
+        Password::defaults(fn (): Password => $this->app->isProduction()
+            ? Password::min(12)->letters()->numbers()->uncompromised()
+            : Password::min(12)->letters()->numbers());
+
+        // Failed sign-ins count against the account (see the admin Login page), a successful one clears them.
+        Event::listen(Failed::class, fn (Failed $event) => RateLimiter::hit(Login::lockoutKey((string) ($event->credentials['email'] ?? '')), Login::Window));
+        Event::listen(LoggedIn::class, fn (LoggedIn $event) => RateLimiter::clear(Login::lockoutKey((string) $event->user->email)));
 
         // Senders are limited per key and, against floods of unknown keys, per address.
         RateLimiter::for('senders', function (Request $request): array {

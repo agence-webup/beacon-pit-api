@@ -224,6 +224,12 @@ Chaque compte peut activer une application d'authentification (Google Authentica
 
 Téléphone perdu : un administrateur ouvre **Système → Utilisateurs** et utilise l'action **Réinitialiser la 2FA** du compte ; la personne en configure une nouvelle à la connexion suivante. Un administrateur ne peut pas la réinitialiser sur son propre compte : prévoir au moins deux administrateurs, et conserver les codes de secours.
 
+### Mot de passe oublié et verrouillage des comptes
+
+- **« Mot de passe oublié »** sur la page de connexion envoie un lien (valable 60 min, à usage unique, 1 demande par minute) à l'adresse du compte. La réponse est la même que l'adresse existe ou non, et un compte désactivé ne reçoit rien. Cela demande un vrai SMTP en production (`MAIL_*`, voir `.env.production.example`) ; en développement les e-mails arrivent dans Mailpit (`http://localhost:8025`).
+- **Verrouillage par compte** : 10 connexions échouées en 15 minutes pour la même adresse e-mail verrouillent le compte pendant le reste de la fenêtre, même avec le bon mot de passe (en plus de la limite de Filament à 5 essais par minute et par IP). Le verrou s'applique à toute adresse saisie, existante ou non. Une connexion réussie remet le compteur à zéro. Pour débloquer plus vite : « Mot de passe oublié », ou `sail artisan cache:clear`.
+- **Mots de passe** : 12 caractères minimum, lettres et chiffres ; en production, un mot de passe présent dans une fuite publique connue est refusé (vérification Have I Been Pwned, sans envoyer le mot de passe).
+
 ### À savoir avant de déployer
 
 - **Le Pi ne se connecte plus en `ws://` en production.** Le service systemd du Pi fixe `NODE_ENV=production` et le client refuse alors `ws://`. Tant que TLS n'est pas en place, mettre `ALLOW_INSECURE_WS=true` dans le `.env` du Pi (réseau de confiance uniquement, le jeton circule en clair), puis passer à `LARAVEL_WS_URL=wss://<domaine>/ws` et retirer ce réglage.
@@ -231,6 +237,7 @@ Téléphone perdu : un administrateur ouvre **Système → Utilisateurs** et uti
 - **Derrière Caddy, renseigner `DISPLAY_WS_TRUSTED_PROXIES` et `TRUSTED_PROXIES`** (adresse ou plage CIDR du proxy, voir `.env.production.example`). Sans cela, le bannissement des mauvais identifiants viserait Caddy et couperait tous les panneaux, et les URL générées ne seraient pas en `https`.
 - **Redémarrer le serveur WebSocket après une mise à jour** : `./vendor/bin/sail restart display-websocket` (le processus garde l'ancien code en mémoire).
 - **Un Pi mal configuré est banni 5 minutes** (par exemple après la régénération de son token). Corriger son `.env`, puis redémarrer `display-websocket` pour vider le bannissement.
+- **Configurer le SMTP** avant la mise en production : sans lui, « Mot de passe oublié » ne peut rien envoyer.
 - **Les comptes existants devront configurer la 2FA à leur prochaine connexion** (`ADMIN_MFA_REQUIRED=true` en production) ; la migration `add_app_authentication_to_users_table` doit être passée (`sail artisan migrate`).
 - **L'application web refuse de démarrer** si la configuration n'est pas sûre (voir ci-dessus) : le message d'erreur liste les réglages à corriger.
 - **Endpoint de test du Pi** : `POST /display` n'existe que si `HTTP_ENABLED=true` côté Pi, et jamais en production.
