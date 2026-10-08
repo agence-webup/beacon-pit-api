@@ -209,6 +209,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |
 | `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
 | `SENDER_KEY_LIFETIME_DAYS`, `SENDER_KEY_ROTATION_GRACE_MINUTES`, `DISPLAY_TOKEN_LIFETIME_DAYS` | Validité d'une clé d'émetteur (365 j, 0 = jamais), durée de l'ancienne clé pendant une rotation (1440 min), validité d'un token Raspberry (0 = jamais) |
+| `SECURITY_HEADERS`, `SECURITY_CSP`, `SECURITY_HSTS_MAX_AGE` | En-têtes de sécurité (activés), politique de contenu (`enforce`, `report-only` ou `off`), durée de HSTS (31536000 s) |
 | `AUDIT_RETENTION_DAYS` | Conservation du journal d'audit en jours (365) |
 | `API_RATE_LIMIT_PER_KEY`, `API_RATE_LIMIT_PER_IP` | Requêtes par minute acceptées par clé d'émetteur (120) et par adresse IP (300) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
@@ -224,6 +225,10 @@ Chaque compte peut activer une application d'authentification (Google Authentica
 `ADMIN_MFA_REQUIRED=true` (activé par défaut quand `APP_ENV=production`, et exigé par `ProductionGuard`) oblige chaque compte à la configurer : sans elle, on est renvoyé vers la page de configuration après la connexion et l'admin reste inaccessible. En développement elle est facultative.
 
 Téléphone perdu : un administrateur ouvre **Système → Utilisateurs** et utilise l'action **Réinitialiser la 2FA** du compte ; la personne en configure une nouvelle à la connexion suivante. Un administrateur ne peut pas la réinitialiser sur son propre compte : prévoir au moins deux administrateurs, et conserver les codes de secours.
+
+### En-têtes de sécurité
+
+Chaque réponse porte `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, `Permissions-Policy` (caméra, micro, géolocalisation coupés), `Cross-Origin-Opener-Policy`, `Strict-Transport-Security` (en HTTPS) et une **Content-Security-Policy** qui n'autorise que les ressources de l'application elle-même, interdit les plugins et les iframes, et limite les formulaires et la base de la page à l'application (`App\Http\Middleware\SecurityHeaders`). Filament, Livewire et Alpine exigent des scripts en ligne et `eval` : `script-src` ne peut pas être plus strict. Les avatars sont dessinés localement (initiales) au lieu d'être demandés à ui-avatars.com, qui aurait reçu le nom de chaque utilisateur de l'admin. Si une page casse, `SECURITY_CSP=report-only` journalise dans la console du navigateur ce que la politique bloquerait sans rien bloquer ; `SECURITY_CSP=off` et `SECURITY_HEADERS=false` coupent la politique ou tous les en-têtes. La politique est suspendue tant que le serveur de développement Vite tourne (`public/hot`). Le `deploy/Caddyfile` pose les trois mêmes en-têtes (HSTS, nosniff, referrer) avec des valeurs identiques : Caddy a la priorité, rien n'est en conflit.
 
 ### Journal d'audit
 
