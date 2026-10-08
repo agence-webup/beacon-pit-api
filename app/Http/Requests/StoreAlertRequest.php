@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Support\AlertLevel;
 use App\Support\Display\DisplayBlink;
+use App\Support\SenderDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,7 @@ class StoreAlertRequest extends FormRequest
             'detail' => ['nullable', 'string', 'max:2000'],
             'displays' => ['nullable', 'array', 'max:50'],
             'displays.*' => ['required', 'string', 'distinct', Rule::exists('displays', 'identifier')],
-            'occurred_at' => ['nullable', 'date'],
+            'occurred_at' => ['nullable', ...SenderDate::rules()],
         ];
     }
 }

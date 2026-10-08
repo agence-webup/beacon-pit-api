@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\DomoticsMetric;
+use App\Support\SenderDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ class StoreDomoticsReadingRequest extends FormRequest
                 'numeric',
                 $metric === DomoticsMetric::Humidity ? 'between:0,100' : 'between:-50,100',
             ],
-            'measured_at' => ['nullable', 'date'],
+            'measured_at' => ['nullable', ...SenderDate::rules()],
         ];
     }
 }

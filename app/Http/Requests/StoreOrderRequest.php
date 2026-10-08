@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\SenderDate;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreOrderRequest extends FormRequest
@@ -23,7 +24,7 @@ class StoreOrderRequest extends FormRequest
             'amount' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'currency' => ['nullable', 'string', 'size:3', 'alpha'],
             'items_count' => ['required', 'integer', 'min:1', 'max:100000'],
-            'ordered_at' => ['required', 'date'],
+            'ordered_at' => ['required', ...SenderDate::rules()],
         ];
     }
 }

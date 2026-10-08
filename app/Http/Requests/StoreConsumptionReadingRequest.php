@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Support\ConsumptionKind;
 use App\Support\ConsumptionMetric;
+use App\Support\SenderDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +21,7 @@ class StoreConsumptionReadingRequest extends FormRequest
             'metric' => ['nullable', Rule::in(ConsumptionMetric::all())],
             'value' => ['required', 'numeric', 'min:0', 'max:999999999.999'],
             'unit' => ['nullable', 'string', 'max:16'],
-            'measured_at' => ['nullable', 'date'],
+            'measured_at' => ['nullable', ...SenderDate::rules()],
         ];
     }
 }
