@@ -106,12 +106,16 @@ class Configuration extends Page
                         TextInput::make('events_retention_days')
                             ->label('Journal des diffusions')
                             ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                        TextInput::make('orders_retention_days')
+                            ->label('Commandes reçues')
+                            ->helperText('Le panneau ne compte que les commandes récentes.')
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
                         TextInput::make('alerts_retention_days')
                             ->label('Alertes résolues')
                             ->helperText('Une alerte active n’est jamais supprimée.')
                             ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
                     ])
-                    ->columns(3),
+                    ->columns(2),
             ]);
     }
 
@@ -153,6 +157,7 @@ class Configuration extends Page
             'live_modules.refresh_seconds' => (int) $data['live_modules_refresh_seconds'],
             'history.retention_days' => (int) $data['history_retention_days'],
             'events.retention_days' => (int) $data['events_retention_days'],
+            'orders.retention_days' => (int) $data['orders_retention_days'],
             'alerts.retention_days' => (int) $data['alerts_retention_days'],
         ]);
 
@@ -182,6 +187,7 @@ class Configuration extends Page
             'live_modules_refresh_seconds' => Settings::get('live_modules.refresh_seconds'),
             'history_retention_days' => Settings::get('history.retention_days'),
             'events_retention_days' => Settings::get('events.retention_days'),
+            'orders_retention_days' => Settings::get('orders.retention_days'),
             'alerts_retention_days' => Settings::get('alerts.retention_days'),
         ];
     }

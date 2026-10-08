@@ -37,6 +37,7 @@ final class Settings
             'live_modules.refresh_seconds' => ['default' => (int) config('senders.live_modules_refresh_seconds', 30), 'rules' => ['required', 'integer', 'between:5,3600']],
             'history.retention_days' => ['default' => (int) config('display.history_retention_days', 90), 'rules' => ['required', 'integer', 'between:1,3650']],
             'events.retention_days' => ['default' => (int) config('display.event_retention_days', 30), 'rules' => ['required', 'integer', 'between:1,3650']],
+            'orders.retention_days' => ['default' => (int) config('senders.order_retention_days', 365), 'rules' => ['required', 'integer', 'between:1,3650']],
             'alerts.retention_days' => ['default' => (int) config('senders.alert_retention_days', 90), 'rules' => ['required', 'integer', 'between:1,3650']],
         ];
     }

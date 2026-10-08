@@ -210,6 +210,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `DOMOTICS_FRESH_MINUTES`, `LIVE_MODULES_REFRESH_SECONDS` | Fraîcheur des mesures du module Domotique (30 min) et rafraîchissement des modules Commandes et Domotique (30 s) |
 | `SENDER_KEY_LIFETIME_DAYS`, `SENDER_KEY_ROTATION_GRACE_MINUTES`, `DISPLAY_TOKEN_LIFETIME_DAYS` | Validité d'une clé d'émetteur (365 j, 0 = jamais), durée de l'ancienne clé pendant une rotation (1440 min), validité d'un token Raspberry (0 = jamais) |
 | `SECURITY_HEADERS`, `SECURITY_CSP`, `SECURITY_HSTS_MAX_AGE` | En-têtes de sécurité (activés), politique de contenu (`enforce`, `report-only` ou `off`), durée de HSTS (31536000 s) |
+| `ORDER_RETENTION_DAYS` | Conservation des commandes reçues, en jours (365, réglable dans Configuration → Conservation des données) : le panneau ne compte que les commandes récentes |
 | `AUDIT_RETENTION_DAYS` | Conservation du journal d'audit en jours (365) |
 | `API_RATE_LIMIT_PER_KEY`, `API_RATE_LIMIT_PER_IP` | Requêtes par minute acceptées par clé d'émetteur (120) et par adresse IP (300) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |

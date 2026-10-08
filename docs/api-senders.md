@@ -18,6 +18,10 @@ Système → **Émetteurs** : créer un émetteur (la clé est affichée une seu
 
 `Authorization: Bearer <clé>` — `401` clé inconnue, expirée ou émetteur désactivé, `403` ability manquante ou appel depuis une adresse IP non autorisée, `422` payload invalide. L'origine de chaque donnée est l'émetteur de la clé : elle n'est jamais lue dans le payload.
 
+### Conservation et données personnelles des commandes
+
+Une commande ne contient que son identifiant (`external_id`), son montant, sa devise, son nombre d'articles, sa date et l'émetteur. **N'y mettez aucune donnée personnelle** : pas de nom, d'e-mail ni de numéro de client dans `external_id`, seulement un numéro de commande opaque. Les commandes de plus d'un an (`ORDER_RETENTION_DAYS`, réglable dans Configuration) sont supprimées chaque nuit : le panneau ne compte que les commandes récentes.
+
 ### Dates acceptées
 
 `ordered_at`, `occurred_at` et `measured_at` sont des **chaînes** au format ISO 8601 (`2026-10-01T14:30:00+02:00`), comprises entre le **1er janvier 2000** et **demain** (les horloges des appareils dérivent). Une date hors de cette plage, ou un nombre à la place d'une chaîne, est refusée en `422`. Pourquoi : la base ne sait pas stocker une date avant 1970 ou après 2038, et une mesure domotique datée très loin dans le futur aurait été « plus récente » que toutes les suivantes, qui auraient été ignorées.

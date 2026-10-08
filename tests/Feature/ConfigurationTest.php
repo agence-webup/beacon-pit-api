@@ -63,6 +63,7 @@ class ConfigurationTest extends TestCase
             'live_modules_refresh_seconds' => 30,
             'history_retention_days' => 90,
             'events_retention_days' => 30,
+            'orders_retention_days' => 365,
             'alerts_retention_days' => 90,
         ]);
     }
@@ -83,6 +84,7 @@ class ConfigurationTest extends TestCase
                 'live_modules_refresh_seconds' => 15,
                 'history_retention_days' => 30,
                 'events_retention_days' => 14,
+                'orders_retention_days' => 180,
                 'alerts_retention_days' => 7,
             ])
             ->call('save')
@@ -95,6 +97,7 @@ class ConfigurationTest extends TestCase
         $this->assertSame(15, Settings::get('live_modules.refresh_seconds'));
         $this->assertSame(30, Settings::get('history.retention_days'));
         $this->assertSame(14, Settings::get('events.retention_days'));
+        $this->assertSame(180, Settings::get('orders.retention_days'));
         $this->assertSame(7, Settings::get('alerts.retention_days'));
     }
 

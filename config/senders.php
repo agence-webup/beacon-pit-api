@@ -58,6 +58,12 @@ return [
     'alert_retention_days' => (int) env('ALERT_RETENTION_DAYS', 90),
 
     /*
+    | Orders are only counted on the panel (today, this week, this month): ones older than this many days are pruned.
+    */
+
+    'order_retention_days' => (int) env('ORDER_RETENTION_DAYS', 365),
+
+    /*
     |--------------------------------------------------------------------------
     | Keys
     |--------------------------------------------------------------------------
