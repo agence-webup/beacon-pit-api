@@ -10,6 +10,7 @@
 .phpunit.result.cache
 /.codex
 /.cursor/
+/.mcp.json
 /.idea
 /.nova
 /.phpunit.cache
