@@ -202,6 +202,8 @@ final class WebSocketConnection
         }
 
         while (! $this->closed) {
+            $before = strlen($this->buffer);
+
             try {
                 $frame = WebSocketFrame::tryDecode($this->buffer);
             } catch (InvalidArgumentException) {
@@ -211,6 +213,14 @@ final class WebSocketConnection
             }
 
             if ($frame === null) {
+                return;
+            }
+
+            // A decoded frame always uses up bytes. If it did not, the decoder and the buffer disagree: stop here
+            // rather than read the same frame for ever and freeze every panel behind this loop.
+            if (strlen($this->buffer) >= $before) {
+                $this->close();
+
                 return;
             }
 
@@ -427,7 +437,11 @@ final class WebSocketConnection
             return;
         }
 
-        self::writeAll($this->stream, $payload);
+        // A panel that is gone, or too slow to take a whole frame, is dropped: half a frame on the wire would
+        // corrupt everything after it, and a failed write must never escape as an exception into the server loop.
+        if (! self::writeAll($this->stream, $payload)) {
+            $this->shutdown();
+        }
     }
 
     /**
@@ -541,21 +555,29 @@ final class WebSocketConnection
     /**
      * @param  resource  $stream
      */
-    private static function writeAll($stream, string $payload): void
+    private static function writeAll($stream, string $payload): bool
     {
+        if (! is_resource($stream)) {
+            return false;
+        }
+
         $length = strlen($payload);
         $written = 0;
 
         while ($written < $length) {
-            $sent = fwrite($stream, substr($payload, $written));
+            // Silenced on purpose: a peer that hung up makes fwrite() warn ("Broken pipe"), and Laravel turns every
+            // warning into an exception that would crash the loop serving all the other panels.
+            $sent = @fwrite($stream, substr($payload, $written));
 
             if ($sent === false || $sent === 0) {
-                return;
+                return false;
             }
 
             $written += $sent;
         }
 
-        fflush($stream);
+        @fflush($stream);
+
+        return true;
     }
 }

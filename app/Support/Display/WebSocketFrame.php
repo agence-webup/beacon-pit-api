@@ -61,8 +61,15 @@ final class WebSocketFrame
             $offset = 10;
         }
 
-        if ($length > self::MaxPayload) {
-            throw new InvalidArgumentException('WebSocket payload is too large.');
+        // A 64-bit length with its top bit set unpacks to a negative PHP integer: it would pass the size check, make
+        // the frame "complete" with a negative end, and leave the buffer untouched for ever.
+        if ($length < 0 || $length > self::MaxPayload) {
+            throw new InvalidArgumentException('WebSocket payload length is invalid or too large.');
+        }
+
+        // RFC 6455 §5.5: a control frame (close, ping, pong) is never fragmented and carries at most 125 bytes.
+        if (($opcode & 0x08) !== 0 && (! $fin || $length > 125)) {
+            throw new InvalidArgumentException('WebSocket control frame is fragmented or too long.');
         }
 
         $maskLength = $masked ? 4 : 0;

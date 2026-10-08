@@ -6,6 +6,7 @@ use App\Models\Display;
 use App\Models\DisplayEvent;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 /**
  * Accepts Raspberry connections, keeps each protocol v1 session open,
@@ -90,23 +91,36 @@ final class DisplayWebSocketServer
                     continue;
                 }
 
-                if (in_array($client->stream(), $read, true)) {
-                    $client->readIncoming();
-                }
+                // One panel's trouble ends that panel's connection, never the loop that serves all the others.
+                try {
+                    if (in_array($client->stream(), $read, true)) {
+                        $client->readIncoming();
+                    }
 
-                if ($client->takeAuthenticationFailure() && $gate->recordFailure($client->clientIp(), $now)) {
-                    Log::warning('Display WebSocket: address banned after repeated refused authentications', ['ip' => $client->clientIp()]);
-                }
+                    if ($client->takeAuthenticationFailure() && $gate->recordFailure($client->clientIp(), $now)) {
+                        Log::warning('Display WebSocket: address banned after repeated refused authentications', ['ip' => $client->clientIp()]);
+                    }
 
-                if (! $client->isClosed()) {
-                    $client->sendApplicationPingIfDue($pingInterval, $now);
+                    if (! $client->isClosed()) {
+                        $client->sendApplicationPingIfDue($pingInterval, $now);
+                    }
+                } catch (Throwable $exception) {
+                    report($exception);
+                    $client->shutdown();
                 }
             }
 
             $gate->dropUnauthenticated($clients, $now);
             $gate->prune($now);
 
-            $clients = $this->refreshConnections($clients);
+            // The database or a queued frame can fail (a restart of MySQL, say): note it and try again at the next
+            // tick instead of ending the process, which would drop every panel.
+            try {
+                $clients = $this->refreshConnections($clients);
+            } catch (Throwable $exception) {
+                report($exception);
+                usleep(500_000);
+            }
         }
     }
 
