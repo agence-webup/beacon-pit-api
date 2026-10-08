@@ -216,6 +216,16 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 
 Partir de [`.env.production.example`](.env.production.example) (debug désactivé, `APP_URL` en `https://`, cookies de session `Secure` et chiffrés, `LOG_LEVEL=warning`, mots de passe MySQL et Redis à définir, `TRUSTED_PROXIES` pour le reverse proxy). Avec `APP_ENV=production`, l'application web **refuse de démarrer** (`App\Support\ProductionGuard`) si `APP_DEBUG=true`, si `APP_URL` n'est pas en `https://`, si le cookie de session n'est pas `Secure` et chiffré, si `LOG_LEVEL=debug` ou si le mot de passe MySQL est vide ou par défaut. Le serveur WebSocket et le scheduler (processus console) ne sont pas concernés. `compose.yaml` est un environnement de développement Sail : ne pas l'exposer tel quel en production.
 
+### À savoir avant de déployer
+
+- **Le Pi ne se connecte plus en `ws://` en production.** Le service systemd du Pi fixe `NODE_ENV=production` et le client refuse alors `ws://`. Tant que TLS n'est pas en place, mettre `ALLOW_INSECURE_WS=true` dans le `.env` du Pi (réseau de confiance uniquement, le jeton circule en clair), puis passer à `LARAVEL_WS_URL=wss://<domaine>/ws` et retirer ce réglage.
+- **TLS à déployer.** Le code et [`deploy/Caddyfile`](deploy/Caddyfile) sont prêts, mais il faut un serveur, un domaine (`APP_DOMAIN`) et un Caddy lancé. Ne pas publier le port 8080 sur Internet.
+- **Derrière Caddy, renseigner `DISPLAY_WS_TRUSTED_PROXIES` et `TRUSTED_PROXIES`** (adresse ou plage CIDR du proxy, voir `.env.production.example`). Sans cela, le bannissement des mauvais identifiants viserait Caddy et couperait tous les panneaux, et les URL générées ne seraient pas en `https`.
+- **Redémarrer le serveur WebSocket après une mise à jour** : `./vendor/bin/sail restart display-websocket` (le processus garde l'ancien code en mémoire).
+- **Un Pi mal configuré est banni 5 minutes** (par exemple après la régénération de son token). Corriger son `.env`, puis redémarrer `display-websocket` pour vider le bannissement.
+- **L'application web refuse de démarrer** si la configuration n'est pas sûre (voir ci-dessus) : le message d'erreur liste les réglages à corriger.
+- **Endpoint de test du Pi** : `POST /display` n'existe que si `HTTP_ENABLED=true` côté Pi, et jamais en production.
+
 ## Tests
 
 ```bash
