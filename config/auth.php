@@ -119,12 +119,16 @@ return [
     | Admin two-factor authentication
     |--------------------------------------------------------------------------
     |
-    | Every account may set up an authenticator app (profile page). When required, an account without one is sent
-    | to the set-up page right after signing in and cannot use the admin before. Required by default in production
-    | (the production guard refuses to boot without it); off elsewhere so development and tests stay quick.
+    | The feature is built and tested but SWITCHED OFF for now (`ADMIN_MFA_ENABLED=false`): no set-up screen in the
+    | profile, no code asked at sign-in. To bring it back, set `ADMIN_MFA_ENABLED=true`: every account may then set up an
+    | authenticator app, and with `ADMIN_MFA_REQUIRED=true` an account without one is sent to the set-up page right
+    | after signing in and cannot use the admin before. The production guard requires `ADMIN_MFA_REQUIRED` whenever
+    | the feature is enabled.
     |
     */
 
-    'admin_mfa_required' => (bool) env('ADMIN_MFA_REQUIRED', env('APP_ENV') === 'production'),
+    'admin_mfa_enabled' => (bool) env('ADMIN_MFA_ENABLED', false),
+
+    'admin_mfa_required' => (bool) env('ADMIN_MFA_ENABLED', false) && (bool) env('ADMIN_MFA_REQUIRED', env('APP_ENV') === 'production'),
 
 ];

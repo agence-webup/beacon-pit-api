@@ -224,11 +224,13 @@ Deux niveaux : **utilisateur** (tout l'exploitation : displays, contenus, playli
 
 **Ce choix ne tient plus** dès qu'on donne un compte à quelqu'un d'extérieur à l'équipe (client, prestataire) : il faudrait alors restreindre les requêtes des ressources au propriétaire (ou à une équipe) et adapter `DisplayPolicy` et `AdminAccessTest`. Tant que ce n'est pas fait, ne créez de comptes que pour des personnes de confiance.
 
-### Double authentification (2FA)
+### Double authentification (2FA) — désactivée pour l'instant
+
+> **État actuel : la 2FA est construite et testée, mais désactivée** (`ADMIN_MFA_ENABLED=false`, valeur par défaut). Aucun écran de configuration dans le profil, aucun code demandé à la connexion, rien d'exigé en production. Pour la réactiver : mettre `ADMIN_MFA_ENABLED=true` dans le `.env` (et `ADMIN_MFA_REQUIRED=true` pour l'imposer à tous, ce que `ProductionGuard` exige dès qu'elle est activée), puis redémarrer l'application. Les comptes qui l'avaient déjà configurée la retrouvent telle quelle ; tant qu'elle est désactivée, ils se connectent avec le mot de passe seul. À réactiver **avant** de donner des comptes à d'autres personnes ou d'exposer l'admin sur Internet.
 
 Chaque compte peut activer une application d'authentification (Google Authenticator, Authy, 1Password…) depuis **Profil** : QR code, puis 8 codes de secours affichés une fois. À la connexion, le mot de passe est suivi du code à 6 chiffres. Le secret et les codes de secours sont chiffrés en base.
 
-`ADMIN_MFA_REQUIRED=true` (activé par défaut quand `APP_ENV=production`, et exigé par `ProductionGuard`) oblige chaque compte à la configurer : sans elle, on est renvoyé vers la page de configuration après la connexion et l'admin reste inaccessible. En développement elle est facultative.
+Une fois la fonction activée, `ADMIN_MFA_REQUIRED=true` (valeur par défaut quand `APP_ENV=production`, et exigé par `ProductionGuard`) oblige chaque compte à la configurer : sans elle, on est renvoyé vers la page de configuration après la connexion et l'admin reste inaccessible. En développement elle est facultative.
 
 Téléphone perdu : un administrateur ouvre **Système → Utilisateurs** et utilise l'action **Réinitialiser la 2FA** du compte ; la personne en configure une nouvelle à la connexion suivante. Un administrateur ne peut pas la réinitialiser sur son propre compte : prévoir au moins deux administrateurs, et conserver les codes de secours.
 
@@ -280,7 +282,7 @@ docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom No
 - **Redémarrer le serveur WebSocket après une mise à jour** : `./vendor/bin/sail restart display-websocket` (le processus garde l'ancien code en mémoire).
 - **Un Pi mal configuré est banni 5 minutes** (par exemple après la régénération de son token). Corriger son `.env`, puis redémarrer `display-websocket` pour vider le bannissement.
 - **Configurer le SMTP** avant la mise en production : sans lui, « Mot de passe oublié » ne peut rien envoyer.
-- **Les comptes existants devront configurer la 2FA à leur prochaine connexion** (`ADMIN_MFA_REQUIRED=true` en production) ; la migration `add_app_authentication_to_users_table` doit être passée (`sail artisan migrate`).
+- **La 2FA est désactivée** (`ADMIN_MFA_ENABLED=false`) : l'admin n'est protégé que par le mot de passe, le verrouillage et le journal d'audit. À réactiver avant d'exposer l'admin à d'autres personnes (voir « Double authentification »). La migration `add_app_authentication_to_users_table` doit être passée (`sail artisan migrate`).
 - **L'application web refuse de démarrer** si la configuration n'est pas sûre (voir ci-dessus) : le message d'erreur liste les réglages à corriger.
 - **Endpoint de test du Pi** : `POST /display` n'existe que si `HTTP_ENABLED=true` côté Pi, et jamais en production.
 

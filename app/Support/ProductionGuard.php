@@ -31,7 +31,8 @@ final class ProductionGuard
             $problems[] = 'SESSION_SECURE_COOKIE must be true.';
         }
 
-        if (config('auth.admin_mfa_required') !== true) {
+        // The two-factor authentication is switched off by default (ADMIN_MFA_ENABLED): once it is on, it must be required.
+        if (config('auth.admin_mfa_enabled') === true && config('auth.admin_mfa_required') !== true) {
             $problems[] = 'ADMIN_MFA_REQUIRED must be true.';
         }
 

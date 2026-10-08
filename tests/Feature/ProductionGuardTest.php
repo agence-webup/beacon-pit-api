@@ -28,6 +28,7 @@ class ProductionGuardTest extends TestCase
             'app.url' => 'http://localhost',
             'session.secure' => null,
             'session.encrypt' => false,
+            'auth.admin_mfa_enabled' => true,
             'auth.admin_mfa_required' => false,
             'logging.channels.single.level' => 'debug',
             'database.connections.mysql.password' => 'password',
@@ -38,6 +39,15 @@ class ProductionGuardTest extends TestCase
         foreach (['APP_DEBUG', 'APP_URL', 'SESSION_SECURE_COOKIE', 'SESSION_ENCRYPT', 'ADMIN_MFA_REQUIRED', 'LOG_LEVEL', 'DB_PASSWORD'] as $setting) {
             $this->assertStringContainsString($setting, $problems);
         }
+    }
+
+    #[Test]
+    public function without_two_factor_authentication_nothing_is_required_of_it(): void
+    {
+        $this->useSafeProductionConfig();
+        config(['auth.admin_mfa_enabled' => false, 'auth.admin_mfa_required' => false]);
+
+        $this->assertSame([], ProductionGuard::problems());
     }
 
     #[Test]
@@ -86,6 +96,7 @@ class ProductionGuardTest extends TestCase
             'app.url' => 'https://panel.example.com',
             'session.secure' => true,
             'session.encrypt' => true,
+            'auth.admin_mfa_enabled' => true,
             'auth.admin_mfa_required' => true,
             'logging.channels.single.level' => 'warning',
             'database.default' => 'mysql',

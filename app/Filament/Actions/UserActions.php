@@ -44,7 +44,7 @@ final class UserActions
             ->requiresConfirmation()
             ->modalHeading('Réinitialiser la double authentification ?')
             ->modalDescription('L’application d’authentification et les codes de secours du compte sont supprimés. La personne devra en configurer une nouvelle à sa prochaine connexion.')
-            ->visible(fn (User $record): bool => $record->hasTwoFactorEnabled() && ! $record->is(auth()->user()) && auth()->user()?->isAdmin() === true)
+            ->visible(fn (User $record): bool => config('auth.admin_mfa_enabled') === true && $record->hasTwoFactorEnabled() && ! $record->is(auth()->user()) && auth()->user()?->isAdmin() === true)
             ->action(function (User $record): void {
                 $record->resetTwoFactor();
 

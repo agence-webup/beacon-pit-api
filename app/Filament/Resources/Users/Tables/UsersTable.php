@@ -39,6 +39,7 @@ class UsersTable
                 IconColumn::make('app_authentication_secret')
                     ->label('2FA')
                     ->boolean()
+                    ->visible(fn (): bool => config('auth.admin_mfa_enabled') === true)
                     ->state(fn (User $record): bool => $record->hasTwoFactorEnabled()),
                 TextColumn::make('displays_count')
                     ->label('Displays créés')

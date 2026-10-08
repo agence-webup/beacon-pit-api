@@ -34,8 +34,9 @@ class AdminPanelProvider extends PanelProvider
             ->passwordReset(RequestPasswordReset::class)
             ->profile()
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            // Switched off for now (ADMIN_MFA_ENABLED): no provider means no set-up screen and no code at sign-in.
             ->multiFactorAuthentication(
-                [AppAuthentication::make()->recoverable()],
+                fn (): array => config('auth.admin_mfa_enabled') ? [AppAuthentication::make()->recoverable()] : [],
                 isRequired: fn (): bool => (bool) config('auth.admin_mfa_required'),
             )
             ->brandName(config('app.name'))
