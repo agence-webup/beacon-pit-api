@@ -14,6 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
+
+        // Behind the TLS reverse proxy (deploy/Caddyfile): TRUSTED_PROXIES lists its addresses or CIDR ranges,
+        // comma separated. Left empty, no X-Forwarded-* header is believed.
+        if (filled(env('TRUSTED_PROXIES'))) {
+            $middleware->trustProxies(at: array_map('trim', explode(',', (string) env('TRUSTED_PROXIES'))));
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

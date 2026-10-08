@@ -15,10 +15,12 @@ use App\Support\Modules\ModulePresetRegistry;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\PreviewSourceRegistry;
 use App\Support\Preview\PreviewWeatherContext;
+use App\Support\ProductionGuard;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -43,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The WebSocket server and the scheduler are console processes that serve no page: the guard protects the web app.
+        if ($this->app->isProduction() && ! $this->app->runningInConsole()) {
+            ProductionGuard::assertSafe();
+            URL::forceHttps();
+        }
+
         FilamentTimezone::set(config('app.display_timezone'));
 
         Password::defaults(fn (): Password => Password::min(12)->letters()->numbers());

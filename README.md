@@ -212,6 +212,10 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `API_RATE_LIMIT_PER_KEY`, `API_RATE_LIMIT_PER_IP` | Requêtes par minute acceptées par clé d'émetteur (120) et par adresse IP (300) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
+## Production
+
+Partir de [`.env.production.example`](.env.production.example) (debug désactivé, `APP_URL` en `https://`, cookies de session `Secure` et chiffrés, `LOG_LEVEL=warning`, mots de passe MySQL et Redis à définir, `TRUSTED_PROXIES` pour le reverse proxy). Avec `APP_ENV=production`, l'application web **refuse de démarrer** (`App\Support\ProductionGuard`) si `APP_DEBUG=true`, si `APP_URL` n'est pas en `https://`, si le cookie de session n'est pas `Secure` et chiffré, si `LOG_LEVEL=debug` ou si le mot de passe MySQL est vide ou par défaut. Le serveur WebSocket et le scheduler (processus console) ne sont pas concernés. `compose.yaml` est un environnement de développement Sail : ne pas l'exposer tel quel en production.
+
 ## Tests
 
 ```bash
