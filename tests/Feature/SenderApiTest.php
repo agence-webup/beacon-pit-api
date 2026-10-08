@@ -245,4 +245,15 @@ class SenderApiTest extends TestCase
 
         $this->withToken('guess-5')->postJson('/api/alerts', [])->assertStatus(429);
     }
+
+    #[Test]
+    public function there_is_no_personal_token_api_only_the_sender_endpoints(): void
+    {
+        $this->getJson('/api/user')->assertNotFound();
+        $this->postJson('/api/tokens', [])->assertNotFound();
+
+        $paths = collect(app('router')->getRoutes()->getRoutes())->map(fn ($route) => $route->uri())->filter(fn ($uri) => str_starts_with($uri, 'api/'))->sort()->values()->all();
+
+        $this->assertSame(['api/alerts', 'api/alerts/{externalId}/resolve', 'api/consumption', 'api/domotics', 'api/orders', 'api/pixel-art'], $paths);
+    }
 }

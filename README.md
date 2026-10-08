@@ -16,7 +16,6 @@ Versions installées dans ce dépôt (voir `composer.lock` et `compose.yaml`) :
 | Filament | 5.8.4 |
 | Livewire | 4.4.6 |
 | Laravel Boost | 2.10.0 |
-| Laravel Sanctum | 4.3.3 |
 | MySQL | 8.4 (image Docker) |
 | Redis | Alpine (image Docker) |
 | Mailpit | latest (`axllent/mailpit`) |
@@ -38,7 +37,7 @@ L’**authentification web** est gérée exclusivement par **Filament**. La conn
 
 http://localhost/admin/login
 
-**Laravel Sanctum** reste installé pour l’authentification des futures API (`/api/*`) et ne constitue pas une seconde interface de connexion web.
+L'API (`/api/*`) n'authentifie que les **émetteurs** (clé Bearer, voir plus bas) : aucun jeton personnel d'utilisateur n'existe (Laravel Sanctum a été retiré).
 
 ### Entités métier
 
