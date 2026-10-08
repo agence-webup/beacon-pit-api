@@ -19,10 +19,16 @@ final class ImageRasterizer
 {
     public const Fits = ['contain', 'cover', 'fill', 'none'];
 
-    /** Largest file read, in bytes, and largest side, in pixels: a bigger one is refused rather than loaded. */
+    /**
+     * Largest file read, in bytes, largest side and largest area, in pixels: a bigger one is refused rather than
+     * loaded. Decoded, a pixel takes 4 bytes and the picture is copied a few times (flattened, rotated, resized),
+     * so 4 megapixels stay around 50 MB.
+     */
     public const MaxBytes = 5 * 1024 * 1024;
 
-    public const MaxSide = 4096;
+    public const MaxSide = 2048;
+
+    public const MaxPixels = 4_000_000;
 
     /**
      * @return list<array{0: int, 1: int, 2: string}>|null Pixels relative to the element, or null when the image
@@ -51,6 +57,14 @@ final class ImageRasterizer
     }
 
     /**
+     * Whether a picture of this size may be decoded.
+     */
+    public static function fitsInMemory(int $width, int $height): bool
+    {
+        return $width >= 1 && $height >= 1 && $width <= self::MaxSide && $height <= self::MaxSide && $width * $height <= self::MaxPixels;
+    }
+
+    /**
      * @return list<array{0: int, 1: int, 2: string}>|null
      */
     private function convert(?string $contents, int $width, int $height, string $fit, int $rotation = 0): ?array
@@ -61,7 +75,7 @@ final class ImageRasterizer
 
         $size = @getimagesizefromstring($contents);
 
-        if ($size === false || $size[0] < 1 || $size[1] < 1 || $size[0] > self::MaxSide || $size[1] > self::MaxSide) {
+        if ($size === false || ! self::fitsInMemory($size[0], $size[1])) {
             return null;
         }
 

@@ -3,11 +3,13 @@
 namespace App\Filament\Pages;
 
 use App\Models\Composition;
+use App\Rules\DisplayImage;
 use App\Support\Composition\CompositionRenderer;
 use App\Support\Composition\DisplaySizes;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
+use App\Support\Preview\ImageRasterizer;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,12 +76,12 @@ class CompositionEditor extends Page
     {
         $validator = Validator::make(
             ['image' => $this->imageUpload],
-            ['image' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048']],
+            ['image' => ['required', 'file', 'image', 'mimes:png,jpg,jpeg,gif,webp', 'max:2048', new DisplayImage]],
         );
 
         if ($validator->fails()) {
             $this->imageUpload = null;
-            Notification::make()->title('Image refusée')->body('PNG, JPEG, GIF ou WebP, 2 Mo maximum.')->danger()->send();
+            Notification::make()->title('Image refusée')->body(sprintf(DisplayImage::Message, ImageRasterizer::MaxSide))->danger()->send();
 
             return null;
         }

@@ -3,6 +3,7 @@
 namespace App\Support\Modules;
 
 use App\Models\Composition;
+use App\Rules\DisplayImage;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Preview\ModulePreview;
 use Illuminate\Support\Facades\Storage;
@@ -115,7 +116,8 @@ final class ContentModuleFormState
      */
     private function previewCopy(?TemporaryUploadedFile $file): ?string
     {
-        if ($file === null) {
+        // The preview is drawn before the form is validated: never copy (nor later decode) what is not an acceptable picture.
+        if ($file === null || ! DisplayImage::accepts($file)) {
             return null;
         }
 

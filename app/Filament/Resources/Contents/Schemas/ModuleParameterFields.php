@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Contents\Schemas;
 
 use App\Filament\Pages\CompositionEditor;
 use App\Models\Composition;
+use App\Rules\DisplayImage;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\ModuleRegistry;
 use Filament\Forms\Components\Field;
@@ -89,7 +90,8 @@ final class ModuleParameterFields
                 ->directory((string) config('display.image_directory', 'display-images'))
                 ->image()
                 ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
-                ->maxSize(2048),
+                ->maxSize(2048)
+                ->rule(new DisplayImage),
             default => throw new InvalidArgumentException("Unknown module field component [{$field['component']}]."),
         };
 
