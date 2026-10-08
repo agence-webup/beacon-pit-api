@@ -218,6 +218,12 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 
 Partir de [`.env.production.example`](.env.production.example) (debug désactivé, `APP_URL` en `https://`, cookies de session `Secure` et chiffrés, `LOG_LEVEL=warning`, mots de passe MySQL et Redis à définir, `TRUSTED_PROXIES` pour le reverse proxy). Avec `APP_ENV=production`, l'application web **refuse de démarrer** (`App\Support\ProductionGuard`) si `APP_DEBUG=true`, si `APP_URL` n'est pas en `https://`, si le cookie de session n'est pas `Secure` et chiffré, si `LOG_LEVEL=debug` ou si le mot de passe MySQL est vide ou par défaut. Le serveur WebSocket et le scheduler (processus console) ne sont pas concernés. `compose.yaml` est un environnement de développement Sail : ne pas l'exposer tel quel en production.
 
+### Droits et partage
+
+Deux niveaux : **utilisateur** (tout l'exploitation : displays, contenus, playlists, compositions, alertes, commandes, historique) et **administrateur** (en plus : utilisateurs, émetteurs, configuration, journal d'audit). Tous les utilisateurs voient et gèrent **tous** les displays, quel que soit leur créateur : c'est un choix assumé, les panneaux sont un équipement partagé d'une même équipe, et `user_id` ne sert qu'à retrouver qui a créé un display. Ce qui protège cet équipement, c'est le petit nombre de comptes nominatifs, la 2FA obligatoire, le verrouillage, le journal d'audit et la désactivation immédiate d'un compte.
+
+**Ce choix ne tient plus** dès qu'on donne un compte à quelqu'un d'extérieur à l'équipe (client, prestataire) : il faudrait alors restreindre les requêtes des ressources au propriétaire (ou à une équipe) et adapter `DisplayPolicy` et `AdminAccessTest`. Tant que ce n'est pas fait, ne créez de comptes que pour des personnes de confiance.
+
 ### Double authentification (2FA)
 
 Chaque compte peut activer une application d'authentification (Google Authenticator, Authy, 1Password…) depuis **Profil** : QR code, puis 8 codes de secours affichés une fois. À la connexion, le mot de passe est suivi du code à 6 chiffres. Le secret et les codes de secours sont chiffrés en base.

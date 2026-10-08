@@ -49,6 +49,7 @@ class AdminAccessTest extends TestCase
             'users' => ['/admin/users'],
             'senders' => ['/admin/authorized-senders'],
             'configuration' => ['/admin/configuration'],
+            'audit log' => ['/admin/audit-logs'],
             'profile' => ['/admin/profile'],
         ];
     }
@@ -96,6 +97,7 @@ class AdminAccessTest extends TestCase
             'senders' => ['/admin/authorized-senders'],
             'new sender' => ['/admin/authorized-senders/create'],
             'configuration' => ['/admin/configuration'],
+            'audit log' => ['/admin/audit-logs'],
         ];
     }
 
