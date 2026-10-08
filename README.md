@@ -292,6 +292,10 @@ docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom No
 ./vendor/bin/sail artisan test
 ```
 
+Contenu de la suite en plus des tests fonctionnels : robustesse du serveur WebSocket (trames mal formées, bruit aléatoire reproductible, JSON hostile, 100 panneaux à la fois : `WebSocketRobustnessTest`), parcours des autorisations de **toutes** les pages de l'admin avec invité, compte désactivé, utilisateur et administrateur (`AdminAuthorizationSweepTest`, qui échoue si une nouvelle page n'a pas reçu de décision), et valeurs extrêmes ou hostiles sur chaque champ de l'API (`ApiEdgeCasesTest`).
+
+**Test de bout en bout avec le vrai client Node** : `./scripts/e2e-node-client.sh` (le dépôt `beaconpit-node` doit être à côté, avec `npm install` fait ; `BEACONPIT_NODE_DIR` pour un autre emplacement). Il démarre, dans le conteneur Sail, un serveur WebSocket et l'API sur des ports de test et sur la base `testing`, lance le vrai client Node (matrice LED désactivée) et vérifie : connexion et authentification, rapport d'état, envoi d'un contenu et accusé de réception, alerte par l'API puis résolution, changement de luminosité, reconnexion automatique après une coupure du serveur, absence de plantage et du token dans les journaux. Il ne touche ni à votre serveur WebSocket de développement (port 8080), ni à votre panneau, ni à vos données. À relancer après toute modification du protocole ou du client.
+
 Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais lancer `migrate:fresh` avec `--env=testing` : il n'existe pas de `.env.testing`, la commande viserait la base de développement.
 
 ### Intégration continue et dépendances

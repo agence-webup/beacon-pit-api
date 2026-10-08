@@ -22,9 +22,12 @@ final class DisplayFrameQueue
         }
 
         if ($replacePending) {
+            // Only what is shown is replaced. A brightness waiting for the panel is not a picture: dropping it here
+            // would lose it for good, as the display is already recorded as being at that brightness.
             DisplayFrame::query()
                 ->where('display_id', $displayId)
                 ->where('status', DisplayFrame::Pending)
+                ->whereIn('payload->type', ['display', 'clear'])
                 ->delete();
         }
 
