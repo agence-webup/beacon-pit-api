@@ -4,9 +4,19 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\DisplayEvents\DisplayEventResource;
 use App\Filament\Resources\DisplayEvents\Pages\ListDisplayEvents;
+use App\Filament\Resources\DisplayHistories\DisplayHistoryResource;
+use App\Filament\Resources\DisplayHistories\Pages\ListDisplayHistories;
+use App\Filament\Widgets\RecentActivityTable;
+use App\Models\Alert;
+use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayEvent;
+use App\Models\DisplayHistory;
 use App\Models\User;
+use App\Support\ContentType;
+use App\Support\Display\DisplayAlertOverlay;
+use App\Support\Display\DisplayBroadcaster;
+use App\Support\Modules\ContentModuleSync;
 use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -107,19 +117,19 @@ class DisplayEventJournalTest extends TestCase
     #[Test]
     public function the_calendar_module_is_named_apart_from_the_journal(): void
     {
-        $this->assertSame('Calendrier d’événements', \App\Support\ContentType::labels()[\App\Support\ContentType::Event]);
+        $this->assertSame('Calendrier d’événements', ContentType::labels()[ContentType::Event]);
     }
 
     #[Test]
     public function a_broadcast_notes_its_transition(): void
     {
-        $content = \App\Support\Modules\ContentModuleSync::class;
-        $content = app($content)->sync(\App\Models\Content::factory()->create(['enabled' => true]), 'text', ['message' => 'A']);
+        $content = ContentModuleSync::class;
+        $content = app($content)->sync(Content::factory()->create(['enabled' => true]), 'text', ['message' => 'A']);
 
-        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a, $content);
-        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a->fresh()->forceFill(['transition_type' => 'slide', 'transition_direction' => 'up', 'transition_duration_ms' => 600]), $content);
+        app(DisplayBroadcaster::class)->show($this->a, $content);
+        app(DisplayBroadcaster::class)->show($this->a->fresh()->forceFill(['transition_type' => 'slide', 'transition_direction' => 'up', 'transition_duration_ms' => 600]), $content);
         $this->a->update(['transition_type' => 'none']);
-        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a->fresh(), $content);
+        app(DisplayBroadcaster::class)->show($this->a->fresh(), $content);
 
         $this->assertSame(
             ['Jusqu’au prochain contenu — fondu 400 ms', 'Jusqu’au prochain contenu — glissement vers haut 600 ms', 'Jusqu’au prochain contenu — sans transition'],
@@ -134,36 +144,36 @@ class DisplayEventJournalTest extends TestCase
         $connected = $this->event($this->a, DisplayEvent::Connected);
 
         Livewire::test(ListDisplayEvents::class)->assertCanSeeTableRecords([$shown, $connected])->assertSee('Panneau connecté');
-        Livewire::test(\App\Filament\Widgets\RecentActivityTable::class)->assertCanSeeTableRecords([$shown])->assertCanNotSeeTableRecords([$connected]);
+        Livewire::test(RecentActivityTable::class)->assertCanSeeTableRecords([$shown])->assertCanNotSeeTableRecords([$connected]);
     }
 
-    private function sentContent(): \App\Models\Content
+    private function sentContent(): Content
     {
-        return app(\App\Support\Modules\ContentModuleSync::class)->sync(\App\Models\Content::factory()->create(['enabled' => true]), 'text', ['message' => 'A']);
+        return app(ContentModuleSync::class)->sync(Content::factory()->create(['enabled' => true]), 'text', ['message' => 'A']);
     }
 
     #[Test]
     public function a_broadcast_and_an_alert_link_to_their_history_entry(): void
     {
-        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a, $this->sentContent());
-        \App\Models\Alert::factory()->create(['title' => 'PANNE']);
-        app(\App\Support\Display\DisplayAlertOverlay::class)->tick();
+        app(DisplayBroadcaster::class)->show($this->a, $this->sentContent());
+        Alert::factory()->create(['title' => 'PANNE']);
+        app(DisplayAlertOverlay::class)->tick();
 
         $shown = DisplayEvent::query()->where('display_id', $this->a->id)->where('type', DisplayEvent::Shown)->sole();
         $alert = DisplayEvent::query()->where('display_id', $this->a->id)->where('type', DisplayEvent::Alert)->sole();
-        $this->assertSame(\App\Models\DisplayHistory::Manual, $shown->history->source);
-        $this->assertSame(\App\Models\DisplayHistory::Alert, $alert->history->source);
+        $this->assertSame(DisplayHistory::Manual, $shown->history->source);
+        $this->assertSame(DisplayHistory::Alert, $alert->history->source);
 
         Livewire::test(ListDisplayEvents::class)
             ->assertTableActionVisible('history', $shown)
-            ->assertTableActionHasUrl('history', \App\Filament\Resources\DisplayHistories\DisplayHistoryResource::getUrl('index', ['tableFilters' => ['entry' => ['id' => $shown->display_history_id]]]), $shown);
+            ->assertTableActionHasUrl('history', DisplayHistoryResource::getUrl('index', ['tableFilters' => ['entry' => ['id' => $shown->display_history_id]]]), $shown);
     }
 
     #[Test]
     public function events_without_an_image_have_no_link_and_a_purged_entry_empties_it(): void
     {
         $stopped = $this->event($this->a, DisplayEvent::Stopped);
-        app(\App\Support\Display\DisplayBroadcaster::class)->show($this->a, $this->sentContent());
+        app(DisplayBroadcaster::class)->show($this->a, $this->sentContent());
         $shown = DisplayEvent::query()->where('type', DisplayEvent::Shown)->sole();
 
         Livewire::test(ListDisplayEvents::class)->assertTableActionHidden('history', $stopped)->assertTableActionVisible('history', $shown);
@@ -177,13 +187,13 @@ class DisplayEventJournalTest extends TestCase
     #[Test]
     public function the_history_page_can_be_narrowed_to_one_entry(): void
     {
-        $broadcaster = app(\App\Support\Display\DisplayBroadcaster::class);
+        $broadcaster = app(DisplayBroadcaster::class);
         $content = $this->sentContent();
         $broadcaster->show($this->a, $content);
         $broadcaster->show($this->b, $content);
-        [$first, $second] = \App\Models\DisplayHistory::query()->orderBy('id')->get()->all();
+        [$first, $second] = DisplayHistory::query()->orderBy('id')->get()->all();
 
-        Livewire::test(\App\Filament\Resources\DisplayHistories\Pages\ListDisplayHistories::class)
+        Livewire::test(ListDisplayHistories::class)
             ->filterTable('entry', ['id' => $second->id])
             ->assertCanSeeTableRecords([$second])->assertCanNotSeeTableRecords([$first]);
     }

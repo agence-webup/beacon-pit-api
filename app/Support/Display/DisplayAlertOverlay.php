@@ -118,6 +118,7 @@ final class DisplayAlertOverlay
         );
 
         $this->queue->push($display->id, $payload, replacePending: true, alertOverlay: true);
+
         return $this->history->record($display->id, $payload, DisplayHistory::Alert);
     }
 

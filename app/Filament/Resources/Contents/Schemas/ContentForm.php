@@ -7,8 +7,8 @@ use App\Models\Content;
 use App\Support\Composition\CompositionRenderer;
 use App\Support\Composition\DisplaySizes;
 use App\Support\ContentType;
-use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\ContentModuleFormState;
+use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\ModulePreview;
 use App\Support\Preview\Panel;
@@ -286,7 +286,7 @@ class ContentForm
         $chosen = $sizes[0];
 
         foreach ($sizes as $size) {
-            if ($size['width'].'x'.$size['height'] === $get('preview_size')) {
+            if ($get('preview_size') === $size['width'].'x'.$size['height']) {
                 $chosen = $size;
             }
         }

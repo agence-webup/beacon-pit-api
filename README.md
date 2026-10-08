@@ -262,6 +262,10 @@ Les clés des émetteurs expirent par défaut au bout d'un an, peuvent être lim
 
 Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais lancer `migrate:fresh` avec `--env=testing` : il n'existe pas de `.env.testing`, la commande viserait la base de développement.
 
+### Intégration continue et dépendances
+
+`.github/workflows/ci.yml` lance à chaque push et chaque pull request le style (`pint --test`) et les tests sur MySQL, puis `composer audit` et `npm audit`, et se relance chaque lundi pour détecter une nouvelle faille sans changement de code. Dependabot (`.github/dependabot.yml`) propose chaque semaine les mises à jour de Composer, npm et des actions. En local : `./vendor/bin/sail composer audit`, `npm audit`, `./vendor/bin/sail bin pint --test`. Le fichier `package-lock.json` est versionné pour que l'audit npm soit reproductible.
+
 ## Reste à faire
 
 - Module « Calendrier d’événements » (aucune source de calendrier branchée ; la source n'est pas encore choisie).

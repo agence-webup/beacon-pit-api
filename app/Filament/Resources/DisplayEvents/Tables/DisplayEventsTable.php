@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\DisplayEvents\Tables;
 
-use App\Models\DisplayEvent;
 use App\Filament\Resources\DisplayHistories\DisplayHistoryResource;
+use App\Models\DisplayEvent;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Support\Icons\Heroicon;
