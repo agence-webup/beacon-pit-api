@@ -199,6 +199,8 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | --- | --- |
 | `DISPLAY_WS_HOST` / `DISPLAY_WS_PORT` / `DISPLAY_WS_PATH` | Écoute du serveur WebSocket (défaut `0.0.0.0`, `8080`, `/ws`) |
 | `DISPLAY_WS_PING_INTERVAL` | Intervalle des `ping` vers les Raspberry, en secondes (30) |
+| `DISPLAY_WS_MAX_CONNECTIONS`, `DISPLAY_WS_MAX_UNAUTHENTICATED_PER_IP` | Sockets ouverts en même temps (256) et sockets non authentifiés par adresse IP (10) ; au-delà, la connexion est refusée |
+| `DISPLAY_WS_HANDSHAKE_TIMEOUT`, `DISPLAY_WS_AUTH_TIMEOUT` | Secondes laissées pour envoyer la requête d'upgrade (5) puis pour s'authentifier (10) ; au-delà, le socket est fermé |
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
 | `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
 | `DISPLAY_EVENT_RETENTION_DAYS` | Conservation du journal des diffusions (30 jours) |

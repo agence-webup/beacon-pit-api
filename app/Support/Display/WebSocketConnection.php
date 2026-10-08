@@ -26,9 +26,14 @@ final class WebSocketConnection
     private function __construct(
         private $stream,
         private DisplayWebSocketSession $session,
+        private string $peerIp = '',
+        private float $connectedAt = 0,
     ) {}
 
     /**
+     * Reads the upgrade request, waiting for it, then upgrades. For a socket in blocking mode only: the server
+     * itself reads the request without blocking through {@see PendingHandshake} and calls {@see upgrade()}.
+     *
      * @param  resource  $stream
      */
     public static function accept($stream, string $expectedPath): ?self
@@ -39,6 +44,17 @@ final class WebSocketConnection
             return null;
         }
 
+        return self::upgrade($stream, $raw, $expectedPath);
+    }
+
+    /**
+     * Answers an upgrade request already read in full (the head, possibly followed by the first frames).
+     * Closing the stream when it is refused is left to the caller.
+     *
+     * @param  resource  $stream
+     */
+    public static function upgrade($stream, string $raw, string $expectedPath, string $peerIp = '', ?float $now = null): ?self
+    {
         $splitAt = strpos($raw, "\r\n\r\n");
         $head = substr($raw, 0, $splitAt);
         $rest = substr($raw, $splitAt + 4);
@@ -76,7 +92,7 @@ final class WebSocketConnection
             '',
         ]));
 
-        $connection = new self($stream, new DisplayWebSocketSession);
+        $connection = new self($stream, new DisplayWebSocketSession, $peerIp, $now ?? microtime(true));
 
         if ($rest !== '') {
             $connection->consume($rest);
@@ -91,6 +107,16 @@ final class WebSocketConnection
     public function stream()
     {
         return $this->stream;
+    }
+
+    public function peerIp(): string
+    {
+        return $this->peerIp;
+    }
+
+    public function isOlderThan(float $seconds, float $now): bool
+    {
+        return ($now - $this->connectedAt) > $seconds;
     }
 
     public function isClosed(): bool

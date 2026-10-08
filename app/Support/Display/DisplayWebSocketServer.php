@@ -30,7 +30,7 @@ final class DisplayWebSocketServer
         $context = stream_context_create([
             'socket' => [
                 'so_reuseaddr' => true,
-                'backlog' => 16,
+                'backlog' => 128,
             ],
         ]);
 
@@ -48,10 +48,11 @@ final class DisplayWebSocketServer
 
         stream_set_blocking($server, false);
 
+        $gate = DisplayConnectionGate::fromConfig();
         $clients = [];
 
         while (true) {
-            $read = [$server];
+            $read = [$server, ...$gate->streams()];
 
             foreach ($clients as $client) {
                 $read[] = $client->stream();
@@ -64,26 +65,24 @@ final class DisplayWebSocketServer
                 continue;
             }
 
+            $now = microtime(true);
+
             if (in_array($server, $read, true)) {
-                $peer = @stream_socket_accept($server, 0);
+                // Never blocks: a peer only gets a place in the gate, its request is read as it arrives.
+                for ($accepted = 0; $accepted < 64; $accepted++) {
+                    $peer = @stream_socket_accept($server, 0, $peerName);
 
-                if (is_resource($peer)) {
-                    // The handshake is blocking so a slow client cannot interleave
-                    // a partial upgrade with later frames. Few panels connect at once.
-                    stream_set_timeout($peer, 5);
-                    stream_set_blocking($peer, true);
-                    $connection = WebSocketConnection::accept($peer, $path);
-
-                    if ($connection === null) {
-                        fclose($peer);
-                    } else {
-                        stream_set_blocking($peer, false);
-                        $clients[] = $connection;
+                    if (! is_resource($peer)) {
+                        break;
                     }
+
+                    $gate->admit($peer, self::addressOf((string) $peerName), $now, $clients);
                 }
             }
 
-            $now = microtime(true);
+            foreach ($gate->advance($read, $now) as $connection) {
+                $clients[] = $connection;
+            }
 
             foreach ($clients as $client) {
                 if ($client->isClosed()) {
@@ -99,8 +98,21 @@ final class DisplayWebSocketServer
                 }
             }
 
+            $gate->dropUnauthenticated($clients, $now);
+
             $clients = $this->refreshConnections($clients);
         }
+    }
+
+    /**
+     * The IP address of a "ip:port" or "[ipv6]:port" peer name.
+     */
+    private static function addressOf(string $peerName): string
+    {
+        $colon = strrpos($peerName, ':');
+        $address = $colon === false ? $peerName : substr($peerName, 0, $colon);
+
+        return trim($address, '[]');
     }
 
     /**
