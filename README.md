@@ -252,6 +252,26 @@ Les clés des émetteurs expirent par défaut au bout d'un an, peuvent être lim
 - **Verrouillage par compte** : 10 connexions échouées en 15 minutes pour la même adresse e-mail verrouillent le compte pendant le reste de la fenêtre, même avec le bon mot de passe (en plus de la limite de Filament à 5 essais par minute et par IP). Le verrou s'applique à toute adresse saisie, existante ou non. Une connexion réussie remet le compteur à zéro. Pour débloquer plus vite : « Mot de passe oublié », ou `sail artisan cache:clear`.
 - **Mots de passe** : 12 caractères minimum, lettres et chiffres ; en production, un mot de passe présent dans une fuite publique connue est refusé (vérification Have I Been Pwned, sans envoyer le mot de passe).
 
+### Déploiement avec Docker (`compose.prod.yaml`)
+
+`compose.yaml` est l'environnement de **développement** Sail (ports MySQL, Redis et Mailpit publiés, mots de passe par défaut) : ne jamais l'utiliser en production. La production a sa propre pile :
+
+```bash
+cp .env.production.example .env          # remplir tous les CHANGE_ME (dont DB_ROOT_PASSWORD et REDIS_PASSWORD)
+docker compose -f compose.prod.yaml build
+docker compose -f compose.prod.yaml up -d
+docker compose -f compose.prod.yaml exec web php artisan migrate --force
+docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom Nom" admin@exemple.fr --admin
+```
+
+- **`web`** : FrankenPHP (Caddy + PHP) sert l'admin et l'API et obtient seul le certificat TLS pour `APP_DOMAIN` ; c'est le **seul** conteneur joignable (ports 80 et 443, modifiables avec `HTTP_PORT` et `HTTPS_PORT` pour un essai à côté d'un autre service). Il relaie `wss://<domaine>/ws` vers `websocket`.
+- **`websocket`** et **`scheduler`** : la même image avec une autre commande ; aucun port publié.
+- **`mysql`** et **`redis`** : aucun port publié, mots de passe obligatoires (le démarrage échoue s'ils manquent), sur un réseau privé sans route vers Internet.
+- Conteneurs applicatifs en lecture seule, sans capacités Linux superflues ni nouveaux privilèges ; les données vivent dans des volumes nommés (`mysql-data`, `redis-data`, `storage`, `caddy-data`).
+- Après une mise à jour : `build`, `up -d`, `migrate --force`. Le serveur WebSocket redémarre avec le reste. Si `websocket` redémarre en boucle juste après le tout premier `up`, c'est qu'il démarre avant les migrations : relancer `migrate --force`, il se rétablit seul.
+- Cette pile a été testée de bout en bout : construction de l'image, démarrage, migrations, page de connexion en HTTPS avec les en-têtes de sécurité, poignée de main `wss://…/ws` jusqu'au serveur WebSocket, aucun port MySQL, Redis ni WebSocket publié, Redis refusant l'accès sans mot de passe, Redis sans route vers Internet, système de fichiers de l'application en lecture seule.
+- **Sauvegardes** (non incluses) : au minimum `docker compose -f compose.prod.yaml exec mysql sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'` chaque nuit, et le volume `storage` (images téléversées), copiés hors du serveur.
+
 ### À savoir avant de déployer
 
 - **Le Pi ne se connecte plus en `ws://` en production.** Le service systemd du Pi fixe `NODE_ENV=production` et le client refuse alors `ws://`. Tant que TLS n'est pas en place, mettre `ALLOW_INSECURE_WS=true` dans le `.env` du Pi (réseau de confiance uniquement, le jeton circule en clair), puis passer à `LARAVEL_WS_URL=wss://<domaine>/ws` et retirer ce réglage.

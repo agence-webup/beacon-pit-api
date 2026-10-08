@@ -1,10 +1,16 @@
-# TLS termination for production (Caddy gets and renews the certificate by itself).
-# Raspberry panels connect to wss://{$APP_DOMAIN}/ws, the admin and the API use https://{$APP_DOMAIN}.
-# The WebSocket server and the web app must then only be reachable from Caddy, never published on the internet
-# (DISPLAY_WS_HOST=127.0.0.1 when Caddy runs on the same host, or keep them on the private Docker network).
-# Set DISPLAY_WS_TRUSTED_PROXIES to Caddy's address or Docker network range so that the ban of a panel that keeps
-# sending a wrong token targets that panel's address (X-Forwarded-For) and not Caddy.
+# Web server of the production image (FrankenPHP = Caddy + PHP). It gets and renews the TLS certificate by itself.
+# Panels connect to wss://{$APP_DOMAIN}/ws, the admin and the API use https://{$APP_DOMAIN}.
+# The WebSocket server is only reachable from this container, on the private Docker network.
+{
+	frankenphp
+	# Do not phone home.
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
 {$APP_DOMAIN} {
+	root * /app/public
 	encode zstd gzip
 
 	header {
@@ -15,7 +21,7 @@
 	}
 
 	@display_ws path /ws
-	reverse_proxy @display_ws display-websocket:8080
+	reverse_proxy @display_ws websocket:8080
 
-	reverse_proxy laravel.test:80
+	php_server
 }

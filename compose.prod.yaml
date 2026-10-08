@@ -1,0 +1,132 @@
+# Production stack. Everything secret comes from the .env next to this file (copy .env.production.example):
+#
+#   docker compose -f compose.prod.yaml build
+#   docker compose -f compose.prod.yaml up -d
+#   docker compose -f compose.prod.yaml exec web php artisan migrate --force
+#   docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom Nom" admin@example.com --admin
+#
+# Unlike the Sail stack used for development (compose.yaml), MySQL and Redis publish no port, need a password and live
+# on a network with no route to the internet. Only the web container is reachable, on 80 and 443.
+
+x-app: &app
+  build: .
+  image: beaconpit/app:latest
+  restart: unless-stopped
+  env_file: .env
+  read_only: true
+  tmpfs:
+    - /tmp
+    - /app/bootstrap/cache:mode=1777
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  networks:
+    - edge
+    - data
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  web:
+    <<: *app
+    command: ['frankenphp', 'run', '--config', '/etc/caddy/Caddyfile']
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+      # Caddy keeps its certificates and its config here: a named volume, the container is read-only.
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /config
+    cap_add:
+      - NET_BIND_SERVICE
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - storage:/app/storage
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@file_get_contents("http://localhost:2019/config/") === false ? 1 : 0);']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  websocket:
+    <<: *app
+    # Reached by the web container only (no published port): Caddy proxies wss://domain/ws to it.
+    command: ['php', 'artisan', 'display:websocket']
+    volumes:
+      - storage:/app/storage
+    expose:
+      - '8080'
+    # The image's own check asks Caddy, which does not run here: ask whether the socket accepts connections.
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@fsockopen("127.0.0.1", 8080) ? 0 : 1);']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  scheduler:
+    <<: *app
+    command: ['php', 'artisan', 'schedule:work']
+    volumes:
+      - storage:/app/storage
+    healthcheck:
+      disable: true
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in .env}
+      MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysqladmin ping -h 127.0.0.1 -u "$$MYSQL_USER"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['sh', '-c', 'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes']
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    volumes:
+      - redis-data:/data
+    networks:
+      - data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  # Has a route to the internet (certificates, weather API, mail).
+  edge: {}
+  # Private: no route out, nothing is published from it. MySQL and Redis live here only.
+  data:
+    internal: true
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}
+  storage: {}
+  mysql-data: {}
+  redis-data: {}

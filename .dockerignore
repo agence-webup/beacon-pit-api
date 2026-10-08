@@ -1,0 +1,25 @@
+.git
+.github
+.claude
+.cursor
+.idea
+.vscode
+.env
+.env.*
+!.env.example
+!.env.production.example
+node_modules
+vendor
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/*
+bootstrap/cache/*
+database/*.sqlite
+tests
+.phpunit.cache
+.phpunit.result.cache
+public/hot
+public/storage
+**/* 2.*
