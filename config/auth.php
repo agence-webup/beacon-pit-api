@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin two-factor authentication
+    |--------------------------------------------------------------------------
+    |
+    | Every account may set up an authenticator app (profile page). When required, an account without one is sent
+    | to the set-up page right after signing in and cannot use the admin before. Required by default in production
+    | (the production guard refuses to boot without it); off elsewhere so development and tests stay quick.
+    |
+    */
+
+    'admin_mfa_required' => (bool) env('ADMIN_MFA_REQUIRED', env('APP_ENV') === 'production'),
+
 ];

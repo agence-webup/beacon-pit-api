@@ -31,6 +31,10 @@ final class ProductionGuard
             $problems[] = 'SESSION_SECURE_COOKIE must be true.';
         }
 
+        if (config('auth.admin_mfa_required') !== true) {
+            $problems[] = 'ADMIN_MFA_REQUIRED must be true.';
+        }
+
         if (config('session.encrypt') !== true) {
             $problems[] = 'SESSION_ENCRYPT must be true.';
         }

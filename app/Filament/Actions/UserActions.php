@@ -4,6 +4,7 @@ namespace App\Filament\Actions;
 
 use App\Exceptions\LastAdminException;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 
@@ -27,6 +28,27 @@ final class UserActions
 
                     $action->cancel();
                 }
+            });
+    }
+
+    /**
+     * Removes the authenticator app of an account whose owner lost the phone. The account asks for a new set-up at
+     * its next sign-in. Not available on your own account (use the profile page to manage it).
+     */
+    public static function resetTwoFactor(): Action
+    {
+        return Action::make('resetTwoFactor')
+            ->label('Réinitialiser la 2FA')
+            ->icon('heroicon-o-shield-exclamation')
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalHeading('Réinitialiser la double authentification ?')
+            ->modalDescription('L’application d’authentification et les codes de secours du compte sont supprimés. La personne devra en configurer une nouvelle à sa prochaine connexion.')
+            ->visible(fn (User $record): bool => $record->hasTwoFactorEnabled() && ! $record->is(auth()->user()) && auth()->user()?->isAdmin() === true)
+            ->action(function (User $record): void {
+                $record->resetTwoFactor();
+
+                Notification::make()->title('Double authentification réinitialisée')->success()->send();
             });
     }
 }

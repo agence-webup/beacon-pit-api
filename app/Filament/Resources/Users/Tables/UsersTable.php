@@ -36,6 +36,10 @@ class UsersTable
                     ->label('Actif')
                     ->boolean()
                     ->sortable(),
+                IconColumn::make('app_authentication_secret')
+                    ->label('2FA')
+                    ->boolean()
+                    ->state(fn (User $record): bool => $record->hasTwoFactorEnabled()),
                 TextColumn::make('displays_count')
                     ->label('Displays créés')
                     ->alignEnd()
@@ -52,6 +56,7 @@ class UsersTable
             ])
             ->recordActions([
                 EditAction::make()->iconButton()->hiddenLabel()->tooltip('Modifier'),
+                UserActions::resetTwoFactor()->iconButton()->hiddenLabel()->tooltip('Réinitialiser la 2FA'),
                 UserActions::delete()->iconButton()->hiddenLabel()->tooltip('Supprimer'),
             ])
             ->recordUrl(fn (User $record): string => route('filament.admin.resources.users.edit', $record));

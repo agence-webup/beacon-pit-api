@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Support\Filament\BeaconPitNavigationGroup;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -28,6 +29,10 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->profile()
+            ->multiFactorAuthentication(
+                [AppAuthentication::make()->recoverable()],
+                isRequired: fn (): bool => (bool) config('auth.admin_mfa_required'),
+            )
             ->brandName(config('app.name'))
             ->favicon(asset('favicon.ico'))
             ->colors([

@@ -28,13 +28,14 @@ class ProductionGuardTest extends TestCase
             'app.url' => 'http://localhost',
             'session.secure' => null,
             'session.encrypt' => false,
+            'auth.admin_mfa_required' => false,
             'logging.channels.single.level' => 'debug',
             'database.connections.mysql.password' => 'password',
         ]);
 
         $problems = implode("\n", ProductionGuard::problems());
 
-        foreach (['APP_DEBUG', 'APP_URL', 'SESSION_SECURE_COOKIE', 'SESSION_ENCRYPT', 'LOG_LEVEL', 'DB_PASSWORD'] as $setting) {
+        foreach (['APP_DEBUG', 'APP_URL', 'SESSION_SECURE_COOKIE', 'SESSION_ENCRYPT', 'ADMIN_MFA_REQUIRED', 'LOG_LEVEL', 'DB_PASSWORD'] as $setting) {
             $this->assertStringContainsString($setting, $problems);
         }
     }
@@ -85,6 +86,7 @@ class ProductionGuardTest extends TestCase
             'app.url' => 'https://panel.example.com',
             'session.secure' => true,
             'session.encrypt' => true,
+            'auth.admin_mfa_required' => true,
             'logging.channels.single.level' => 'warning',
             'database.default' => 'mysql',
             'database.connections.mysql.password' => 'a-long-unique-password-4f9c',
