@@ -119,7 +119,9 @@ Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défau
 ./vendor/bin/sail logs -f display-websocket
 ```
 
-Côté Pi, `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, vérifier que le service `display-websocket` tourne (`sail ps`). Checklist complète (SSH, Cursor, dépannage) : README de `beaconpit-node`.
+**En production, le WebSocket doit passer en TLS** : le jeton du display circule dans le message `hello`. Mettre un reverse proxy devant (exemple Caddy, certificat automatique : [`deploy/Caddyfile`](deploy/Caddyfile)), ne pas publier le port 8080 sur Internet, et configurer le Pi avec `LARAVEL_WS_URL=wss://<domaine>/ws`. Le client Node refuse `ws://` quand `NODE_ENV=production`.
+
+Côté Pi (développement), `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, vérifier que le service `display-websocket` tourne (`sail ps`). Checklist complète (SSH, Cursor, dépannage) : README de `beaconpit-node`.
 
 Pour afficher un contenu, utiliser l'admin : l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) (avec une durée optionnelle ; équivalent de `display:send`, voir « Note pour le dev ») ; **Effacer le panneau** (page d'un display) le remet au noir.
 
@@ -219,7 +221,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 - Module « Calendrier d’événements » (aucune source de calendrier branchée ; la source n'est pas encore choisie).
 - Transitions sur les alertes (elles apparaissent toujours d'un coup).
 - Choix du lieu et mesures lumière / présence du module Domotique.
-- Déploiement en production (HTTPS / `wss://`, sauvegardes) : volontairement reporté.
+- Déploiement en production (sauvegardes, supervision) : volontairement reporté. Le TLS est prévu via [`deploy/Caddyfile`](deploy/Caddyfile).
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry), dont les minuscules (police 5×7, `g j p q y` à queue d'un pixel).
 
 ## Note pour le dev
