@@ -103,7 +103,7 @@ class PixelArt extends Model
      */
     public function duplicateFor(User $user): self
     {
-        $name = 'Copie de '.($this->name ?? 'un dessin du site');
+        $name = $this->name === null ? 'Copie du dessin du site' : 'Copie de '.$this->name;
 
         return self::query()->create([
             'source' => self::SourceAdmin,

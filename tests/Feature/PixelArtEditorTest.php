@@ -154,6 +154,7 @@ class PixelArtEditorTest extends TestCase
         $copy = PixelArt::query()->where('source', PixelArt::SourceAdmin)->sole();
 
         $this->assertSame([[4, 4, '#0000FF']], $copy->pixels);
+        $this->assertSame('Copie du dessin du site', $copy->name);
         $this->assertSame($this->user->id, $copy->user_id);
         $this->assertTrue($this->user->can('update', $copy));
         $this->assertSame([[4, 4, '#0000FF']], $website->fresh()->pixels);
