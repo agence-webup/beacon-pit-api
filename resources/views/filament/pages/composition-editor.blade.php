@@ -454,6 +454,25 @@
 
     <div x-data="compositionEditor(@js($editorState))" x-on:keydown.window="nudge($event)" x-on:pointermove.window="onMove($event)"
         x-on:pointerup.window="endDrag()" wire:ignore class="ce">
+        {{-- What is being edited, apart from the tools --}}
+        <div class="ce-card ce-span">
+            <div class="ce-meta">
+                <label class="ce-field">Nom
+                    <x-filament::input.wrapper><x-filament::input type="text"
+                            x-model="name" /></x-filament::input.wrapper>
+                </label>
+                <label class="ce-field">Taille d’affichage
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select x-model.number="target">
+                            <template x-for="(s, i) in sizes" :key="i">
+                                <option :value="i" x-text="s.label"></option>
+                            </template>
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </label>
+            </div>
+        </div>
+
         {{-- Top: what can be added, on one line from the start --}}
         <div class="ce-card ce-top">
             <span class="ce-title">Éléments</span>
@@ -471,25 +490,9 @@
 
         {{-- Center: canvas --}}
         <div class="ce-card">
-            <div class="ce-row">
-                <label class="ce-field">Nom
-                    <x-filament::input.wrapper><x-filament::input type="text"
-                            x-model="name" /></x-filament::input.wrapper>
-                </label>
-                <label class="ce-field">Taille d’affichage
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select x-model.number="target">
-                            <template x-for="(s, i) in sizes" :key="i">
-                                <option :value="i" x-text="s.label"></option>
-                            </template>
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
-                </label>
-            </div>
-
-            {{-- Above the canvas, so saving never needs a scroll. Livewire would put back the disabled state it saw when a
+            {{-- The canvas toolbar, so saving never needs a scroll. Livewire would put back the disabled state it saw when a
                  preview request started over the one Alpine sets meanwhile: these buttons keep only Alpine's. --}}
-            <div class="ce-actions">
+            <div class="ce-actions ce-toolbar">
                 <x-filament::button icon="heroicon-o-check" x-on:click="save()" x-bind:disabled="saving"
                     wire:loading.attr="data-loading">
                     <span x-text="saving ? 'Enregistrement…' : 'Enregistrer'">Enregistrer</span>

@@ -298,3 +298,24 @@ select.ce-input option {
 .dark .ce-status-dirty {
     color: var(--color-warning-400);
 }
+
+.ce-span {
+    grid-column: 1 / -1;
+}
+
+.ce-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+    .ce-meta {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ce-toolbar {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ce-border);
+}
