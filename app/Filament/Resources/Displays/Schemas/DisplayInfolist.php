@@ -119,8 +119,8 @@ class DisplayInfolist
                 Section::make('Connexion')
                     ->schema([
                         TextEntry::make('websocket_token')
-                            ->label('Token Raspberry')
-                            ->state(fn (Display $record): string => $record->maskedToken() ?? (filled($record->token_hash) ? 'Configuré' : 'Aucun token')),
+                            ->label('Clé du Raspberry')
+                            ->state(fn (Display $record): string => $record->maskedToken() ?? (filled($record->token_hash) ? 'Configuré' : 'Aucune clé')),
                         TextEntry::make('last_seen_at')
                             ->label('Dernière activité')
                             ->state(fn (Display $record): string => $record->lastSeenLabel()),

@@ -4,7 +4,7 @@
             icon="heroicon-o-information-circle"
             icon-color="gray"
             heading="Aucun panneau configuré"
-            description="Créez un display pour commencer à diffuser."
+            description="Créez un panneau pour commencer à diffuser."
         />
     @elseif ($offline->isEmpty())
         <x-filament::section

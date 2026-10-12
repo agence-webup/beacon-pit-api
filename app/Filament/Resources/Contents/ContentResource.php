@@ -12,6 +12,7 @@ use App\Filament\Resources\Contents\Schemas\ContentInfolist;
 use App\Filament\Resources\Contents\Tables\ContentsTable;
 use App\Models\Content;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use App\Support\Modules\ContentModuleFormState;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -23,6 +24,8 @@ use UnitEnum;
 
 class ContentResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = Content::class;
 
     protected static ?string $modelLabel = 'contenu';
@@ -31,7 +34,7 @@ class ContentResource extends Resource
 
     protected static ?string $navigationLabel = 'Contenus';
 
-    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 20;
 

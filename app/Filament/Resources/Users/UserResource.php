@@ -10,6 +10,7 @@ use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
 use App\Policies\UserPolicy;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -22,6 +23,8 @@ use UnitEnum;
  */
 class UserResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = User::class;
 
     protected static ?string $modelLabel = 'utilisateur';

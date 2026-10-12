@@ -39,15 +39,15 @@ final class DisplayBroadcaster
     public function show(Display $display, Content $content, ?int $duration = null): array
     {
         if (! $display->enabled) {
-            throw new DisplayBroadcastException("Display [{$display->identifier}] is disabled.");
+            throw new DisplayBroadcastException("Le panneau « {$display->name} » est désactivé.");
         }
 
         if (! $content->enabled) {
-            throw new DisplayBroadcastException("Content [{$content->name}] is disabled.");
+            throw new DisplayBroadcastException("Le contenu « {$content->name} » est désactivé.");
         }
 
         if ($duration !== null && $duration < 1) {
-            throw new DisplayBroadcastException('Duration must be a positive integer number of seconds.');
+            throw new DisplayBroadcastException('La durée doit être un nombre entier de secondes, supérieur à zéro.');
         }
 
         try {
@@ -86,21 +86,21 @@ final class DisplayBroadcaster
     public function showPlaylist(Display $display, Playlist $playlist, ?int $duration = null, ?DisplayPlaylist $assignment = null): array
     {
         if (! $display->enabled) {
-            throw new DisplayBroadcastException("Display [{$display->identifier}] is disabled.");
+            throw new DisplayBroadcastException("Le panneau « {$display->name} » est désactivé.");
         }
 
         if (! $playlist->enabled) {
-            throw new DisplayBroadcastException("Playlist [{$playlist->name}] is disabled.");
+            throw new DisplayBroadcastException("La playlist « {$playlist->name} » est désactivée.");
         }
 
         if ($duration !== null && $duration < 1) {
-            throw new DisplayBroadcastException('Duration must be a positive integer number of seconds.');
+            throw new DisplayBroadcastException('La durée doit être un nombre entier de secondes, supérieur à zéro.');
         }
 
         $item = $this->playlists->first($playlist);
 
         if ($item === null) {
-            throw new DisplayBroadcastException("Playlist [{$playlist->name}] has no enabled item with an enabled content.");
+            throw new DisplayBroadcastException("La playlist « {$playlist->name} » n’a aucun élément activé avec un contenu activé.");
         }
 
         try {
@@ -147,11 +147,11 @@ final class DisplayBroadcaster
     public function replay(Display $display, DisplayHistory $entry, ?int $duration = null): array
     {
         if (! $display->enabled) {
-            throw new DisplayBroadcastException("Display [{$display->identifier}] is disabled.");
+            throw new DisplayBroadcastException("Le panneau « {$display->name} » est désactivé.");
         }
 
         if ($duration !== null && $duration < 1) {
-            throw new DisplayBroadcastException('Duration must be a positive integer number of seconds.');
+            throw new DisplayBroadcastException('La durée doit être un nombre entier de secondes, supérieur à zéro.');
         }
 
         try {

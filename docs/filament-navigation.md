@@ -4,7 +4,7 @@ Ce document décrit la structure de navigation prévue pour l’administration. 
 
 ## Groupes (ordre)
 
-1. **Administration** — displays, contenus, playlists, alertes  
+1. **Diffusion** — panneaux, contenus, playlists, compositions, alertes  
 2. **Données** — événements, commandes, historique des affichages  
 3. **Système** — utilisateurs, configuration  
 
@@ -20,20 +20,20 @@ Lors de la création d’une Resource Filament, appliquer par exemple :
 use App\Support\Filament\BeaconPitNavigationGroup;
 use Filament\Support\Icons\Heroicon;
 
-protected static string | UnitEnum | null $navigationGroup = BeaconPitNavigationGroup::Administration;
+protected static string | UnitEnum | null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
-protected static ?string $navigationLabel = 'Displays';
+protected static ?string $navigationLabel = 'Panneaux';
 
 protected static ?int $navigationSort = 10;
 
 protected static string | BackedEnum | null $navigationIcon = Heroicon::OutlinedComputerDesktop;
 ```
 
-### Administration
+### Diffusion
 
 | Entrée | Label | Sort | Icône Heroicon |
 |---------------|-------|------|----------------|
-| `DisplayResource` | Displays | 10 | `OutlinedComputerDesktop` |
+| `DisplayResource` | Panneaux | 10 | `OutlinedComputerDesktop` |
 | `ContentResource` | Contenus | 20 | `OutlinedDocumentText` |
 | `PlaylistResource` | Playlists | 30 | `OutlinedQueueList` |
 | `AlertResource` | Alertes | 40 | `OutlinedBell` |

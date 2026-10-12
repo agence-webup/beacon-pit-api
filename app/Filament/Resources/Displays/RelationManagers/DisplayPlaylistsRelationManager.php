@@ -104,6 +104,6 @@ class DisplayPlaylistsRelationManager extends RelationManager
                     ]),
             ])
             ->emptyStateHeading('Aucune playlist')
-            ->emptyStateDescription('Associez une ou plusieurs playlists à ce display.');
+            ->emptyStateDescription('Associez une ou plusieurs playlists à ce panneau.');
     }
 }

@@ -6,6 +6,7 @@ use App\Filament\Resources\Alerts\Pages\ListAlerts;
 use App\Filament\Resources\Alerts\Tables\AlertsTable;
 use App\Models\Alert;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -17,6 +18,8 @@ use UnitEnum;
  */
 class AlertResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = Alert::class;
 
     protected static ?string $modelLabel = 'alerte';
@@ -25,7 +28,7 @@ class AlertResource extends Resource
 
     protected static ?string $navigationLabel = 'Alertes';
 
-    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 40;
 

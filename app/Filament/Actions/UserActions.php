@@ -20,7 +20,7 @@ final class UserActions
     public static function delete(): DeleteAction
     {
         return DeleteAction::make()
-            ->modalDescription('Le compte est supprimé définitivement ; les displays qu’il a créés restent. Pour seulement bloquer la connexion, désactivez-le plutôt.')
+            ->modalDescription('Le compte est supprimé définitivement ; les panneaux qu’il a créés restent. Pour seulement bloquer la connexion, désactivez-le plutôt.')
             ->hidden(fn (User $record): bool => $record->is(auth()->user()))
             ->before(function (DeleteAction $action, User $record): void {
                 if ($record->isActiveAdmin() && ! $record->otherActiveAdminExists()) {

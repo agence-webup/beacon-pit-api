@@ -24,7 +24,7 @@ class DisplaysRelationManager extends RelationManager
 
     protected static string $relationship = 'displayPlaylists';
 
-    protected static ?string $title = 'Displays';
+    protected static ?string $title = 'Panneaux';
 
     protected static string|BackedEnum|null $icon = Heroicon::OutlinedComputerDesktop;
 
@@ -38,7 +38,7 @@ class DisplaysRelationManager extends RelationManager
         return $schema
             ->components([
                 Select::make('display_id')
-                    ->label('Display')
+                    ->label('Panneau')
                     ->relationship('display', 'name')
                     ->searchable()
                     ->preload()
@@ -72,7 +72,7 @@ class DisplaysRelationManager extends RelationManager
             ->defaultSort('priority', 'desc')
             ->columns([
                 TextColumn::make('display.name')
-                    ->label('Display')
+                    ->label('Panneau')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('display.identifier')
@@ -114,7 +114,7 @@ class DisplaysRelationManager extends RelationManager
                             }),
                     ]),
             ])
-            ->emptyStateHeading('Aucun display')
-            ->emptyStateDescription('Ce playlist n’est associée à aucun display pour le moment.');
+            ->emptyStateHeading('Aucun panneau')
+            ->emptyStateDescription('Cette playlist n’est associée à aucun panneau pour le moment.');
     }
 }

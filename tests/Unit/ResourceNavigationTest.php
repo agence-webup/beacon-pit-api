@@ -14,7 +14,7 @@ class ResourceNavigationTest extends TestCase
     {
         $cases = BeaconPitNavigationGroup::cases();
 
-        $this->assertSame('Administration', $cases[0]->getLabel());
+        $this->assertSame('Diffusion', $cases[0]->getLabel());
         $this->assertSame('Données', $cases[1]->getLabel());
         $this->assertSame('Système', $cases[2]->getLabel());
     }

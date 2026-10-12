@@ -6,6 +6,7 @@ use App\Filament\Resources\DisplayEvents\Pages\ListDisplayEvents;
 use App\Filament\Resources\DisplayEvents\Tables\DisplayEventsTable;
 use App\Models\DisplayEvent;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -18,6 +19,8 @@ use UnitEnum;
  */
 class DisplayEventResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = DisplayEvent::class;
 
     protected static ?string $modelLabel = 'événement de diffusion';

@@ -42,7 +42,7 @@ class UsersTable
                     ->visible(fn (): bool => config('auth.admin_mfa_enabled') === true)
                     ->state(fn (User $record): bool => $record->hasTwoFactorEnabled()),
                 TextColumn::make('displays_count')
-                    ->label('Displays créés')
+                    ->label('Panneaux créés')
                     ->alignEnd()
                     ->sortable(),
                 TextColumn::make('created_at')

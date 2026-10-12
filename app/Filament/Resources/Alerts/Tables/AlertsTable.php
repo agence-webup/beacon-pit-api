@@ -30,7 +30,7 @@ class AlertsTable
                     ->wrap()
                     ->searchable(),
                 TextColumn::make('displays.name')
-                    ->label('Displays')
+                    ->label('Panneaux')
                     ->state(fn (Alert $record): string => $record->all_displays ? 'Tous' : $record->displays->pluck('name')->join(', '))
                     ->wrap(),
                 TextColumn::make('sender.name')

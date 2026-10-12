@@ -55,7 +55,7 @@ class PlaylistFilamentTest extends TestCase
 
         Livewire::test(EditPlaylist::class, ['record' => $playlist->getRouteKey()])
             ->assertSee('Contenus de la playlist')
-            ->assertSee('Displays')
+            ->assertSee('Panneaux')
             ->fillForm([
                 'name' => 'Rotation principale',
                 'description' => 'Séquence du hall',

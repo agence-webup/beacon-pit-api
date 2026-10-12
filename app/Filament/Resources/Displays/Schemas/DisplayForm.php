@@ -73,7 +73,7 @@ class DisplayForm
                             ->default(100),
                         Toggle::make('night_mode_enabled')
                             ->label('Mode nuit')
-                            ->helperText('Baisse ou éteint le panneau la nuit (heure de Paris).')
+                            ->helperText(fn (): string => 'Baisse ou éteint le panneau la nuit (heures du fuseau '.config('app.display_timezone').').')
                             ->live()
                             ->default(false)
                             ->columnSpanFull(),
@@ -145,22 +145,22 @@ class DisplayForm
                     ->schema([
                         Placeholder::make('websocket_token_notice')
                             ->hiddenLabel()
-                            ->content('Le token du Raspberry sera généré avec le display et affiché une seule fois.')
+                            ->content('La clé du Raspberry sera générée avec le panneau et affichée une seule fois.')
                             ->visibleOn('create'),
                         TextInput::make('token_prefix')
-                            ->label('Token actuel')
+                            ->label('Clé actuelle')
                             ->disabled()
                             ->dehydrated(false)
-                            ->formatStateUsing(fn ($record): string => $record?->maskedToken() ?? 'Aucun token')
-                            ->helperText('Seul le début est conservé, pour reconnaître le token. Le token complet n’est affiché qu’à sa création.')
+                            ->formatStateUsing(fn ($record): string => $record?->maskedToken() ?? 'Aucune clé')
+                            ->helperText('Seul le début est conservé, pour reconnaître la clé. La clé complète n’est affichée qu’à sa création.')
                             ->visibleOn('edit'),
                         DateTimePicker::make('token_expires_at')
-                            ->label('Le token expire le')
+                            ->label('La clé expire le')
                             ->timezone(config('app.display_timezone'))
                             ->native(false)
                             ->seconds(false)
                             ->placeholder('Jamais')
-                            ->helperText('Passé cette date, le Raspberry est refusé (Unauthorized) tant que le token n’est pas régénéré et copié sur le Pi. Vide : n’expire jamais.')
+                            ->helperText('Passé cette date, le Raspberry est refusé tant que la clé n’est pas régénérée et copiée sur le Pi. Vide : n’expire jamais.')
                             ->visibleOn('edit'),
                         TextInput::make('last_seen_at')
                             ->label('Dernière activité')

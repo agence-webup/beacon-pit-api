@@ -12,6 +12,7 @@ use App\Filament\Resources\Displays\Schemas\DisplayInfolist;
 use App\Filament\Resources\Displays\Tables\DisplaysTable;
 use App\Models\Display;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -22,15 +23,17 @@ use UnitEnum;
 
 class DisplayResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = Display::class;
 
-    protected static ?string $modelLabel = 'display';
+    protected static ?string $modelLabel = 'panneau';
 
-    protected static ?string $pluralModelLabel = 'displays';
+    protected static ?string $pluralModelLabel = 'panneaux';
 
-    protected static ?string $navigationLabel = 'Displays';
+    protected static ?string $navigationLabel = 'Panneaux';
 
-    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 10;
 

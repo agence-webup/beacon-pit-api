@@ -6,6 +6,7 @@ use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Tables\OrdersTable;
 use App\Models\Order;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -17,6 +18,8 @@ use UnitEnum;
  */
 class OrderResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = Order::class;
 
     protected static ?string $modelLabel = 'commande';

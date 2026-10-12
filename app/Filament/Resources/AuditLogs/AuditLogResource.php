@@ -7,6 +7,7 @@ use App\Filament\Resources\AuditLogs\Tables\AuditLogsTable;
 use App\Models\AuditLog;
 use App\Policies\AuditLogPolicy;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -19,6 +20,8 @@ use UnitEnum;
  */
 class AuditLogResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = AuditLog::class;
 
     protected static ?string $modelLabel = 'entrée du journal d’audit';

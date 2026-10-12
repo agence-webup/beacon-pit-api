@@ -27,28 +27,28 @@ final class ResourceNavigation
     {
         return [
             'DisplayResource' => [
-                'group' => BeaconPitNavigationGroup::Administration,
-                'label' => 'Displays',
+                'group' => BeaconPitNavigationGroup::Diffusion,
+                'label' => 'Panneaux',
                 'sort' => 10,
                 'icon' => Heroicon::OutlinedComputerDesktop,
                 'kind' => 'resource',
             ],
             'ContentResource' => [
-                'group' => BeaconPitNavigationGroup::Administration,
+                'group' => BeaconPitNavigationGroup::Diffusion,
                 'label' => 'Contenus',
                 'sort' => 20,
                 'icon' => Heroicon::OutlinedDocumentText,
                 'kind' => 'resource',
             ],
             'PlaylistResource' => [
-                'group' => BeaconPitNavigationGroup::Administration,
+                'group' => BeaconPitNavigationGroup::Diffusion,
                 'label' => 'Playlists',
                 'sort' => 30,
                 'icon' => Heroicon::OutlinedQueueList,
                 'kind' => 'resource',
             ],
             'AlertResource' => [
-                'group' => BeaconPitNavigationGroup::Administration,
+                'group' => BeaconPitNavigationGroup::Diffusion,
                 'label' => 'Alertes',
                 'sort' => 40,
                 'icon' => Heroicon::OutlinedBell,

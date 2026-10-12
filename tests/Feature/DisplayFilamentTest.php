@@ -205,7 +205,7 @@ class DisplayFilamentTest extends TestCase
         try {
             Livewire::test(EditDisplay::class, ['record' => $display->getRouteKey()])
                 ->callAction(TestAction::make('generateDisplayToken')->schemaComponent('token_actions'))
-                ->assertDispatched('token-generated', title: 'Token de « Panneau hall »', token: $plainText);
+                ->assertDispatched('token-generated', title: 'Clé de « Panneau hall »', token: $plainText);
         } finally {
             Str::createRandomStringsNormally();
         }

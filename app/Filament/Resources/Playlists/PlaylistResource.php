@@ -13,6 +13,7 @@ use App\Filament\Resources\Playlists\Schemas\PlaylistInfolist;
 use App\Filament\Resources\Playlists\Tables\PlaylistsTable;
 use App\Models\Playlist;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -23,6 +24,8 @@ use UnitEnum;
 
 class PlaylistResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = Playlist::class;
 
     protected static ?string $modelLabel = 'playlist';
@@ -31,7 +34,7 @@ class PlaylistResource extends Resource
 
     protected static ?string $navigationLabel = 'Playlists';
 
-    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Administration;
+    protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 30;
 

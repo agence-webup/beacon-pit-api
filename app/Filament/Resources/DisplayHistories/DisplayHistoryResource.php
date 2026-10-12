@@ -6,6 +6,7 @@ use App\Filament\Resources\DisplayHistories\Pages\ListDisplayHistories;
 use App\Filament\Resources\DisplayHistories\Tables\DisplayHistoriesTable;
 use App\Models\DisplayHistory;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -17,6 +18,8 @@ use UnitEnum;
  */
 class DisplayHistoryResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = DisplayHistory::class;
 
     protected static ?string $modelLabel = 'affichage';

@@ -55,7 +55,7 @@ class AuditLogsTable
                     ->multiple(),
                 SelectFilter::make('subject_type')
                     ->label('Objet')
-                    ->options(['user' => 'Utilisateur', 'sender' => 'Émetteur', 'display' => 'Display', 'setting' => 'Configuration']),
+                    ->options(['user' => 'Utilisateur', 'sender' => 'Émetteur', 'display' => 'Panneau', 'setting' => 'Configuration']),
                 Filter::make('period')
                     ->label('Période')
                     ->schema([

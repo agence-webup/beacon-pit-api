@@ -35,6 +35,6 @@ class CreateDisplay extends CreateRecord
         /** @var Display $display */
         $display = $this->record;
 
-        TokenReveal::showAfterRedirect("Token de « {$display->name} »", $display->generateToken());
+        TokenReveal::showAfterRedirect("Clé de « {$display->name} »", $display->generateToken());
     }
 }

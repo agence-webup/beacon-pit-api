@@ -9,6 +9,7 @@ use App\Filament\Resources\AuthorizedSenders\Schemas\AuthorizedSenderForm;
 use App\Filament\Resources\AuthorizedSenders\Tables\AuthorizedSendersTable;
 use App\Models\AuthorizedSender;
 use App\Support\Filament\BeaconPitNavigationGroup;
+use App\Support\Filament\HasSentenceCaseLabels;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -18,6 +19,8 @@ use UnitEnum;
 
 class AuthorizedSenderResource extends Resource
 {
+    use HasSentenceCaseLabels;
+
     protected static ?string $model = AuthorizedSender::class;
 
     protected static ?string $modelLabel = 'émetteur';

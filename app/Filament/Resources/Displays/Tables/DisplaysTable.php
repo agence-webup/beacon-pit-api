@@ -30,15 +30,15 @@ class DisplaysTable
                     ->state(fn (Display $record): string => $record->formattedDimensions())
                     ->sortable(query: fn ($query, string $direction) => $query->orderBy('width', $direction)->orderBy('height', $direction)),
                 TextColumn::make('token_prefix')
-                    ->label('Token')
+                    ->label('Clé')
                     ->state(fn (Display $record): string => $record->maskedToken() ?? '—')
                     ->fontFamily('mono'),
                 TextColumn::make('token_expires_at')
-                    ->label('Token expire')
+                    ->label('Expiration de la clé')
                     ->state(fn (Display $record): string => $record->token_expires_at?->timezone(config('app.display_timezone'))->format('d/m/Y') ?? 'Jamais')
                     ->badge()
                     ->color(fn (Display $record): string => $record->tokenHasExpired() ? 'danger' : 'gray')
-                    ->tooltip(fn (Display $record): ?string => $record->tokenHasExpired() ? 'Token expiré : le Raspberry est refusé. Régénérez-le.' : null)
+                    ->tooltip(fn (Display $record): ?string => $record->tokenHasExpired() ? 'Clé expirée : le Raspberry est refusé. Régénérez-la.' : null)
                     ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('enabled')
                     ->label('Activé')

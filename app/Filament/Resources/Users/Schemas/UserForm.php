@@ -50,7 +50,7 @@ class UserForm
                     ])
                     ->columns(2),
                 Section::make('Droits')
-                    ->description('Un administrateur gère les utilisateurs, les émetteurs et la configuration. Un utilisateur gère les displays, les contenus et les playlists (partagés par tous).')
+                    ->description('Un administrateur gère les utilisateurs, les émetteurs et la configuration. Un utilisateur gère les panneaux, les contenus et les playlists (partagés par tous).')
                     ->schema([
                         Toggle::make('is_admin')
                             ->label('Administrateur')

@@ -14,7 +14,7 @@ use Filament\Support\Contracts\HasLabel;
  */
 enum BeaconPitNavigationGroup: string implements HasLabel
 {
-    case Administration = 'Administration';
+    case Diffusion = 'Diffusion';
     case Donnees = 'Données';
     case Systeme = 'Système';
 
