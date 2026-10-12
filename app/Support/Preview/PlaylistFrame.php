@@ -18,7 +18,7 @@ final readonly class PlaylistFrame
         public int $durationSeconds,
         public string $displayMode,
         public ?string $direction,
-        public ?int $speed,
+        public ?int $transitionDurationMs,
         public bool $enabled,
         public PixelBuffer $buffer,
     ) {}

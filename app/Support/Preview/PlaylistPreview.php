@@ -40,7 +40,7 @@ final class PlaylistPreview
             durationSeconds: $item->duration_seconds,
             displayMode: (string) $item->display_mode,
             direction: $item->direction,
-            speed: $item->speed,
+            transitionDurationMs: $item->transition_duration_ms,
             enabled: $item->enabled,
             buffer: $buffer,
         );

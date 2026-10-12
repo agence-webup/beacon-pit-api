@@ -63,7 +63,7 @@ class DemoSeeder extends Seeder
             'enabled' => true,
         ]);
 
-        foreach ($this->items() as $order => [$name, $module, $parameters, $description, $mode, $direction, $speed]) {
+        foreach ($this->items() as $order => [$name, $module, $parameters, $description, $mode, $direction, $transitionMs]) {
             $content = $this->content(self::Prefix.$name, $module, $parameters, $description);
 
             PlaylistItem::query()->create([
@@ -73,7 +73,7 @@ class DemoSeeder extends Seeder
                 'duration_seconds' => 6,
                 'display_mode' => $mode,
                 'direction' => $direction,
-                'speed' => $speed,
+                'transition_duration_ms' => $transitionMs,
                 'enabled' => true,
             ]);
         }
@@ -114,10 +114,10 @@ class DemoSeeder extends Seeder
             ['Horloge météo · sans ville', 'clock-weather', ['show_city' => false], 'Heure et température sans la ville.', $static, null, null],
 
             // Texte : trois dispositions, une couleur, un texte long qui se replie.
-            ['Texte · centré', 'text', ['message' => 'BIENVENUE A TROYES'], 'Texte centré, retour à la ligne automatique.', PlaylistDisplayMode::Slide, PlaylistDirection::Left, 2],
-            ['Texte · en haut', 'text', ['message' => 'EN HAUT', 'layout' => 'top'], 'Texte aligné en haut.', PlaylistDisplayMode::Slide, PlaylistDirection::Right, 2],
-            ['Texte · en bas', 'text', ['message' => 'EN BAS', 'layout' => 'bottom', 'color' => '#FF00FF'], 'Texte aligné en bas, en magenta.', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 2],
-            ['Texte · long', 'text', ['message' => 'UN TEXTE LONG PASSE A LA LIGNE'], 'Texte plus long : il passe à la ligne et la taille diminue.', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 1],
+            ['Texte · centré', 'text', ['message' => 'BIENVENUE A TROYES'], 'Texte centré, retour à la ligne automatique.', PlaylistDisplayMode::Slide, PlaylistDirection::Left, 500],
+            ['Texte · en haut', 'text', ['message' => 'EN HAUT', 'layout' => 'top'], 'Texte aligné en haut.', PlaylistDisplayMode::Slide, PlaylistDirection::Right, 500],
+            ['Texte · en bas', 'text', ['message' => 'EN BAS', 'layout' => 'bottom', 'color' => '#FF00FF'], 'Texte aligné en bas, en magenta.', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 500],
+            ['Texte · long', 'text', ['message' => 'UN TEXTE LONG PASSE A LA LIGNE'], 'Texte plus long : il passe à la ligne et la taille diminue.', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 1000],
 
             // Alertes : les trois niveaux et le clignotement.
             ['Alerte · information', 'alert', ['message' => 'INFORMATION', 'level' => 'info'], 'Niveau information.', $static, null, null],

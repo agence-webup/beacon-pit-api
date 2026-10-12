@@ -135,7 +135,7 @@ class PlaylistFilamentTest extends TestCase
                 'duration_seconds' => 20,
                 'display_mode' => PlaylistDisplayMode::Slide,
                 'direction' => null,
-                'speed' => null,
+                'transition_duration_ms' => null,
                 'enabled' => true,
             ])
             ->assertHasNoTableActionErrors();
@@ -233,7 +233,7 @@ class PlaylistFilamentTest extends TestCase
                 'duration_seconds' => 15,
                 'display_mode' => PlaylistDisplayMode::Slide,
                 'direction' => PlaylistDirection::Left,
-                'speed' => 2,
+                'transition_duration_ms' => 500,
                 'enabled' => true,
             ])
             ->assertHasNoTableActionErrors()
@@ -249,7 +249,7 @@ class PlaylistFilamentTest extends TestCase
             'duration_seconds' => 15,
             'display_mode' => PlaylistDisplayMode::Slide,
             'direction' => PlaylistDirection::Left,
-            'speed' => 2,
+            'transition_duration_ms' => 500,
             'enabled' => true,
         ]);
     }

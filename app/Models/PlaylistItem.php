@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'duration_seconds',
     'display_mode',
     'direction',
-    'speed',
+    'transition_duration_ms',
     'enabled',
 ])]
 class PlaylistItem extends Model
@@ -31,7 +31,7 @@ class PlaylistItem extends Model
         return [
             'order' => 'integer',
             'duration_seconds' => 'integer',
-            'speed' => 'integer',
+            'transition_duration_ms' => 'integer',
             'enabled' => 'boolean',
         ];
     }

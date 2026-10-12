@@ -17,7 +17,7 @@ use App\Support\Settings\Settings;
  */
 final class DisplayTransition
 {
-    /** Duration of a playlist transition with no speed set. */
+    /** Duration of a playlist transition with none set. */
     public const ItemDurationMs = 500;
 
     public const MinDurationMs = 150;
@@ -89,15 +89,15 @@ final class DisplayTransition
     /**
      * The transition of a playlist item, or null when it is static.
      *
-     * The speed is a rate: speed 2 plays twice as fast as speed 1 (1000 ms). A fade ignores the direction.
+     * Its duration is kept within sensible bounds. A fade ignores the direction.
      *
      * @return array{type: string, duration_ms: int, direction?: string}|null
      */
     public static function forItem(PlaylistItem $item): ?array
     {
-        $duration = $item->speed === null
+        $duration = $item->transition_duration_ms === null
             ? self::ItemDurationMs
-            : max(self::MinDurationMs, min(self::MaxDurationMs, intdiv(1000, max(1, $item->speed))));
+            : max(self::MinDurationMs, min(self::MaxDurationMs, $item->transition_duration_ms));
 
         return match ($item->display_mode) {
             PlaylistDisplayMode::Fade => ['type' => 'fade', 'duration_ms' => $duration],

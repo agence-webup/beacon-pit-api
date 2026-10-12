@@ -25,7 +25,7 @@ class PlaylistItemFactory extends Factory
             'duration_seconds' => 10,
             'display_mode' => PlaylistDisplayMode::Static,
             'direction' => null,
-            'speed' => null,
+            'transition_duration_ms' => null,
             'enabled' => true,
         ];
     }

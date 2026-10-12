@@ -34,8 +34,8 @@
             @if ($frame->direction)
                 · {{ $frame->directionLabel() }}
             @endif
-            @if ($frame->speed)
-                · {{ $frame->speed }}
+            @if ($frame->transitionDurationMs)
+                · {{ $frame->transitionDurationMs }} ms
             @endif
         </p>
         @unless ($frame->enabled)

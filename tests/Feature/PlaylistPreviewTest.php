@@ -41,7 +41,7 @@ class PlaylistPreviewTest extends TestCase
             'duration_seconds' => 8,
             'display_mode' => PlaylistDisplayMode::Slide,
             'direction' => PlaylistDirection::Left,
-            'speed' => 3,
+            'transition_duration_ms' => 300,
             'enabled' => false,
         ]);
         PlaylistItem::factory()->for($playlist)->for($weather)->create([
@@ -70,7 +70,7 @@ class PlaylistPreviewTest extends TestCase
         $this->assertSame(8, $frames[1]->durationSeconds);
         $this->assertSame(PlaylistDisplayMode::Slide, $frames[1]->displayMode);
         $this->assertSame(PlaylistDirection::Left, $frames[1]->direction);
-        $this->assertSame(3, $frames[1]->speed);
+        $this->assertSame(300, $frames[1]->transitionDurationMs);
         $this->assertFalse($frames[1]->enabled);
         $this->assertSame('#FFFFFF', $frames[1]->buffer->get(6, 4));
         $this->assertStringContainsString('viewBox="0 0 64 32"', $frames[1]->svg());

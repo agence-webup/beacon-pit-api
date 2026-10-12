@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Playlists\RelationManagers;
 
 use App\Models\PlaylistItem;
+use App\Support\Display\DisplayTransition;
 use App\Support\PlaylistDirection;
 use App\Support\PlaylistDisplayMode;
 use App\Support\Preview\PlaylistPreview;
@@ -70,7 +71,7 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->live()
                     ->afterStateUpdated(function (?string $state, Set $set): void {
                         if (! in_array($state, [PlaylistDisplayMode::Fade, PlaylistDisplayMode::Slide], true)) {
-                            $set('speed', null);
+                            $set('transition_duration_ms', null);
                         }
 
                         if ($state !== PlaylistDisplayMode::Slide) {
@@ -92,12 +93,15 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->rules([
                         Rule::in(PlaylistDirection::all()),
                     ]),
-                TextInput::make('speed')
-                    ->label('Vitesse')
-                    ->helperText('Transition plus rapide quand la valeur augmente : 1 ≈ 1 s, 2 ≈ 0,5 s, 4 ≈ 0,25 s. Vide : 0,5 s.')
+                TextInput::make('transition_duration_ms')
+                    ->label('Durée de la transition')
+                    ->helperText('Entre '.DisplayTransition::MinDurationMs.' et '.DisplayTransition::MaxDurationMs.' ms. Vide : '.DisplayTransition::ItemDurationMs.' ms.')
                     ->numeric()
                     ->integer()
-                    ->minValue(1)
+                    ->minValue(DisplayTransition::MinDurationMs)
+                    ->maxValue(DisplayTransition::MaxDurationMs)
+                    ->suffix('ms')
+                    ->placeholder((string) DisplayTransition::ItemDurationMs)
                     ->nullable()
                     ->visible(fn (Get $get): bool => in_array($get('display_mode'), [PlaylistDisplayMode::Fade, PlaylistDisplayMode::Slide], true)),
                 Toggle::make('enabled')
@@ -141,8 +145,9 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->label('Direction')
                     ->formatStateUsing(fn (?string $state): string => PlaylistDirection::label($state))
                     ->placeholder('—'),
-                TextColumn::make('speed')
-                    ->label('Vitesse')
+                TextColumn::make('transition_duration_ms')
+                    ->label('Transition')
+                    ->suffix(' ms')
                     ->placeholder('—'),
                 IconColumn::make('enabled')
                     ->label('Activé')

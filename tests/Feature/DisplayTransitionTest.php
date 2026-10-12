@@ -51,7 +51,7 @@ class DisplayTransitionTest extends TestCase
     }
 
     #[Test]
-    public function a_slide_item_slides_to_the_left_by_default_and_the_speed_sets_its_duration(): void
+    public function a_slide_item_slides_to_the_left_by_default_for_its_own_duration(): void
     {
         $this->assertSame(
             ['type' => 'slide', 'direction' => 'left', 'duration_ms' => 500],
@@ -59,17 +59,17 @@ class DisplayTransitionTest extends TestCase
         );
         $this->assertSame(
             ['type' => 'slide', 'direction' => 'down', 'duration_ms' => 250],
-            DisplayTransition::forItem(new PlaylistItem(['display_mode' => PlaylistDisplayMode::Slide, 'direction' => 'down', 'speed' => 4])),
+            DisplayTransition::forItem(new PlaylistItem(['display_mode' => PlaylistDisplayMode::Slide, 'direction' => 'down', 'transition_duration_ms' => 250])),
         );
     }
 
     #[Test]
-    public function the_speed_is_kept_within_sensible_bounds(): void
+    public function the_duration_is_kept_within_sensible_bounds(): void
     {
-        $slow = DisplayTransition::forItem(new PlaylistItem(['display_mode' => PlaylistDisplayMode::Fade, 'speed' => 1]));
-        $fast = DisplayTransition::forItem(new PlaylistItem(['display_mode' => PlaylistDisplayMode::Fade, 'speed' => 100]));
+        $slow = DisplayTransition::forItem(new PlaylistItem(['display_mode' => PlaylistDisplayMode::Fade, 'transition_duration_ms' => 5000]));
+        $fast = DisplayTransition::forItem(new PlaylistItem(['display_mode' => PlaylistDisplayMode::Fade, 'transition_duration_ms' => 10]));
 
-        $this->assertSame(1000, $slow['duration_ms']);
+        $this->assertSame(DisplayTransition::MaxDurationMs, $slow['duration_ms']);
         $this->assertSame(DisplayTransition::MinDurationMs, $fast['duration_ms']);
     }
 
@@ -109,7 +109,7 @@ class DisplayTransitionTest extends TestCase
     #[Test]
     public function a_playlist_starts_with_the_transition_of_its_first_item_or_the_default_fade(): void
     {
-        $slide = $this->playlist([['A', PlaylistDisplayMode::Slide, PlaylistDirection::Right, 2]]);
+        $slide = $this->playlist([['A', PlaylistDisplayMode::Slide, PlaylistDirection::Right, 500]]);
         $static = $this->playlist([['B', PlaylistDisplayMode::Static, null, null]]);
 
         $this->assertSame(
@@ -127,8 +127,8 @@ class DisplayTransitionTest extends TestCase
     {
         $playlist = $this->playlist([
             ['A', PlaylistDisplayMode::Static, null, null],
-            ['B', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 1],
-            ['C', PlaylistDisplayMode::Fade, null, 2],
+            ['B', PlaylistDisplayMode::Slide, PlaylistDirection::Up, 1000],
+            ['C', PlaylistDisplayMode::Fade, null, 500],
         ]);
         app(DisplayBroadcaster::class)->showPlaylist($this->display, $playlist);
         $refresher = app(DisplayStreamRefresher::class);
@@ -214,20 +214,20 @@ class DisplayTransitionTest extends TestCase
     }
 
     /**
-     * @param  list<array{0: string, 1: string, 2: string|null, 3: int|null}>  $items  Message, mode, direction, speed.
+     * @param  list<array{0: string, 1: string, 2: string|null, 3: int|null}>  $items  Message, mode, direction, transition duration (ms).
      */
     private function playlist(array $items): Playlist
     {
         $playlist = Playlist::factory()->create(['enabled' => true]);
         $order = 1;
 
-        foreach ($items as [$message, $mode, $direction, $speed]) {
+        foreach ($items as [$message, $mode, $direction, $durationMs]) {
             PlaylistItem::factory()->for($playlist)->for($this->content($message))->create([
                 'order' => $order++,
                 'duration_seconds' => 10,
                 'display_mode' => $mode,
                 'direction' => $direction,
-                'speed' => $speed,
+                'transition_duration_ms' => $durationMs,
                 'enabled' => true,
             ]);
         }
