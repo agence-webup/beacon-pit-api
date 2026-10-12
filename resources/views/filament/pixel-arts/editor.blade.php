@@ -1,6 +1,21 @@
 @php
     $statePath = $getStatePath();
-    $toolClass = 'inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary-500';
+    $icon = fn (string $paths): string => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$paths.'</svg>';
+    $icons = [
+        'pencil' => $icon('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>'),
+        'eraser' => $icon('<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L12 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>'),
+        'fill' => $icon('<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>'),
+        'picker' => $icon('<path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>'),
+        'undo' => $icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>'),
+        'redo' => $icon('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>'),
+        'clear' => $icon('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+    ];
+    $tools = [
+        ['key' => 'pencil', 'label' => 'Crayon', 'shortcut' => 'P'],
+        ['key' => 'eraser', 'label' => 'Gomme', 'shortcut' => 'E'],
+        ['key' => 'fill', 'label' => 'Pot de peinture', 'shortcut' => 'F'],
+        ['key' => 'picker', 'label' => 'Pipette', 'shortcut' => 'I'],
+    ];
 @endphp
 
 {{-- The drawing lives in the browser while it is being made and reaches the form when a stroke ends. --}}
@@ -20,6 +35,7 @@
         redoStack: [],
         stroking: false,
         lastCell: null,
+        hover: null,
 
         init() {
             this.load(this.state);
@@ -216,72 +232,104 @@
         },
         shortcut(event) {
             const tag = event.target.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') {
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target.isContentEditable) {
                 return;
             }
-            event.preventDefault();
-            event.shiftKey ? this.redo() : this.undo();
+            const key = event.key.toLowerCase();
+            if (event.ctrlKey || event.metaKey) {
+                if (key === 'z') {
+                    event.preventDefault();
+                    event.shiftKey ? this.redo() : this.undo();
+                }
+                return;
+            }
+            const tools = { p: 'pencil', e: 'eraser', f: 'fill', i: 'picker' };
+            if (tools[key] && !event.altKey) {
+                this.tool = tools[key];
+            }
+        },
+        track(event) {
+            this.hover = this.cellAt(event);
+            this.move(event);
         },
     }"
     x-on:keydown.window="shortcut($event)"
-    class="flex flex-col gap-3"
+    class="pa"
 >
-    <div class="flex flex-wrap items-center gap-2">
-        <template x-for="item in [
-            { key: 'pencil', label: 'Crayon' },
-            { key: 'eraser', label: 'Gomme' },
-            { key: 'fill', label: 'Pot de peinture' },
-            { key: 'picker', label: 'Pipette' },
-        ]" :key="item.key">
-            <button
-                type="button"
-                x-on:click="tool = item.key"
-                x-text="item.label"
-                :aria-pressed="tool === item.key"
-                :class="tool === item.key ? 'border-primary-600 bg-primary-600 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/20 dark:text-gray-200 dark:hover:bg-white/5'"
-                class="{{ $toolClass }}"
-            ></button>
-        </template>
+    <div class="pa-bar" role="toolbar" aria-label="Outils de dessin">
+        <div class="pa-group">
+            @foreach ($tools as $tool)
+                <button
+                    type="button"
+                    x-on:click="tool = '{{ $tool['key'] }}'"
+                    :aria-pressed="tool === '{{ $tool['key'] }}'"
+                    title="{{ $tool['label'] }} ({{ $tool['shortcut'] }})"
+                    class="pa-btn"
+                >
+                    {!! $icons[$tool['key']] !!}
+                    <span>{{ $tool['label'] }}</span>
+                    <kbd>{{ $tool['shortcut'] }}</kbd>
+                </button>
+            @endforeach
+        </div>
 
-        <input type="color" x-model="color" aria-label="Couleur" class="h-9 w-12 cursor-pointer rounded border border-gray-300 bg-transparent p-0.5 dark:border-white/20" />
+        <div class="pa-group">
+            <label class="pa-color" title="Choisir une couleur">
+                <input type="color" x-model="color" aria-label="Couleur" />
+                <span x-text="color.toUpperCase()"></span>
+            </label>
+            <div class="pa-swatches" x-show="recent.length" aria-label="Couleurs récentes">
+                <template x-for="item in recent" :key="item">
+                    <button
+                        type="button"
+                        x-on:click="color = item; tool = 'pencil'"
+                        :style="{ backgroundColor: item }"
+                        :aria-pressed="color.toUpperCase() === item"
+                        :title="item"
+                        :aria-label="'Couleur ' + item"
+                        class="pa-swatch"
+                    ></button>
+                </template>
+            </div>
+        </div>
 
-        <button type="button" x-on:click="undo()" :disabled="!undoStack.length" class="{{ $toolClass }} border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-40 dark:border-white/20 dark:text-gray-200 dark:hover:bg-white/5">Annuler</button>
-        <button type="button" x-on:click="redo()" :disabled="!redoStack.length" class="{{ $toolClass }} border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-40 dark:border-white/20 dark:text-gray-200 dark:hover:bg-white/5">Refaire</button>
-        <button type="button" x-on:click="clear()" class="{{ $toolClass }} border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/20 dark:text-gray-200 dark:hover:bg-white/5">Vider</button>
+        <div class="pa-group">
+            <button type="button" x-on:click="undo()" :disabled="!undoStack.length" title="Annuler (Ctrl/Cmd + Z)" class="pa-btn">
+                {!! $icons['undo'] !!}<span>Annuler</span>
+            </button>
+            <button type="button" x-on:click="redo()" :disabled="!redoStack.length" title="Refaire (Ctrl/Cmd + Maj + Z)" class="pa-btn">
+                {!! $icons['redo'] !!}<span>Refaire</span>
+            </button>
+            <button type="button" x-on:click="clear()" :disabled="!Object.keys(grid).length" title="Effacer tout le dessin" class="pa-btn pa-danger">
+                {!! $icons['clear'] !!}<span>Vider</span>
+            </button>
+        </div>
 
-        <label class="ms-auto flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-            <input type="checkbox" x-model="showGrid" class="rounded border-gray-300" />
+        <label class="pa-toggle pa-push">
+            <input type="checkbox" x-model="showGrid" class="fi-checkbox-input" />
             Grille
         </label>
     </div>
 
-    <div x-show="recent.length" class="flex flex-wrap items-center gap-1.5">
-        <span class="text-xs text-gray-500 dark:text-gray-400">Récentes</span>
-        <template x-for="item in recent" :key="item">
-            <button
-                type="button"
-                x-on:click="color = item; tool = 'pencil'"
-                :style="{ backgroundColor: item }"
-                :title="item"
-                :aria-label="'Couleur ' + item"
-                class="size-6 cursor-pointer rounded border border-gray-300 dark:border-white/30"
-            ></button>
-        </template>
+    <div class="pa-stage">
+        <canvas
+            x-ref="canvas"
+            :width="width * scale"
+            :height="height * scale"
+            x-on:pointerdown.prevent="start($event)"
+            x-on:pointermove="track($event)"
+            x-on:pointerleave="hover = null"
+            x-on:pointerup="stop()"
+            x-on:pointercancel="stop()"
+            class="pa-canvas"
+        ></canvas>
+        <div class="pa-status" role="status">
+            <span x-text="hover ? 'x ' + hover.x + ' · y ' + hover.y : 'Panneau de 64 × 32 pixels'"></span>
+            <span x-text="Object.keys(grid).length + (Object.keys(grid).length > 1 ? ' pixels allumés' : ' pixel allumé')"></span>
+        </div>
     </div>
 
-    <canvas
-        x-ref="canvas"
-        :width="width * scale"
-        :height="height * scale"
-        x-on:pointerdown.prevent="start($event)"
-        x-on:pointermove="move($event)"
-        x-on:pointerup="stop()"
-        x-on:pointercancel="stop()"
-        class="w-full cursor-crosshair rounded bg-black"
-        style="aspect-ratio: 64 / 32; image-rendering: pixelated; touch-action: none;"
-    ></canvas>
-
     <p class="text-xs text-gray-500 dark:text-gray-400">
-        Panneau de 64 × 32 pixels. Ctrl/Cmd + Z annule, avec Maj refait. Enregistrez pour conserver le dessin.
+        Raccourcis : P crayon, E gomme, F pot de peinture, I pipette, Ctrl/Cmd + Z annule (avec Maj, refait). Enregistrez pour conserver le dessin.
     </p>
 </div>
