@@ -59,7 +59,7 @@ Système        : Utilisateurs*, Émetteurs*, Journal des actions*, Configuratio
 
 \* réservé aux administrateurs (voir « Utilisateurs et droits »).
 
-Le tableau de bord affiche l'état des displays, les displays hors ligne, des statistiques et l'activité récente. La page **Journal des diffusions** (Données) liste tout ce qui s'est passé sur les panneaux : diffusions (avec la transition utilisée), fins, effacements, alertes, erreurs, connexions et déconnexions du Raspberry. Une diffusion ou une alerte a un bouton « Voir l'image » qui ouvre l'Historique sur l'entrée correspondante (où on peut la rejouer) ; le lien disparaît quand l'historique a purgé l'entrée. Lecture seule, filtres par panneau, type et période, badge du nombre d'erreurs des dernières 24 h ; conservation `DISPLAY_EVENT_RETENTION_DAYS` (30 jours, réglable dans Configuration). L'activité récente du tableau de bord en est un extrait (sans les connexions). À ne pas confondre avec l'**Historique** (images exactes, rejouables) ni avec le module « Calendrier d'événements ».
+Le tableau de bord affiche l'état des displays, les displays hors ligne, les **alertes actives** (résolubles depuis la page, bloc masqué quand il n'y en a pas), des statistiques, la **disponibilité de chaque panneau** sur 24 h ou 7 jours (reconstruite depuis les événements de connexion ; un panneau silencieux sans déconnexion journalisée compte comme hors ligne), l'**électricité et la domotique** (puissance actuelle, consommation du jour, température et humidité moyennes, courbe par lieu sur 24 h, 7 j ou 30 j ; blocs masqués tant qu'aucun relevé n'a été reçu) et l'activité récente. La page **Journal des diffusions** (Données) liste tout ce qui s'est passé sur les panneaux : diffusions (avec la transition utilisée), fins, effacements, alertes, erreurs, connexions et déconnexions du Raspberry. Une diffusion ou une alerte a un bouton « Voir l'image » qui ouvre l'Historique sur l'entrée correspondante (où on peut la rejouer) ; le lien disparaît quand l'historique a purgé l'entrée. Lecture seule, filtres par panneau, type et période, badge du nombre d'erreurs des dernières 24 h ; conservation `DISPLAY_EVENT_RETENTION_DAYS` (30 jours, réglable dans Configuration). L'activité récente du tableau de bord en est un extrait (sans les connexions). À ne pas confondre avec l'**Historique** (images exactes, rejouables) ni avec le module « Calendrier d'événements ».
 
 Conventions (groupes, libellés, ordre, icônes Heroicons) : [`docs/filament-navigation.md`](docs/filament-navigation.md) et `App\Support\Filament\ResourceNavigation`.
 
@@ -82,7 +82,11 @@ composer install
 ./vendor/bin/sail up -d
 ./vendor/bin/sail artisan key:generate
 ./vendor/bin/sail artisan migrate
+# Démo : base neuve + compte de démonstration, un panneau et une playlist (développement uniquement)
+# ./vendor/bin/sail artisan migrate:fresh --seed
 ```
+
+**Migrations.** Il n'y a que des migrations de création de table, une par table (`database/migrations`). Tant que l'application n'est pas en production, un changement de schéma se fait **dans la migration de création** concernée, puis `migrate:fresh` ; une base créée avant un tel changement doit être refaite. Après le premier déploiement, repasser aux migrations d'altération.
 
 - Racine (redirection) : http://localhost → `/admin`
 - Filament : http://localhost/admin (port configurable via `APP_PORT` dans `.env`)
@@ -283,7 +287,7 @@ docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom No
 - **Redémarrer le serveur WebSocket après une mise à jour** : `./vendor/bin/sail restart display-websocket` (le processus garde l'ancien code en mémoire).
 - **Un Pi mal configuré est banni 5 minutes** (par exemple après la régénération de son token). Corriger son `.env`, puis redémarrer `display-websocket` pour vider le bannissement.
 - **Configurer le SMTP** avant la mise en production : sans lui, « Mot de passe oublié » ne peut rien envoyer.
-- **La 2FA est désactivée** (`ADMIN_MFA_ENABLED=false`) : l'admin n'est protégé que par le mot de passe, le verrouillage et le journal des actions. À réactiver avant d'exposer l'admin à d'autres personnes (voir « Double authentification »). La migration `add_app_authentication_to_users_table` doit être passée (`sail artisan migrate`).
+- **La 2FA est désactivée** (`ADMIN_MFA_ENABLED=false`) : l'admin n'est protégé que par le mot de passe, le verrouillage et le journal des actions. À réactiver avant d'exposer l'admin à d'autres personnes (voir « Double authentification »). Les colonnes du secret et des codes de récupération sont créées avec la table `users` (`sail artisan migrate`).
 - **L'application web refuse de démarrer** si la configuration n'est pas sûre (voir ci-dessus) : le message d'erreur liste les réglages à corriger.
 - **Endpoint de test du Pi** : `POST /display` n'existe que si `HTTP_ENABLED=true` côté Pi, et jamais en production.
 
