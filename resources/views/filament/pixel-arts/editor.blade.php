@@ -288,14 +288,14 @@
                 >
                     {!! $icons[$tool['key']] !!}
                     <span>{{ $tool['label'] }}</span>
+                    <kbd class="pa-key" aria-hidden="true">{{ $tool['shortcut'] }}</kbd>
                 </button>
             @endforeach
         </div>
 
         <div class="pa-group">
-            <label class="pa-color" title="Choisir une couleur">
-                <input type="color" x-model="color" aria-label="Couleur" />
-                <span x-text="color.toUpperCase()"></span>
+            <label class="pa-color" :title="'Couleur ' + color.toUpperCase()">
+                <input type="color" x-model="color" :aria-label="'Couleur ' + color.toUpperCase()" />
             </label>
             <div class="pa-swatches" x-show="recent.length" aria-label="Couleurs récentes">
                 <template x-for="item in recent" :key="item">
@@ -313,7 +313,7 @@
         </div>
 
         <div class="pa-group">
-            <button type="button" x-on:click="undo()" :disabled="!undoStack.length" title="Annuler (Ctrl/Cmd + Z)" class="pa-btn">
+            <button type="button" x-on:click="undo()" :disabled="!undoStack.length" title="Annuler (Ctrl/Cmd + Z)" aria-keyshortcuts="Control+Z Meta+Z" class="pa-btn">
                 {!! $icons['undo'] !!}<span class="pa-sr">Annuler</span>
             </button>
             <button type="button" x-on:click="redo()" :disabled="!redoStack.length" title="Refaire (Ctrl/Cmd + Maj + Z)" class="pa-btn">
