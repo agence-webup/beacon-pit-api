@@ -122,6 +122,14 @@ class Display extends Model
     }
 
     /**
+     * The last image sent to the panel: what it shows until the next one, unless it was cleared.
+     */
+    public function latestHistory(): HasOne
+    {
+        return $this->hasOne(DisplayHistory::class)->latestOfMany();
+    }
+
+    /**
      * A panel is online while it keeps answering the WebSocket pings (a few intervals of tolerance).
      */
     public static function onlineThreshold(): Carbon
@@ -141,6 +149,24 @@ class Display extends Model
     public function isOnline(): bool
     {
         return $this->enabled && $this->last_seen_at?->greaterThanOrEqualTo(self::onlineThreshold()) === true;
+    }
+
+    public function statusLabel(): string
+    {
+        return match (true) {
+            ! $this->enabled => 'Désactivé',
+            $this->isOnline() => 'En ligne',
+            default => 'Hors ligne',
+        };
+    }
+
+    public function statusColor(): string
+    {
+        return match (true) {
+            ! $this->enabled => 'gray',
+            $this->isOnline() => 'success',
+            default => 'danger',
+        };
     }
 
     /**

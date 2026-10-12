@@ -6,6 +6,7 @@ use App\Filament\Actions\BroadcastActions;
 use App\Models\Display;
 use App\Models\DisplayStream;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
@@ -25,24 +26,20 @@ class DisplaysStatusTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => Display::query()->with('stream.content', 'stream.playlist', 'stream.history')->orderBy('name'))
+            ->query(fn () => Display::query()->with('stream.content', 'stream.playlist', 'stream.history', 'latestHistory.snapshot')->orderBy('name'))
             ->paginated(false)
             ->emptyStateHeading('Aucun panneau configuré')
             ->columns([
+                // The exact image last sent; a cleared panel shows black.
+                ViewColumn::make('screen')
+                    ->label('Écran')
+                    ->view('filament.history.snapshot', fn (Display $record): array => self::screen($record)),
                 TextColumn::make('name')->label('Panneau')->description(fn (Display $record): string => $record->identifier),
                 TextColumn::make('status')
                     ->label('Statut')
                     ->badge()
-                    ->state(fn (Display $record): string => match (true) {
-                        ! $record->enabled => 'Désactivé',
-                        $record->isOnline() => 'En ligne',
-                        default => 'Hors ligne',
-                    })
-                    ->color(fn (string $state): string => match ($state) {
-                        'En ligne' => 'success',
-                        'Hors ligne' => 'danger',
-                        default => 'gray',
-                    }),
+                    ->state(fn (Display $record): string => $record->statusLabel())
+                    ->color(fn (Display $record): string => $record->statusColor()),
                 TextColumn::make('client_version')
                     ->label('Version')
                     ->placeholder('—')
@@ -75,5 +72,22 @@ class DisplaysStatusTable extends TableWidget
                 BroadcastActions::playPlaylistOnDisplay()->iconButton()->hiddenLabel()->tooltip('Diffuser une playlist'),
                 BroadcastActions::stop()->iconButton()->hiddenLabel()->tooltip('Effacer le panneau'),
             ]);
+    }
+
+    /**
+     * @return array{svg: string, width: int, height: int}
+     */
+    private static function screen(Display $record): array
+    {
+        // Same width for every panel, whatever its size, so the column stays narrow.
+        $width = 128;
+        $height = (int) round($width * $record->height / max(1, $record->width));
+        $snapshot = $record->stream === null ? null : $record->latestHistory?->snapshot;
+
+        return [
+            'svg' => $snapshot?->buffer()->toSvg($width, $height) ?? '',
+            'width' => $width,
+            'height' => $height,
+        ];
     }
 }

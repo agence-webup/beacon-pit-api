@@ -1,4 +1,5 @@
-<x-filament-widgets::widget wire:poll.10s>
+{{-- Shown only when something needs attention: the stats already say when every panel is online. --}}
+<x-filament-widgets::widget wire:poll.10s @class(['hidden' => $total > 0 && $offline->isEmpty()])>
     @if ($total === 0)
         <x-filament::section
             icon="heroicon-o-information-circle"
@@ -6,14 +7,7 @@
             heading="Aucun panneau configuré"
             description="Créez un panneau pour commencer à diffuser."
         />
-    @elseif ($offline->isEmpty())
-        <x-filament::section
-            icon="heroicon-o-check-circle"
-            icon-color="success"
-            heading="Tous les panneaux sont en ligne"
-            :description="$total.' panneau'.($total > 1 ? 'x' : '').' actif'.($total > 1 ? 's' : '')"
-        />
-    @else
+    @elseif ($offline->isNotEmpty())
         <x-filament::section
             icon="heroicon-o-exclamation-triangle"
             icon-color="danger"

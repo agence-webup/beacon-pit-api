@@ -84,7 +84,15 @@ class DashboardStatsTest extends TestCase
             ->assertSee('1 hors ligne')
             ->assertSee('Horloge')
             ->assertSee('1 désactivé(s)')
-            ->assertSee('1 rejetée(s)');
+            ->assertSee('1 refusée(s) par un panneau');
+    }
+
+    #[Test]
+    public function without_any_content_the_tile_leads_to_creating_one(): void
+    {
+        Livewire::test(PanelStatsOverview::class)
+            ->assertSee('Aucun contenu : créez-en un pour diffuser')
+            ->assertDontSee('Tous activés');
     }
 
     #[Test]
@@ -101,7 +109,8 @@ class DashboardStatsTest extends TestCase
     {
         Display::factory()->for($this->user)->create(['name' => 'Hall', 'last_seen_at' => now()]);
 
-        Livewire::test(OfflineDisplaysAlert::class)->assertSee('Tous les panneaux sont en ligne');
+        // Nothing to report: the stat tiles already say every panel is online.
+        Livewire::test(OfflineDisplaysAlert::class)->assertDontSee('hors ligne')->assertDontSee('Hall');
 
         Display::factory()->for($this->user)->create(['name' => 'Cuisine', 'identifier' => 'cuisine', 'last_seen_at' => null]);
         Display::factory()->for($this->user)->create(['name' => 'Archive', 'enabled' => false, 'last_seen_at' => null]);
@@ -125,13 +134,16 @@ class DashboardStatsTest extends TestCase
             ->assertCanSeeTableRecords([$display, $shared])
             ->assertSee('En ligne')
             ->assertSee('Rien')
+            ->assertDontSeeHtml('viewBox="0 0 64 32"')
             ->callTableAction('showContent', $display, ['content_id' => $content->id, 'duration' => null]);
 
-        Livewire::test(DisplaysStatusTable::class)->assertSee('Horloge');
+        // The screen column shows the image just sent.
+        Livewire::test(DisplaysStatusTable::class)->assertSee('Horloge')->assertSeeHtml('viewBox="0 0 64 32"');
 
         Livewire::test(DisplaysStatusTable::class)->callTableAction('stopDisplay', $display);
 
         $this->assertSame(0, DisplayStream::query()->count());
+        Livewire::test(DisplaysStatusTable::class)->assertDontSeeHtml('viewBox="0 0 64 32"');
     }
 
     #[Test]

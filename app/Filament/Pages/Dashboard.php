@@ -15,10 +15,10 @@ class Dashboard extends BaseDashboard
 {
     protected static ?string $navigationLabel = 'Tableau de bord';
 
-    protected static ?string $title = 'Administration Beacon Pit';
+    protected static ?string $title = 'Tableau de bord';
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Gestion et supervision du panneau LED';
+        return 'Supervision des panneaux LED';
     }
 }

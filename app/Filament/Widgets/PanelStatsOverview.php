@@ -2,11 +2,13 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\Contents\ContentResource;
+use App\Filament\Resources\DisplayEvents\DisplayEventResource;
+use App\Filament\Resources\Displays\DisplayResource;
 use App\Models\Content;
 use App\Models\Display;
 use App\Models\DisplayFrame;
 use App\Models\DisplayStream;
-use App\Models\Playlist;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -28,7 +30,6 @@ class PanelStatsOverview extends StatsOverviewWidget
             $this->onlineDisplays(),
             $this->currentlyShown(),
             $this->activeContents(),
-            $this->playlists(),
             $this->framesLastDay(),
         ];
     }
@@ -42,7 +43,8 @@ class PanelStatsOverview extends StatsOverviewWidget
         return Stat::make('Panneaux connectés', "{$online} / {$total}")
             ->description($total === 0 ? 'Aucun panneau configuré' : ($online === $total ? 'Tous en ligne' : ($total - $online).' hors ligne'))
             ->descriptionIcon($online === $total && $total > 0 ? 'heroicon-m-check-circle' : 'heroicon-m-exclamation-triangle')
-            ->color($total === 0 ? 'gray' : ($online === $total ? 'success' : ($online === 0 ? 'danger' : 'warning')));
+            ->color($total === 0 ? 'gray' : ($online === $total ? 'success' : ($online === 0 ? 'danger' : 'warning')))
+            ->url(DisplayResource::getUrl());
     }
 
     private function currentlyShown(): Stat
@@ -68,16 +70,18 @@ class PanelStatsOverview extends StatsOverviewWidget
         $total = Content::query()->count();
         $active = Content::query()->where('enabled', true)->count();
 
+        if ($total === 0) {
+            return Stat::make('Contenus actifs', '0')
+                ->description('Aucun contenu : créez-en un pour diffuser')
+                ->descriptionIcon('heroicon-m-plus-circle')
+                ->color('warning')
+                ->url(ContentResource::getUrl('create'));
+        }
+
         return Stat::make('Contenus actifs', "{$active} / {$total}")
             ->description($total - $active === 0 ? 'Tous activés' : ($total - $active).' désactivé(s)')
-            ->descriptionIcon('heroicon-m-squares-2x2');
-    }
-
-    private function playlists(): Stat
-    {
-        return Stat::make('Playlists', (string) Playlist::query()->count())
-            ->description('Séquences de contenus')
-            ->descriptionIcon('heroicon-m-queue-list');
+            ->descriptionIcon('heroicon-m-squares-2x2')
+            ->url(ContentResource::getUrl());
     }
 
     private function framesLastDay(): Stat
@@ -88,9 +92,10 @@ class PanelStatsOverview extends StatsOverviewWidget
         $sent = (clone $frames)->whereIn('status', [DisplayFrame::Sent, DisplayFrame::Acknowledged])->count();
         $rejected = (clone $frames)->where('status', DisplayFrame::Rejected)->count();
 
-        return Stat::make('Trames envoyées (24 h)', number_format($sent, 0, ',', ' '))
-            ->description($rejected === 0 ? 'Aucune rejetée' : "{$rejected} rejetée(s)")
+        return Stat::make('Images envoyées (24 h)', number_format($sent, 0, ',', ' '))
+            ->description($rejected === 0 ? 'Aucune refusée par un panneau' : "{$rejected} refusée(s) par un panneau")
             ->descriptionIcon($rejected === 0 ? 'heroicon-m-check-circle' : 'heroicon-m-x-circle')
-            ->color($rejected === 0 ? 'success' : 'danger');
+            ->color($rejected === 0 ? 'success' : 'danger')
+            ->url(DisplayEventResource::getUrl());
     }
 }
