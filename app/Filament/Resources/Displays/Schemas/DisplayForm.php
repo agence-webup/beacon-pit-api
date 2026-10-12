@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Displays\Schemas;
 
 use App\Filament\Actions\DisplayActions;
 use App\Support\PlaylistDirection;
+use App\Support\Preview\Panel;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -13,30 +14,10 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class DisplayForm
 {
-    /**
-     * Common HUB75 matrices and chains of them, "{width}x{height}" => label.
-     *
-     * @var array<string, string>
-     */
-    public const Formats = [
-        '32x16' => '32 × 16',
-        '32x32' => '32 × 32',
-        '64x32' => '64 × 32 (le plus courant)',
-        '64x64' => '64 × 64',
-        '128x32' => '128 × 32 (deux 64 × 32 côte à côte)',
-        '128x64' => '128 × 64',
-    ];
-
-    public const CustomFormat = 'custom';
-
-    /** The largest side the composition editor draws on. */
-    public const MaxSide = 256;
-
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -57,56 +38,28 @@ class DisplayForm
                             ->helperText('Identifiant technique du Raspberry (ex. display-01).'),
                     ]),
                 Section::make('Matériel')
+                    // The whole rendering (modules, previews, the frame sent) is drawn at this size.
+                    ->description(Panel::Width.' × '.Panel::Height.' est le seul format géré pour l’instant : les contenus sont dessinés à cette taille.')
                     ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
-                        // Not stored: it only fills the width and height, which stay the source of truth.
-                        Select::make('format')
-                            ->label('Format')
-                            ->options(self::Formats + [self::CustomFormat => 'Autre format'])
-                            ->default('64x32')
-                            ->selectablePlaceholder(false)
-                            ->native(false)
-                            ->live()
-                            ->dehydrated(false)
-                            ->helperText('Des panneaux chaînés s’additionnent : deux 64 × 32 côte à côte font 128 × 32.')
-                            ->afterStateHydrated(function (Select $component, Get $get): void {
-                                if (blank($get('width')) || blank($get('height'))) {
-                                    return;
-                                }
-
-                                $key = $get('width').'x'.$get('height');
-                                $component->state(array_key_exists($key, self::Formats) ? $key : self::CustomFormat);
-                            })
-                            ->afterStateUpdated(function (?string $state, Set $set): void {
-                                if ($state === null || ! array_key_exists($state, self::Formats)) {
-                                    return;
-                                }
-
-                                [$width, $height] = array_map(intval(...), explode('x', $state));
-                                $set('width', $width);
-                                $set('height', $height);
-                            })
-                            ->columnSpanFull(),
                         TextInput::make('width')
                             ->label('Largeur')
                             ->required()
                             ->numeric()
                             ->integer()
-                            ->minValue(1)
-                            ->maxValue(self::MaxSide)
+                            ->in([Panel::Width])
                             ->suffix('px')
-                            ->readOnly(fn (Get $get): bool => $get('format') !== self::CustomFormat)
-                            ->default(64),
+                            ->readOnly()
+                            ->default(Panel::Width),
                         TextInput::make('height')
                             ->label('Hauteur')
                             ->required()
                             ->numeric()
                             ->integer()
-                            ->minValue(1)
-                            ->maxValue(self::MaxSide)
+                            ->in([Panel::Height])
                             ->suffix('px')
-                            ->readOnly(fn (Get $get): bool => $get('format') !== self::CustomFormat)
-                            ->default(32),
+                            ->readOnly()
+                            ->default(Panel::Height),
                         Toggle::make('enabled')
                             ->label('Activé')
                             ->default(true)

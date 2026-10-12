@@ -37,26 +37,17 @@ class DisplayFilamentTest extends TestCase
     }
 
     #[Test]
-    public function a_format_fills_the_dimensions_and_another_size_stays_possible(): void
+    public function a_panel_keeps_the_only_format_contents_are_drawn_at(): void
     {
         $this->actingAs(User::factory()->create());
 
         Livewire::test(CreateDisplay::class)
-            ->assertFormSet(['format' => '64x32', 'width' => 64, 'height' => 32])
-            ->fillForm(['name' => 'Vitrine', 'identifier' => 'vitrine', 'format' => '128x32'])
-            ->assertFormSet(['width' => 128, 'height' => 32])
+            ->assertFormSet(['width' => 64, 'height' => 32])
+            ->fillForm(['name' => 'Vitrine', 'identifier' => 'vitrine', 'width' => 128])
             ->call('create')
-            ->assertHasNoFormErrors();
+            ->assertHasFormErrors(['width' => 'in']);
 
-        $this->assertDatabaseHas('displays', ['identifier' => 'vitrine', 'width' => 128, 'height' => 32]);
-
-        $odd = Display::factory()->create(['width' => 96, 'height' => 48]);
-
-        Livewire::test(EditDisplay::class, ['record' => $odd->getRouteKey()])
-            ->assertFormSet(['format' => 'custom', 'width' => 96, 'height' => 48])
-            ->fillForm(['width' => 300])
-            ->call('save')
-            ->assertHasFormErrors(['width' => 'max']);
+        $this->assertDatabaseMissing('displays', ['identifier' => 'vitrine']);
     }
 
     #[Test]
