@@ -24,11 +24,11 @@ class AuditLogResource extends Resource
 
     protected static ?string $model = AuditLog::class;
 
-    protected static ?string $modelLabel = 'entrée du journal d’audit';
+    protected static ?string $modelLabel = 'entrée du journal des actions';
 
-    protected static ?string $pluralModelLabel = 'journal d’audit';
+    protected static ?string $pluralModelLabel = 'journal des actions';
 
-    protected static ?string $navigationLabel = 'Journal d’audit';
+    protected static ?string $navigationLabel = 'Journal des actions';
 
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
 

@@ -91,7 +91,7 @@ final class ResourceNavigation
             ],
             'AuditLogResource' => [
                 'group' => BeaconPitNavigationGroup::Systeme,
-                'label' => 'Journal d’audit',
+                'label' => 'Journal des actions',
                 'sort' => 30,
                 'icon' => Heroicon::OutlinedShieldCheck,
                 'kind' => 'resource',

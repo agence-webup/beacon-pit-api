@@ -5,8 +5,8 @@ namespace App\Support\Filament;
 use Illuminate\Support\Str;
 
 /**
- * French titles take a capital on their first word only: "Journal d’audit", "Créer contenu",
- * where Filament would write "Journal D’audit" and "Créer Contenu".
+ * French titles take a capital on their first word only: "Journal des diffusions", "Créer contenu",
+ * where Filament would write "Journal Des Diffusions" and "Créer Contenu".
  */
 trait HasSentenceCaseLabels
 {

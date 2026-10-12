@@ -54,7 +54,7 @@ L'API (`/api/*`) n'authentifie que les **émetteurs** (clé Bearer, voir plus ba
 ```text
 Administration : Displays, Contenus, Playlists, Alertes (badge des alertes actives)
 Données        : Commandes, Historique
-Système        : Utilisateurs*, Émetteurs*, Journal d'audit*, Configuration*
+Système        : Utilisateurs*, Émetteurs*, Journal des actions*, Configuration*
 ```
 
 \* réservé aux administrateurs (voir « Utilisateurs et droits »).
@@ -211,7 +211,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `SENDER_KEY_LIFETIME_DAYS`, `SENDER_KEY_ROTATION_GRACE_MINUTES`, `DISPLAY_TOKEN_LIFETIME_DAYS` | Validité d'une clé d'émetteur (365 j, 0 = jamais), durée de l'ancienne clé pendant une rotation (1440 min), validité d'un token Raspberry (0 = jamais) |
 | `SECURITY_HEADERS`, `SECURITY_CSP`, `SECURITY_HSTS_MAX_AGE` | En-têtes de sécurité (activés), politique de contenu (`enforce`, `report-only` ou `off`), durée de HSTS (31536000 s) |
 | `ORDER_RETENTION_DAYS` | Conservation des commandes reçues, en jours (365, réglable dans Configuration → Conservation des données) : le panneau ne compte que les commandes récentes |
-| `AUDIT_RETENTION_DAYS` | Conservation du journal d'audit en jours (365) |
+| `AUDIT_RETENTION_DAYS` | Conservation du journal des actions en jours (365) |
 | `API_RATE_LIMIT_PER_KEY`, `API_RATE_LIMIT_PER_IP` | Requêtes par minute acceptées par clé d'émetteur (120) et par adresse IP (300) |
 | `ALERT_RETENTION_DAYS`, `CONSUMPTION_SAMPLE_INTERVAL`, `CONSUMPTION_RETENTION_DAYS` | Conservation des alertes et des relevés de consommation |
 
@@ -221,7 +221,7 @@ Partir de [`.env.production.example`](.env.production.example) (debug désactiv�
 
 ### Droits et partage
 
-Deux niveaux : **utilisateur** (tout l'exploitation : displays, contenus, playlists, compositions, alertes, commandes, historique) et **administrateur** (en plus : utilisateurs, émetteurs, configuration, journal d'audit). Tous les utilisateurs voient et gèrent **tous** les displays, quel que soit leur créateur : c'est un choix assumé, les panneaux sont un équipement partagé d'une même équipe, et `user_id` ne sert qu'à retrouver qui a créé un display. Ce qui protège cet équipement, c'est le petit nombre de comptes nominatifs, la 2FA obligatoire, le verrouillage, le journal d'audit et la désactivation immédiate d'un compte.
+Deux niveaux : **utilisateur** (tout l'exploitation : displays, contenus, playlists, compositions, alertes, commandes, historique) et **administrateur** (en plus : utilisateurs, émetteurs, configuration, journal des actions). Tous les utilisateurs voient et gèrent **tous** les displays, quel que soit leur créateur : c'est un choix assumé, les panneaux sont un équipement partagé d'une même équipe, et `user_id` ne sert qu'à retrouver qui a créé un display. Ce qui protège cet équipement, c'est le petit nombre de comptes nominatifs, la 2FA obligatoire, le verrouillage, le journal des actions et la désactivation immédiate d'un compte.
 
 **Ce choix ne tient plus** dès qu'on donne un compte à quelqu'un d'extérieur à l'équipe (client, prestataire) : il faudrait alors restreindre les requêtes des ressources au propriétaire (ou à une équipe) et adapter `DisplayPolicy` et `AdminAccessTest`. Tant que ce n'est pas fait, ne créez de comptes que pour des personnes de confiance.
 
@@ -239,9 +239,9 @@ Téléphone perdu : un administrateur ouvre **Système → Utilisateurs** et uti
 
 Chaque réponse porte `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, `Permissions-Policy` (caméra, micro, géolocalisation coupés), `Cross-Origin-Opener-Policy`, `Strict-Transport-Security` (en HTTPS) et une **Content-Security-Policy** qui n'autorise que les ressources de l'application elle-même, interdit les plugins et les iframes, et limite les formulaires et la base de la page à l'application (`App\Http\Middleware\SecurityHeaders`). Filament, Livewire et Alpine exigent des scripts en ligne et `eval` : `script-src` ne peut pas être plus strict. Les avatars sont dessinés localement (initiales) au lieu d'être demandés à ui-avatars.com, qui aurait reçu le nom de chaque utilisateur de l'admin. Si une page casse, `SECURITY_CSP=report-only` journalise dans la console du navigateur ce que la politique bloquerait sans rien bloquer ; `SECURITY_CSP=off` et `SECURITY_HEADERS=false` coupent la politique ou tous les en-têtes. La politique est suspendue tant que le serveur de développement Vite tourne (`public/hot`). Le `deploy/Caddyfile` pose les trois mêmes en-têtes (HSTS, nosniff, referrer) avec des valeurs identiques : Caddy a la priorité, rien n'est en conflit.
 
-### Journal d'audit
+### Journal des actions
 
-**Système → Journal d'audit** (administrateurs, lecture seule) garde la trace de qui a fait quoi : création, modification et suppression des comptes, émetteurs et displays, génération des clés et tokens, activation ou retrait de la 2FA, changement de mot de passe, modifications de la Configuration, connexions réussies ou échouées, déconnexions et verrouillages. Chaque entrée porte la date, l'auteur (ou `console` pour une commande artisan), l'adresse IP, le navigateur et, pour une modification, les champs avec leur valeur avant et après. Les secrets (mots de passe, clés, tokens, secret 2FA) sont signalés comme modifiés mais **jamais enregistrés**. Ce que le Raspberry ou les émetteurs mettent à jour eux-mêmes (dernière activité, rapport d'état) n'est pas journalisé.
+**Système → Journal des actions** (administrateurs, lecture seule) garde la trace de qui a fait quoi : création, modification et suppression des comptes, émetteurs et displays, génération des clés et tokens, activation ou retrait de la 2FA, changement de mot de passe, modifications de la Configuration, connexions réussies ou échouées, déconnexions et verrouillages. Chaque entrée porte la date, l'auteur (ou `console` pour une commande artisan), l'adresse IP, le navigateur et, pour une modification, les champs avec leur valeur avant et après. Les secrets (mots de passe, clés, tokens, secret 2FA) sont signalés comme modifiés mais **jamais enregistrés**. Ce que le Raspberry ou les émetteurs mettent à jour eux-mêmes (dernière activité, rapport d'état) n'est pas journalisé.
 
 Les entrées ne peuvent être ni modifiées ni supprimées depuis l'application ; seule la purge quotidienne retire celles de plus de `AUDIT_RETENTION_DAYS` jours (365). Un administrateur disposant d'un accès direct à la base peut cependant les altérer : pour une preuve opposable, exporter ou répliquer le journal vers un stockage séparé en lecture seule.
 
@@ -283,7 +283,7 @@ docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom No
 - **Redémarrer le serveur WebSocket après une mise à jour** : `./vendor/bin/sail restart display-websocket` (le processus garde l'ancien code en mémoire).
 - **Un Pi mal configuré est banni 5 minutes** (par exemple après la régénération de son token). Corriger son `.env`, puis redémarrer `display-websocket` pour vider le bannissement.
 - **Configurer le SMTP** avant la mise en production : sans lui, « Mot de passe oublié » ne peut rien envoyer.
-- **La 2FA est désactivée** (`ADMIN_MFA_ENABLED=false`) : l'admin n'est protégé que par le mot de passe, le verrouillage et le journal d'audit. À réactiver avant d'exposer l'admin à d'autres personnes (voir « Double authentification »). La migration `add_app_authentication_to_users_table` doit être passée (`sail artisan migrate`).
+- **La 2FA est désactivée** (`ADMIN_MFA_ENABLED=false`) : l'admin n'est protégé que par le mot de passe, le verrouillage et le journal des actions. À réactiver avant d'exposer l'admin à d'autres personnes (voir « Double authentification »). La migration `add_app_authentication_to_users_table` doit être passée (`sail artisan migrate`).
 - **L'application web refuse de démarrer** si la configuration n'est pas sûre (voir ci-dessus) : le message d'erreur liste les réglages à corriger.
 - **Endpoint de test du Pi** : `POST /display` n'existe que si `HTTP_ENABLED=true` côté Pi, et jamais en production.
 
