@@ -372,6 +372,8 @@
                     this.drag = null;
                 },
                 nudge(event) {
+                    // A dialog is open (the delete confirmation…): its keys are its own, not the canvas's.
+                    if (document.querySelector('.fi-modal-open')) return;
                     const mod = event.metaKey || event.ctrlKey;
                     const key = event.key.toLowerCase();
                     if (mod && key === 's') {
