@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\PixelArts\Schemas;
 
 use Closure;
-use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Schema;
 
@@ -12,12 +12,16 @@ class PixelArtForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')
-                ->label('Nom')
+            // The name is typed in the editor's toolbar, to keep the height for the canvas.
+            Hidden::make('name')
                 ->required()
-                ->maxLength(100),
+                ->rules(['string', 'max:100'])
+                ->validationMessages([
+                    'required' => 'Donnez un nom au dessin.',
+                    'max' => 'Le nom ne dépasse pas 100 caractères.',
+                ]),
             ViewField::make('pixels')
-                ->label('Dessin')
+                ->hiddenLabel()
                 ->view('filament.pixel-arts.editor')
                 ->default([])
                 ->rules(['array', 'max:2048'])

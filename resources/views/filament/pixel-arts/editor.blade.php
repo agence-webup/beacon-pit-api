@@ -1,5 +1,6 @@
 @php
     $statePath = $getStatePath();
+    $nameStatePath = \Illuminate\Support\Str::beforeLast($statePath, '.').'.name';
     $icon = fn (string $paths): string => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$paths.'</svg>';
     $icons = [
         'pencil' => $icon('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>'),
@@ -18,11 +19,18 @@
     ];
 @endphp
 
+{{-- The error stays outside the ignored part, so Livewire can still show and hide it. --}}
+<div class="pa-wrap">
+@error($nameStatePath)
+    <p class="pa-error" role="alert">{{ $message }}</p>
+@enderror
+
 {{-- The drawing lives in the browser while it is being made and reaches the form when a stroke ends. --}}
 <div
     wire:ignore
     x-data="{
         state: $wire.$entangle('{{ $statePath }}'),
+        name: $wire.$entangle('{{ $nameStatePath }}'),
         width: 64,
         height: 32,
         scale: 14,
@@ -181,7 +189,7 @@
             }
         },
         remember(color) {
-            this.recent = [color, ...this.recent.filter(item => item !== color)].slice(0, 12);
+            this.recent = [color, ...this.recent.filter(item => item !== color)].slice(0, 6);
             try {
                 localStorage.setItem('pixel-art-recent-colors', JSON.stringify(this.recent));
             } catch (error) {
@@ -257,6 +265,18 @@
     class="pa"
 >
     <div class="pa-bar" role="toolbar" aria-label="Outils de dessin">
+        <div class="pa-group pa-name">
+            <input
+                type="text"
+                x-model="name"
+                maxlength="100"
+                placeholder="Nom du dessin"
+                aria-label="Nom du dessin"
+                aria-required="true"
+                class="fi-input pa-name-input"
+            />
+        </div>
+
         <div class="pa-group">
             @foreach ($tools as $tool)
                 <button
@@ -268,7 +288,6 @@
                 >
                     {!! $icons[$tool['key']] !!}
                     <span>{{ $tool['label'] }}</span>
-                    <kbd>{{ $tool['shortcut'] }}</kbd>
                 </button>
             @endforeach
         </div>
@@ -295,13 +314,13 @@
 
         <div class="pa-group">
             <button type="button" x-on:click="undo()" :disabled="!undoStack.length" title="Annuler (Ctrl/Cmd + Z)" class="pa-btn">
-                {!! $icons['undo'] !!}<span>Annuler</span>
+                {!! $icons['undo'] !!}<span class="pa-sr">Annuler</span>
             </button>
             <button type="button" x-on:click="redo()" :disabled="!redoStack.length" title="Refaire (Ctrl/Cmd + Maj + Z)" class="pa-btn">
-                {!! $icons['redo'] !!}<span>Refaire</span>
+                {!! $icons['redo'] !!}<span class="pa-sr">Refaire</span>
             </button>
             <button type="button" x-on:click="clear()" :disabled="!Object.keys(grid).length" title="Effacer tout le dessin" class="pa-btn pa-danger">
-                {!! $icons['clear'] !!}<span>Vider</span>
+                {!! $icons['clear'] !!}<span class="pa-sr">Vider</span>
             </button>
         </div>
 
@@ -332,4 +351,5 @@
     <p class="text-xs text-gray-500 dark:text-gray-400">
         Raccourcis : P crayon, E gomme, F pot de peinture, I pipette, Ctrl/Cmd + Z annule (avec Maj, refait). Enregistrez pour conserver le dessin.
     </p>
+</div>
 </div>

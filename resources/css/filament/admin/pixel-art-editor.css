@@ -14,8 +14,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
-    padding: 0.5rem 0.75rem;
+    gap: 0.5rem 0.6rem;
+    padding: 0.5rem 0.6rem;
     border: 1px solid var(--pa-border);
     border-radius: 0.75rem;
 }
@@ -28,8 +28,36 @@
 }
 
 .pa-group + .pa-group {
-    padding-inline-start: 1rem;
+    padding-inline-start: 0.6rem;
     border-inline-start: 1px solid var(--pa-border);
+}
+
+.pa-name-input {
+    width: 9.5rem;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--pa-border);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    font-size: 0.875rem;
+}
+
+.pa-name-input:focus-visible {
+    outline: 2px solid var(--pa-accent);
+    outline-offset: 1px;
+}
+
+.pa-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.pa-error {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--color-danger-600, #dc2626);
 }
 
 .pa-push {
@@ -41,7 +69,7 @@
     align-items: center;
     gap: 0.4rem;
     height: 2.25rem;
-    padding: 0 0.7rem;
+    padding: 0 0.6rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;
     background: transparent;
@@ -66,6 +94,10 @@
 .pa-btn:disabled {
     opacity: 0.35;
     cursor: not-allowed;
+}
+
+.pa-btn {
+    position: relative;
 }
 
 .pa-btn svg {
@@ -123,12 +155,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
-    max-width: 14rem;
+    gap: 0.25rem;
 }
 
 .pa-swatch {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.3rem;
+    height: 1.3rem;
     border: 1px solid var(--pa-border);
     border-radius: 0.3rem;
     cursor: pointer;
@@ -149,7 +181,7 @@
 
 /* The canvas keeps the 2:1 ratio of the panel and never grows taller than the screen. */
 .pa-stage {
-    width: min(100%, max(36rem, calc((100vh - 24rem) * 2)));
+    width: min(100%, max(36rem, calc((100vh - 18rem) * 2)));
     margin-inline: auto;
 }
 
@@ -173,4 +205,14 @@
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     opacity: 0.7;
+}
+
+/* Icon-only buttons keep a text for screen readers. */
+.pa-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

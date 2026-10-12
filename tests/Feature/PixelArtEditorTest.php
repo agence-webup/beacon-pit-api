@@ -86,7 +86,8 @@ class PixelArtEditorTest extends TestCase
         Livewire::test(CreatePixelArt::class)
             ->fillForm(['name' => '', 'pixels' => []])
             ->call('create')
-            ->assertHasFormErrors(['name' => 'required']);
+            ->assertHasFormErrors(['name' => 'required'])
+            ->assertSee('Donnez un nom au dessin.');
 
         Livewire::test(CreatePixelArt::class)
             ->fillForm(['name' => 'Cassé', 'pixels' => ['nope']])
