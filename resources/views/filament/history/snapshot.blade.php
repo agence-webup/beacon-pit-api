@@ -1,3 +1,3 @@
-<div style="width: {{ $width }}px; height: {{ $height }}px; background: #000; line-height: 0; border-radius: 4px; overflow: hidden;">
+<div class="overflow-hidden rounded bg-black leading-none" style="width: {{ $width }}px; height: {{ $height }}px;">
     {!! $svg !!}
 </div>

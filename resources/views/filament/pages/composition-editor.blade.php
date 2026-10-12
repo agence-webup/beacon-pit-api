@@ -1,192 +1,4 @@
 <x-filament-panels::page>
-    <style>
-        .ce {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 260px;
-            gap: 1rem;
-            align-items: start;
-        }
-
-        .ce-card.ce-top {
-            grid-column: 1 / -1;
-            flex-direction: column;
-            flex-wrap: wrap;
-            align-items: start;
-            justify-content: flex-start;
-            gap: .25rem .5rem;
-            padding: .35rem .6rem;
-        }
-
-        .ce-top .ce-title {
-            margin: 0;
-        }
-
-        .ce-chips {
-            display: flex;
-            flex-direction: row;
-            flex-wrap: wrap;
-            gap: .25rem;
-        }
-
-        .ce-list.ce-chips button {
-            width: auto;
-            border: 1px solid rgba(128, 128, 128, .3);
-            padding: .15rem .5rem;
-            font-size: .8rem;
-        }
-
-        @media (max-width: 1024px) {
-            .ce {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .ce-card {
-            border: 1px solid rgba(128, 128, 128, .3);
-            border-radius: .75rem;
-            padding: .75rem;
-            display: flex;
-            flex-direction: column;
-            gap: .5rem;
-        }
-
-        .ce-title {
-            font-size: .75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            opacity: .6;
-        }
-
-        .ce-stage {
-            position: relative;
-            background: #000;
-            border-radius: .5rem;
-            width: 100%;
-            user-select: none;
-            touch-action: none;
-            overflow: hidden;
-        }
-
-        .ce-stage svg {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-        }
-
-        .ce-grid {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-        }
-
-        .ce-box {
-            position: absolute;
-            border: 1px dashed rgba(255, 255, 255, .55);
-            cursor: move;
-            box-sizing: border-box;
-        }
-
-        .ce-box.sel {
-            border: 2px solid #f59e0b;
-            background: rgba(245, 158, 11, .12);
-        }
-
-        .ce-label {
-            position: absolute;
-            top: 0;
-            left: 0;
-            font-size: 9px;
-            line-height: 1;
-            padding: 1px 3px;
-            background: rgba(0, 0, 0, .7);
-            color: #fff;
-            pointer-events: none;
-            white-space: nowrap;
-        }
-
-        .ce-h {
-            position: absolute;
-            width: 10px;
-            height: 10px;
-            background: #f59e0b;
-            border: 1px solid #000;
-            box-sizing: border-box;
-        }
-
-        .ce-row {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: .5rem;
-        }
-
-        .ce-list button {
-            width: 100%;
-            text-align: left;
-            padding: .35rem .5rem;
-            border-radius: .4rem;
-            font-size: .85rem;
-        }
-
-        .ce-list button:hover,
-        .ce-list button.on {
-            background: rgba(245, 158, 11, .18);
-        }
-
-        .ce-field {
-            display: flex;
-            flex-direction: column;
-            gap: .15rem;
-            font-size: .75rem;
-        }
-
-        .ce-input {
-            width: 100%;
-            padding: .35rem .5rem;
-            border: 1px solid rgba(128, 128, 128, .5);
-            border-radius: .4rem;
-            background: transparent;
-            color: inherit;
-            font-size: .85rem;
-        }
-
-        .ce-input:focus {
-            outline: none;
-            border-color: #f59e0b;
-            box-shadow: 0 0 0 1px #f59e0b;
-        }
-
-        select.ce-input option {
-            color: #111;
-        }
-
-        .ce-upload {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: .5rem;
-            width: 100%;
-            padding: .75rem .5rem;
-            border: 2px dashed #f59e0b;
-            border-radius: .5rem;
-            background: rgba(245, 158, 11, .12);
-            color: inherit;
-            font-size: .85rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .ce-upload:hover {
-            background: rgba(245, 158, 11, .25);
-        }
-
-        .ce-hint {
-            font-size: .75rem;
-            opacity: .6;
-        }
-    </style>
-
     <script>
         window.compositionEditor = function(initial) {
             return {
@@ -576,16 +388,16 @@
             </div>
 
             <div class="ce-stage" x-ref="stage"
-                :style="`aspect-ratio:${size.width}/${size.height};width:min(100%, max(280px, calc((100vh - 400px) * ${size.width / size.height})));margin:0 auto`"
+                :style="`aspect-ratio:${size.width}/${size.height};width:min(100%, max(280px, calc((100vh - 400px) * ${size.width / size.height})))`"
                 x-on:pointerdown="selected = null; document.activeElement?.blur?.()">
-                <div x-html="svg" style="position:absolute;inset:0;"></div>
+                <div x-html="svg" class="ce-fill"></div>
                 <div x-show="showGrid && cell >= 4" x-html="gridSvg" class="ce-grid"></div>
                 <template x-for="w in widgets" :key="w.id">
                     <div class="ce-box" :class="{ sel: w.id === selected }" :style="boxStyle(w)"
                         x-on:pointerdown="startDrag($event, w, 'move')">
                         <span class="ce-label" x-text="label(w)"></span>
                         <template x-if="w.id === selected">
-                            <div style="position:absolute;inset:0;">
+                            <div class="ce-fill">
                                 <template
                                     x-for="h in [['nw','left:-5px;top:-5px;cursor:nwse-resize'],['n','left:calc(50% - 5px);top:-5px;cursor:ns-resize'],['ne','right:-5px;top:-5px;cursor:nesw-resize'],['e','right:-5px;top:calc(50% - 5px);cursor:ew-resize'],['se','right:-5px;bottom:-5px;cursor:nwse-resize'],['s','left:calc(50% - 5px);bottom:-5px;cursor:ns-resize'],['sw','left:-5px;bottom:-5px;cursor:nesw-resize'],['w','left:-5px;top:calc(50% - 5px);cursor:ew-resize']]"
                                     :key="h[0]">
@@ -598,13 +410,13 @@
                 </template>
             </div>
 
-            <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+            <div class="ce-actions">
                 <x-filament::button x-on:click="save()">Enregistrer</x-filament::button>
                 @if ($editorState['id'])
                     <x-filament::button color="danger" outlined wire:click="deleteComposition({{ $editorState['id'] }})"
                         wire:confirm="Supprimer cette composition ?">Supprimer</x-filament::button>
                 @endif
-                <label style="font-size:.85rem;display:flex;gap:.35rem;align-items:center;"><input type="checkbox"
+                <label class="ce-inline"><input type="checkbox"
                         x-model="showGrid"> Grille de pixels</label>
             </div>
             <p class="ce-hint">Glissez les éléments, tirez les poignées pour redimensionner, flèches du clavier pour
@@ -617,11 +429,11 @@
             <span class="ce-title">Propriétés</span>
             <p class="ce-hint" x-show="!sel">Sélectionnez un élément.</p>
             <template x-if="sel">
-                <div style="display:flex;flex-direction:column;gap:.5rem;">
+                <div class="ce-stack">
                     <strong x-text="label(sel)"></strong>
 
                     <template x-if="sel.kind === 'text'">
-                        <div style="display:flex;flex-direction:column;gap:.5rem;">
+                        <div class="ce-stack">
                             <label class="ce-field">Texte
                                 <x-filament::input.wrapper><x-filament::input type="text" maxlength="60"
                                         x-bind:value="sel.text"
@@ -651,10 +463,10 @@
                     </template>
 
                     <label class="ce-field" x-show="sel.kind !== 'module'">Couleur
-                        <div style="display:flex;gap:.5rem;align-items:center;">
+                        <div class="ce-actions">
                             <input type="color" x-bind:value="sel.color.slice(0, 7)"
                                 x-on:input="field('color', $event.target.value + sel.color.slice(7))"
-                                style="width:2.5rem;height:2rem;flex:none;">
+                                class="ce-swatch">
                             <input type="text" class="ce-input" placeholder="#RRGGBB ou #RRGGBBAA" maxlength="9"
                                 x-bind:value="sel.color.toUpperCase()"
                                 x-on:change="/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/.test($event.target.value.trim())
@@ -665,7 +477,7 @@
                     </label>
 
                     <template x-if="sel.kind === 'module'">
-                        <div style="display:flex;flex-direction:column;gap:.5rem;">
+                        <div class="ce-stack">
                             <span class="ce-title">Réglages du module</span>
                             <p class="ce-hint" x-show="fieldsOf(sel).length === 0">Ce module n’a pas de réglage.</p>
                             <template x-for="f in fieldsOf(sel)" :key="sel.id + f.key">
@@ -673,10 +485,10 @@
                                     <span x-text="f.label"></span>
 
                                     <template x-if="f.component === 'select' && Array.isArray(f.default)">
-                                        <div style="display:flex;flex-direction:column;gap:.15rem;">
+                                        <div class="ce-stack-tight">
                                             <template x-for="(optionLabel, optionKey) in f.options"
                                                 :key="optionKey">
-                                                <span style="display:flex;gap:.35rem;align-items:center;">
+                                                <span class="ce-inline">
                                                     <input type="checkbox"
                                                         :checked="(sel.params[f.key] || []).includes(optionKey)"
                                                         x-on:change="toggleParam(f.key, optionKey)">
@@ -715,9 +527,8 @@
                                     </template>
 
                                     <template x-if="f.component === 'file'">
-                                        <div style="display:flex;flex-direction:column;gap:.35rem;min-width:0;">
-                                            <span class="ce-hint" x-show="sel.params[f.key]"
-                                                style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                                        <div class="ce-stack">
+                                            <span class="ce-hint ce-filename" x-show="sel.params[f.key]"
                                                 :title="(sel.params[f.key] || '').split('/').pop()"
                                                 x-text="(sel.params[f.key] || '').split('/').pop()"></span>
                                             <button type="button" class="ce-upload"
@@ -734,14 +545,14 @@
                                     </template>
 
                                     <template x-if="f.component === 'rotation'">
-                                        <div style="display:flex;align-items:center;gap:.5rem;">
-                                            <button type="button" class="ce-input" title="Pivoter vers la gauche"
-                                                aria-label="Pivoter vers la gauche" style="width:2.5rem;height:2.5rem;padding:0;display:inline-flex;align-items:center;justify-content:center;"
+                                        <div class="ce-actions">
+                                            <button type="button" class="ce-input ce-icon-button" title="Pivoter vers la gauche"
+                                                aria-label="Pivoter vers la gauche"
                                                 x-on:click.prevent="setParam(f.key, ((Number(sel.params[f.key]) || 0) + 270) % 360)">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="11" width="10" height="9" rx="1.5" /><path d="M12 7H8a4 4 0 0 0-4 4" /><path d="M7 4 4 7l3 3" /></svg>
                                             </button>
-                                            <button type="button" class="ce-input" title="Pivoter vers la droite"
-                                                aria-label="Pivoter vers la droite" style="width:2.5rem;height:2.5rem;padding:0;display:inline-flex;align-items:center;justify-content:center;"
+                                            <button type="button" class="ce-input ce-icon-button" title="Pivoter vers la droite"
+                                                aria-label="Pivoter vers la droite"
                                                 x-on:click.prevent="setParam(f.key, ((Number(sel.params[f.key]) || 0) + 90) % 360)">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="10" height="9" rx="1.5" /><path d="M12 7h4a4 4 0 0 1 4 4" /><path d="m17 4 3 3-3 3" /></svg>
                                             </button>

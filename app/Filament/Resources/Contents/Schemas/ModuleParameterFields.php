@@ -145,7 +145,7 @@ final class ModuleParameterFields
      */
     private function composition(string $name): Select
     {
-        $create = '<a href="'.e(CompositionEditor::getUrl()).'" style="text-decoration: underline;">Créer une composition</a>';
+        $create = '<a href="'.e(CompositionEditor::getUrl()).'" class="underline">Créer une composition</a>';
 
         return Select::make($name)
             ->native(false)

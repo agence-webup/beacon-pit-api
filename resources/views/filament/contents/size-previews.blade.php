@@ -1,4 +1,4 @@
-<div style="display: flex; flex-direction: column; gap: 1.5rem;">
+<div class="flex flex-col gap-6">
     @foreach ($previews as $preview)
         @include('filament.contents.module-preview', [
             'svg' => $preview['svg'],

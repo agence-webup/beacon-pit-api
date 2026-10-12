@@ -8,23 +8,28 @@
 @if ($compact)
     <div
         title="{{ $frame->contentName }}"
-        style="width: {{ $screenWidth }}px; height: {{ $screenHeight }}px; background: #000; line-height: 0;"
+        class="bg-black leading-none"
+        style="width: {{ $screenWidth }}px; height: {{ $screenHeight }}px;"
     >
         {!! $frame->svg($scale) !!}
     </div>
 @else
-    <article
-        style="width: 220px; box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 12px; padding: 12px; {{ $frame->enabled ? '' : 'opacity: 0.55;' }}"
-    >
-        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 8px;">
+    <article @class([
+        'box-border w-[220px] rounded-xl border border-gray-200 p-3 dark:border-white/10',
+        'opacity-55' => ! $frame->enabled,
+    ])>
+        <div class="mb-2 flex justify-between gap-2 text-xs">
             <strong>{{ $frame->order }}</strong>
             <span>{{ $frame->durationSeconds }} s</span>
         </div>
-        <div style="width: {{ $screenWidth }}px; height: {{ $screenHeight }}px; background: #000; line-height: 0; border-radius: 4px; overflow: hidden;">
+        <div
+            class="overflow-hidden rounded bg-black leading-none"
+            style="width: {{ $screenWidth }}px; height: {{ $screenHeight }}px;"
+        >
             {!! $frame->svg($scale) !!}
         </div>
-        <p style="margin: 8px 0 0; font-weight: 600;">{{ $frame->contentName }}</p>
-        <p style="margin: 4px 0 0; font-size: 12px;">
+        <p class="mt-2 font-semibold">{{ $frame->contentName }}</p>
+        <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
             {{ $frame->displayModeLabel() }}
             @if ($frame->direction)
                 · {{ $frame->directionLabel() }}
@@ -34,7 +39,7 @@
             @endif
         </p>
         @unless ($frame->enabled)
-            <p style="margin: 4px 0 0; font-size: 12px;">Désactivé</p>
+            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Désactivé</p>
         @endunless
     </article>
 @endif

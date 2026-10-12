@@ -41,6 +41,12 @@ jobs:
       - run: cp .env.example .env
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: php artisan key:generate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the admin theme
+        run: npm ci && npm run build
       - name: Code style
         run: ./vendor/bin/pint --test
       - name: Tests

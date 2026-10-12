@@ -1,0 +1,14 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import './composition-editor.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* Sections placed side by side in a grid take the height of the tallest one. */
+.fi-grid-col:has(.stretch-section),
+.fi-sc-component:has(.stretch-section),
+.fi-sc-component:has(.stretch-section) > div,
+.stretch-section,
+.stretch-section > .fi-section {
+    height: 100%;
+}

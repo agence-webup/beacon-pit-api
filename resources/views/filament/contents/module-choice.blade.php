@@ -3,26 +3,32 @@
 @endphp
 
 <div
-    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, {{ $cardMinWidth }}px), 1fr)); gap: 12px;"
+    class="grid gap-3"
+    style="grid-template-columns: repeat(auto-fill, minmax(min(100%, {{ $cardMinWidth }}px), 1fr));"
 >
     @foreach ($choices as $choice)
-        <label
-            style="display: flex; flex-direction: column; gap: 8px; margin: 0; min-width: 0; padding: 12px; border-radius: 12px; border: 2px solid {{ $field->getState() === $choice['key'] ? 'currentColor' : 'color-mix(in srgb, currentColor 25%, transparent)' }}; cursor: pointer;"
-        >
+        @php
+            $isSelected = $field->getState() === $choice['key'];
+        @endphp
+        <label @class([
+            'm-0 flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl border-2 p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500 has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-gray-900',
+            'border-primary-500 bg-primary-50 dark:bg-primary-500/10' => $isSelected,
+            'border-gray-200 hover:border-gray-300 dark:border-white/10 dark:hover:border-white/25' => ! $isSelected,
+        ])>
             <input
                 type="radio"
                 value="{{ $choice['key'] }}"
                 wire:model.live="{{ $field->getStatePath() }}"
-                style="margin: 0;"
+                class="fi-radio-input m-0"
             />
             @if ($choice['svg'])
-                <div style="width: 100%; max-width: 128px; aspect-ratio: 2 / 1; background: #000; line-height: 0; border-radius: 4px; overflow: hidden;">
+                <div class="aspect-[2/1] w-full max-w-32 overflow-hidden rounded bg-black leading-none">
                     {!! $choice['svg'] !!}
                 </div>
             @endif
             <span>
-                <strong style="display: block;">{{ $choice['label'] }}</strong>
-                <span style="display: block; margin-top: 4px; font-size: 12px;">{{ $choice['description'] }}</span>
+                <strong class="block">{{ $choice['label'] }}</strong>
+                <span class="mt-1 block text-xs text-gray-600 dark:text-gray-400">{{ $choice['description'] }}</span>
             </span>
         </label>
     @endforeach

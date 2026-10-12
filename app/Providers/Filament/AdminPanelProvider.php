@@ -30,6 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->login(Login::class)
             ->passwordReset(RequestPasswordReset::class)
             ->profile()
@@ -45,9 +46,6 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Amber,
             ])
             ->navigationGroups(BeaconPitNavigationGroup::class)
-            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<style>
-                .fi-grid-col:has(.stretch-section), .fi-sc-component:has(.stretch-section), .fi-sc-component:has(.stretch-section) > div, .stretch-section, .stretch-section > .fi-section { height: 100%; }
-            </style>')
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.tokens.reveal')->render())
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
