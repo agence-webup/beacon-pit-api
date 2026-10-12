@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Composition;
+use App\Models\Content;
 use App\Rules\DisplayImage;
 use App\Support\Composition\CompositionRenderer;
 use App\Support\Composition\DisplaySizes;
@@ -10,6 +11,7 @@ use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\ImageRasterizer;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,18 +118,82 @@ class CompositionEditor extends Page
             $composition->update($attributes);
         }
 
+        // The header actions (delete) now know which composition is open.
+        $this->compositionId = $composition->id;
+
         Notification::make()->title('Composition enregistrée')->success()->send();
 
         return $composition->id;
     }
 
-    public function deleteComposition(int $id): void
+    public function deleteAction(): Action
     {
-        $this->ownCompositions()->findOrFail($id)->delete();
+        return Action::make('delete')
+            ->label('Supprimer')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading('Supprimer cette composition ?')
+            ->modalDescription(fn (): string => $this->deletionWarning())
+            ->modalSubmitActionLabel('Supprimer')
+            ->visible(fn (): bool => $this->currentComposition() !== null)
+            ->action(function (): void {
+                $this->ownCompositions()->findOrFail($this->compositionId)->delete();
 
-        Notification::make()->title('Composition supprimée')->success()->send();
+                Notification::make()->title('Composition supprimée')->success()->send();
 
-        $this->redirect(static::getUrl());
+                $this->redirect(static::getUrl());
+            });
+    }
+
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->deleteAction(),
+        ];
+    }
+
+    /**
+     * What happens to the contents built from the composition: they keep their last elements, nothing more.
+     */
+    private function deletionWarning(): string
+    {
+        $composition = $this->currentComposition();
+        $names = $composition === null ? [] : $this->contentNamesUsing($composition);
+
+        if ($names === []) {
+            return 'Aucun contenu ne l’utilise. Cette action est définitive.';
+        }
+
+        $list = implode(', ', $names);
+
+        if (count($names) === 1) {
+            return "1 contenu utilise cette composition : {$list}. Il garde son dernier affichage, mais ne suivra plus vos modifications et deviendra vide s’il est modifié. Cette action est définitive.";
+        }
+
+        return count($names)." contenus utilisent cette composition : {$list}. Ils gardent leur dernier affichage, mais ne suivront plus vos modifications et deviendront vides s’ils sont modifiés. Cette action est définitive.";
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function contentNamesUsing(Composition $composition): array
+    {
+        return Content::query()
+            ->where('settings->module', CompositionModuleDefinition::Key)
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Content $content): bool => (int) ($content->moduleSettings()?->parameters['composition_id'] ?? 0) === $composition->id)
+            ->pluck('name')
+            ->values()
+            ->all();
+    }
+
+    private function currentComposition(): ?Composition
+    {
+        return $this->compositionId !== null ? $this->ownCompositions()->find($this->compositionId) : null;
     }
 
     /**
@@ -135,7 +201,7 @@ class CompositionEditor extends Page
      */
     protected function getViewData(): array
     {
-        $current = $this->compositionId !== null ? $this->ownCompositions()->find($this->compositionId) : null;
+        $current = $this->currentComposition();
         $sizes = app(DisplaySizes::class)->available();
 
         return [

@@ -250,3 +250,51 @@ select.ce-input option {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.ce-box:focus-visible {
+    outline: 2px solid var(--ce-accent);
+    outline-offset: 1px;
+}
+
+.ce-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: rgb(255 255 255 / 0.7);
+    pointer-events: none;
+}
+
+.ce-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.ce-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.ce-push {
+    margin-inline-start: auto;
+}
+
+.ce-status {
+    font-size: 0.8rem;
+    color: var(--color-gray-500);
+}
+
+.ce-status-dirty {
+    font-weight: 600;
+    color: var(--color-warning-600);
+}
+
+.dark .ce-status-dirty {
+    color: var(--color-warning-400);
+}

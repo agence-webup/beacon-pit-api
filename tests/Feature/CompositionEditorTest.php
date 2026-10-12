@@ -188,6 +188,42 @@ class CompositionEditorTest extends TestCase
     }
 
     #[Test]
+    public function deleting_a_composition_names_the_contents_built_from_it(): void
+    {
+        $composition = Composition::create(['user_id' => $this->user->id, 'name' => 'Accueil', 'widgets' => []]);
+        app(ContentModuleSync::class)->sync(Content::factory()->create(['name' => 'Vitrine du hall']), 'composition', ['composition_id' => $composition->id]);
+
+        Livewire::withQueryParams(['composition' => $composition->id])
+            ->test(CompositionEditor::class)
+            ->mountAction('delete')
+            ->assertMountedActionModalSee('1 contenu utilise cette composition : Vitrine du hall.')
+            ->callMountedAction()
+            ->assertRedirect(CompositionEditor::getUrl());
+
+        $this->assertModelMissing($composition);
+    }
+
+    #[Test]
+    public function the_delete_action_appears_once_a_new_composition_is_saved(): void
+    {
+        $page = Livewire::test(CompositionEditor::class)->assertActionHidden('delete');
+
+        $page->call('save', null, 'Nouvelle', 64, 32, [])->assertActionVisible('delete');
+    }
+
+    #[Test]
+    public function another_users_composition_cannot_be_deleted(): void
+    {
+        $other = Composition::create(['user_id' => User::factory()->create()->id, 'name' => 'Autre', 'widgets' => []]);
+
+        Livewire::withQueryParams(['composition' => $other->id])
+            ->test(CompositionEditor::class)
+            ->assertActionHidden('delete');
+
+        $this->assertModelExists($other);
+    }
+
+    #[Test]
     public function compositions_are_listed_and_viewable_by_every_user(): void
     {
         $other = User::factory()->create();
