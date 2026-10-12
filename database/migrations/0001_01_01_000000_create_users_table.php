@@ -17,6 +17,9 @@ return new class extends Migration
             $table->boolean('is_admin')->default(false);
             $table->boolean('is_active')->default(true);
             $table->rememberToken();
+            // Both are stored encrypted by the model (authenticator app secret, hashed recovery codes).
+            $table->text('app_authentication_secret')->nullable();
+            $table->text('app_authentication_recovery_codes')->nullable();
             $table->timestamps();
         });
     }

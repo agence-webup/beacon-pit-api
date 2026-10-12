@@ -16,7 +16,7 @@ return new class extends Migration
             $table->unsignedInteger('duration_seconds');
             $table->string('display_mode');
             $table->string('direction')->nullable();
-            $table->unsignedSmallInteger('speed')->nullable();
+            $table->unsignedSmallInteger('transition_duration_ms')->nullable();
             $table->boolean('enabled')->default(true);
             $table->timestamps();
         });

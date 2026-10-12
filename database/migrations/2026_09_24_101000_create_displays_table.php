@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('identifier')->unique();
             $table->string('token_hash')->nullable();
             $table->string('token_prefix', 12)->nullable();
+            $table->timestamp('token_expires_at')->nullable();
             $table->unsignedSmallInteger('width')->default(64);
             $table->unsignedSmallInteger('height')->default(32);
             $table->unsignedTinyInteger('brightness')->default(100);
