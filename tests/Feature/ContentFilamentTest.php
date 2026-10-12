@@ -17,6 +17,7 @@ use App\Support\Modules\ContentModuleSync;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,6 +53,15 @@ class ContentFilamentTest extends TestCase
             ->filterTable('module', 'text')
             ->assertCanSeeTableRecords([$text])
             ->assertCanNotSeeTableRecords([$clock]);
+    }
+
+    #[Test]
+    public function a_required_module_choice_cannot_be_emptied(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(CreateContent::class)
+            ->assertFormFieldExists('parameters.display', fn (Select $field): bool => $field->isRequired() && ! $field->canSelectPlaceholder());
     }
 
     #[Test]

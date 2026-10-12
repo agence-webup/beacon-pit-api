@@ -607,7 +607,7 @@
                                         ? field('color', $event.target.value.trim())
                                         : $event.target.value = sel.color.toUpperCase()" /></x-filament::input.wrapper>
                             </div>
-                            <span class="ce-hint">Les 2 derniers chiffres (optionnels) règlent la transparence : FF opaque, 80 moitié, 00 invisible.</span>
+                            <span class="ce-hint">{{ \App\Filament\Resources\Contents\Schemas\ModuleParameterFields::ColorHelp }}</span>
                         </label>
 
                         <template x-if="sel.kind === 'module'">

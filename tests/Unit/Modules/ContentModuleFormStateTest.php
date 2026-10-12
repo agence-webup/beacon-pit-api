@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Modules;
 
+use App\Models\Composition;
+use App\Models\User;
 use App\Support\ContentType;
 use App\Support\Modules\ContentModuleFormState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,6 +26,24 @@ class ContentModuleFormStateTest extends TestCase
         $this->assertSame('time', $resolved['parameters']['display']);
         $this->assertSame('#FF0000', $resolved['parameters']['color']);
         $this->assertArrayNotHasKey('city', $resolved['parameters']);
+    }
+
+    #[Test]
+    public function a_choice_with_nothing_to_show_says_so_and_a_composition_shows_the_latest_one(): void
+    {
+        $thumbnail = fn (string $label): string => collect(app(ContentModuleFormState::class)->choices())->firstWhere('label', $label)['svg'];
+
+        $this->assertStringContainsString('#808080', $thumbnail('Composition'));
+        $this->assertStringContainsString('#808080', $thumbnail('Pixel art'));
+
+        Composition::create([
+            'user_id' => User::factory()->create()->id,
+            'name' => 'Vitrine',
+            'widgets' => [['id' => 'a', 'kind' => 'rectangle', 'x' => 0, 'y' => 0, 'w' => 0.5, 'h' => 0.5, 'color' => '#FF0000']],
+        ]);
+
+        $this->assertStringContainsString('#FF0000', $thumbnail('Composition'));
+        $this->assertStringNotContainsString('#808080', $thumbnail('Composition'));
     }
 
     #[Test]

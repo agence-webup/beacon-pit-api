@@ -25,6 +25,9 @@ use InvalidArgumentException;
  */
 final class ModuleParameterFields
 {
+    /** Shared with the composition editor, so a color reads the same everywhere. */
+    public const ColorHelp = 'Format #RRGGBB ou #RRGGBBAA. Les deux derniers caractères règlent l’opacité : FF pleine, 80 à moitié, 00 éteinte.';
+
     public function __construct(private ModuleRegistry $modules) {}
 
     /**
@@ -80,7 +83,7 @@ final class ModuleParameterFields
                 ->native(false),
             FilamentFieldType::Color => TextInput::make($name)
                 ->placeholder('#FFFFFF')
-                ->helperText('#RRGGBB, ou #RRGGBBAA : les deux derniers caractères règlent l’intensité (FF = pleine, 44 = faible).'),
+                ->helperText(self::ColorHelp),
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
             FilamentFieldType::Composition => $this->composition($name),
@@ -108,6 +111,11 @@ final class ModuleParameterFields
 
         if (($field['required'] ?? false) && $field['component'] !== FilamentFieldType::Toggle) {
             $component->required();
+
+            // A required choice cannot be emptied: no clear button.
+            if ($component instanceof Select && ! $component->isMultiple()) {
+                $component->selectablePlaceholder(false);
+            }
         }
 
         if (array_key_exists('default', $field)) {

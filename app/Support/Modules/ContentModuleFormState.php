@@ -5,7 +5,9 @@ namespace App\Support\Modules;
 use App\Models\Composition;
 use App\Rules\DisplayImage;
 use App\Support\ContentElements\FilamentFieldType;
+use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Preview\ModulePreview;
+use App\Support\Preview\Panel;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -231,7 +233,7 @@ final class ContentModuleFormState
                 'key' => $preset->key,
                 'label' => $preset->label,
                 'description' => $preset->description,
-                'svg' => $this->preview->svg($resolved['module'], $resolved['parameters'], 2),
+                'svg' => $this->choiceSvg($resolved['module'], $resolved['parameters']),
             ];
         }
 
@@ -254,6 +256,34 @@ final class ContentModuleFormState
         }
 
         return $choices;
+    }
+
+    /**
+     * The thumbnail of a choice. A composition shows the latest one drawn, and a module with nothing to show
+     * yet (no drawing received, no composition) says so instead of a black panel. The panel itself is unchanged.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    private function choiceSvg(?string $module, array $parameters): string
+    {
+        if ($module === CompositionModuleDefinition::Key && empty($parameters['composition_id'])) {
+            $parameters['composition_id'] = Composition::query()->latest('updated_at')->value('id');
+        }
+
+        $buffer = $this->preview->render($module, $parameters);
+
+        if ($module !== null && $buffer->litPixels() === []) {
+            $buffer = $this->preview->render('text', [
+                'message' => match ($module) {
+                    CompositionModuleDefinition::Key => 'AUCUNE COMPO',
+                    'pixel-art' => 'AUCUN DESSIN',
+                    default => 'VIDE',
+                },
+                'color' => '#808080',
+            ]);
+        }
+
+        return $buffer->toSvg(Panel::Width * 2, Panel::Height * 2);
     }
 
     /**
