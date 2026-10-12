@@ -292,7 +292,8 @@ select.ce-input option {
 
 .ce-status-dirty {
     font-weight: 600;
-    color: var(--color-warning-600);
+    /* warning-600 reads at 3:1 on white */
+    color: var(--color-warning-700);
 }
 
 .dark .ce-status-dirty {

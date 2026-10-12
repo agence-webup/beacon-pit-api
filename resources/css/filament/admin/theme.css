@@ -12,3 +12,21 @@
 .stretch-section > .fi-section {
     height: 100%;
 }
+
+/*
+ * Placeholders here carry meaning ("Réglage système", "Illimitée", "Jamais"): Filament's gray-400 on white and
+ * gray-500 on dark stay under 3:1, these reach 4.5:1.
+ */
+.fi-input:not(:disabled)::placeholder,
+.fi-fo-textarea textarea:not(:disabled)::placeholder,
+.fi-fo-date-time-picker input:not(:disabled)::placeholder,
+.fi-select-input .fi-select-input-placeholder {
+    color: var(--color-gray-500);
+}
+
+.dark .fi-input:not(:disabled)::placeholder,
+.dark .fi-fo-textarea textarea:not(:disabled)::placeholder,
+.dark .fi-fo-date-time-picker input:not(:disabled)::placeholder,
+.dark .fi-select-input .fi-select-input-placeholder {
+    color: var(--color-gray-400);
+}
