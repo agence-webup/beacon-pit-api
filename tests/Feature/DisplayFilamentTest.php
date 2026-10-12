@@ -37,6 +37,29 @@ class DisplayFilamentTest extends TestCase
     }
 
     #[Test]
+    public function a_format_fills_the_dimensions_and_another_size_stays_possible(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(CreateDisplay::class)
+            ->assertFormSet(['format' => '64x32', 'width' => 64, 'height' => 32])
+            ->fillForm(['name' => 'Vitrine', 'identifier' => 'vitrine', 'format' => '128x32'])
+            ->assertFormSet(['width' => 128, 'height' => 32])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('displays', ['identifier' => 'vitrine', 'width' => 128, 'height' => 32]);
+
+        $odd = Display::factory()->create(['width' => 96, 'height' => 48]);
+
+        Livewire::test(EditDisplay::class, ['record' => $odd->getRouteKey()])
+            ->assertFormSet(['format' => 'custom', 'width' => 96, 'height' => 48])
+            ->fillForm(['width' => 300])
+            ->call('save')
+            ->assertHasFormErrors(['width' => 'max']);
+    }
+
+    #[Test]
     public function the_list_shows_and_filters_the_connection_status(): void
     {
         $online = Display::factory()->create(['name' => 'Hall', 'last_seen_at' => now()]);
