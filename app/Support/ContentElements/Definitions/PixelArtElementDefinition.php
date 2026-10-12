@@ -8,6 +8,12 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 final class PixelArtElementDefinition extends AbstractContentElementDefinition
 {
+    /** The most recent drawing pushed by the website. */
+    public const SourceLatest = 'latest';
+
+    /** A drawing made in the admin, named by `pixel_art_id`. */
+    public const SourceDrawing = 'drawing';
+
     public function type(): string
     {
         return ContentElementType::PixelArt;
@@ -19,7 +25,7 @@ final class PixelArtElementDefinition extends AbstractContentElementDefinition
     public function defaultData(): array
     {
         return [
-            'source' => 'latest',
+            'source' => self::SourceLatest,
         ];
     }
 
@@ -29,7 +35,8 @@ final class PixelArtElementDefinition extends AbstractContentElementDefinition
     public function dataValidationRules(): array
     {
         return [
-            'source' => $this->optionalInRules(['latest']),
+            'source' => $this->optionalInRules([self::SourceLatest, self::SourceDrawing]),
+            'pixel_art_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -43,10 +50,17 @@ final class PixelArtElementDefinition extends AbstractContentElementDefinition
                 'key' => 'source',
                 'component' => FilamentFieldType::Select,
                 'label' => 'Source',
-                'default' => 'latest',
+                'default' => self::SourceLatest,
                 'options' => [
-                    'latest' => 'Dernier dessin reçu',
+                    self::SourceLatest => 'Dernier dessin reçu',
+                    self::SourceDrawing => 'Dessin de l’admin',
                 ],
+            ],
+            [
+                'key' => 'pixel_art_id',
+                'component' => FilamentFieldType::Number,
+                'label' => 'Numéro du dessin de l’admin',
+                'default' => null,
             ],
         ];
     }

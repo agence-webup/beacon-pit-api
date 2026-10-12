@@ -3,9 +3,12 @@
 namespace App\Filament\Resources\Contents\Schemas;
 
 use App\Filament\Pages\CompositionEditor;
+use App\Filament\Resources\PixelArts\PixelArtResource;
 use App\Models\Composition;
+use App\Models\PixelArt;
 use App\Rules\DisplayImage;
 use App\Support\ContentElements\FilamentFieldType;
+use App\Support\Modules\Definitions\PixelArtModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
@@ -87,6 +90,7 @@ final class ModuleParameterFields
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
             FilamentFieldType::Composition => $this->composition($name),
+            FilamentFieldType::PixelArt => $this->pixelArt($name),
             FilamentFieldType::Rotation => ViewField::make($name)->view('filament.contents.rotation-field'),
             FilamentFieldType::File => FileUpload::make($name)
                 ->disk((string) config('display.image_disk', 'local'))
@@ -168,6 +172,25 @@ final class ModuleParameterFields
             ->getOptionLabelUsing(fn (mixed $value): ?string => Composition::find($value)?->name)
             ->noSearchResultsMessage(new HtmlString('Aucune composition trouvée. '.$create))
             ->helperText(new HtmlString('Une composition manque ? '.$create.'.'));
+    }
+
+    /**
+     * The latest drawing of the website, or one of the drawings made in the admin, with a way to the editor.
+     */
+    private function pixelArt(string $name): Select
+    {
+        $create = '<a href="'.e(PixelArtResource::getUrl('create')).'" class="underline">Dessiner un pixel art</a>';
+
+        return Select::make($name)
+            ->native(false)
+            ->options(fn (): array => [PixelArtModuleDefinition::Latest => 'Dernier dessin du site']
+                + PixelArt::query()
+                    ->where('source', PixelArt::SourceAdmin)
+                    ->orderBy('name')
+                    ->limit(200)
+                    ->pluck('name', 'id')
+                    ->all())
+            ->helperText(new HtmlString('Un dessin manque ? '.$create.'.'));
     }
 
     /**

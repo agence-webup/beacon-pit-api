@@ -7,6 +7,7 @@ use App\Models\Content;
 use App\Models\ContentElement;
 use App\Models\PixelArt;
 use App\Services\Weather\OpenWeatherCityQuery;
+use App\Support\ContentElements\Definitions\PixelArtElementDefinition;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
@@ -156,7 +157,12 @@ final class PanelPreview
 
     private function paintPixelArt(PixelBuffer $buffer, ContentElement $element): void
     {
-        foreach (PixelArt::latest()?->pixels ?? [] as [$x, $y, $color]) {
+        $drawingId = ($element->data['source'] ?? null) === PixelArtElementDefinition::SourceDrawing
+            ? (int) ($element->data['pixel_art_id'] ?? 0)
+            : null;
+        $pixelArt = $drawingId === null ? PixelArt::latest() : PixelArt::find($drawingId);
+
+        foreach ($pixelArt?->pixels ?? [] as [$x, $y, $color]) {
             $x += $element->position_x;
             $y += $element->position_y;
 

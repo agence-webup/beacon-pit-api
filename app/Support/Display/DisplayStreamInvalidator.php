@@ -6,6 +6,7 @@ use App\Models\Content;
 use App\Models\ContentElement;
 use App\Models\DisplayEvent;
 use App\Models\DisplayStream;
+use App\Models\PixelArt;
 use App\Support\ContentElementType;
 
 /**
@@ -39,6 +40,19 @@ final class DisplayStreamInvalidator
         DisplayStream::query()
             ->whereIn('content_id', ContentElement::query()
                 ->where('element_type', ContentElementType::PixelArt)
+                ->select('content_id'))
+            ->update(['needs_refresh' => true]);
+    }
+
+    /**
+     * A drawing made in the admin was saved or deleted: the displays showing a content that draws it redraw it.
+     */
+    public function pixelArtChanged(PixelArt $pixelArt): void
+    {
+        DisplayStream::query()
+            ->whereIn('content_id', ContentElement::query()
+                ->where('element_type', ContentElementType::PixelArt)
+                ->where('data->pixel_art_id', $pixelArt->id)
                 ->select('content_id'))
             ->update(['needs_refresh' => true]);
     }

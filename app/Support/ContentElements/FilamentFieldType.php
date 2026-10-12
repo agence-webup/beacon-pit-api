@@ -31,4 +31,7 @@ final class FilamentFieldType
 
     /** A searchable choice among the saved compositions; a module parameter stores the composition id. */
     public const Composition = 'composition';
+
+    /** A choice between the latest drawing of the website and a drawing made in the admin; a module parameter stores `latest` or the drawing id. */
+    public const PixelArt = 'pixel-art';
 }

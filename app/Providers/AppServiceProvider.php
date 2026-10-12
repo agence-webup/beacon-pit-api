@@ -92,6 +92,8 @@ class AppServiceProvider extends ServiceProvider
         ContentElement::saved(fn (ContentElement $element) => app(DisplayStreamInvalidator::class)->elementChanged($element));
         ContentElement::deleted(fn (ContentElement $element) => app(DisplayStreamInvalidator::class)->elementChanged($element));
         Composition::saved(fn (Composition $composition) => app(CompositionContentSync::class)->compositionSaved($composition));
-        PixelArt::created(fn () => app(DisplayStreamInvalidator::class)->pixelArtReceived());
+        PixelArt::created(fn (PixelArt $pixelArt) => $pixelArt->isDrawnInAdmin() ? null : app(DisplayStreamInvalidator::class)->pixelArtReceived());
+        PixelArt::saved(fn (PixelArt $pixelArt) => $pixelArt->isDrawnInAdmin() ? app(DisplayStreamInvalidator::class)->pixelArtChanged($pixelArt) : null);
+        PixelArt::deleted(fn (PixelArt $pixelArt) => $pixelArt->isDrawnInAdmin() ? app(DisplayStreamInvalidator::class)->pixelArtChanged($pixelArt) : null);
     }
 }

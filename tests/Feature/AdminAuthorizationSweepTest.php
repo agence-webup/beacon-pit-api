@@ -34,6 +34,7 @@ class AdminAuthorizationSweepTest extends TestCase
         'App\Filament\Resources\Contents\ContentResource',
         'App\Filament\Resources\Playlists\PlaylistResource',
         'App\Filament\Resources\Compositions\CompositionResource',
+        'App\Filament\Resources\PixelArts\PixelArtResource',
         'App\Filament\Resources\Alerts\AlertResource',
         'App\Filament\Resources\DisplayEvents\DisplayEventResource',
         'App\Filament\Resources\DisplayHistories\DisplayHistoryResource',

@@ -3,6 +3,7 @@
 namespace App\Support\Modules;
 
 use App\Models\Composition;
+use App\Models\PixelArt;
 use App\Rules\DisplayImage;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
@@ -326,6 +327,10 @@ final class ContentModuleFormState
 
         if (($field['component'] ?? null) === FilamentFieldType::Composition) {
             return is_numeric($value) ? (Composition::find((int) $value)?->name ?? '—') : '—';
+        }
+
+        if (($field['component'] ?? null) === FilamentFieldType::PixelArt) {
+            return is_numeric($value) ? (PixelArt::find((int) $value)?->name ?? '—') : 'Dernier dessin du site';
         }
 
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];

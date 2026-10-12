@@ -2,6 +2,10 @@
 
 namespace App\Support\Modules\Definitions;
 
+use App\Models\PixelArt;
+use App\Rules\PixelArtChoice;
+use App\Support\ContentElements\Definitions\PixelArtElementDefinition;
+use App\Support\ContentElements\FilamentFieldType;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
@@ -11,6 +15,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 final class PixelArtModuleDefinition implements ModuleDefinition
 {
+    public const Latest = 'latest';
+
     public function key(): string
     {
         return 'pixel-art';
@@ -23,7 +29,7 @@ final class PixelArtModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche le dernier dessin envoyé par le site de pixel art. Il se met à jour dès qu’un nouveau dessin arrive.';
+        return 'Affiche le dernier dessin envoyé par le site de pixel art, qui se met à jour dès qu’un nouveau dessin arrive, ou un dessin réalisé dans l’admin.';
     }
 
     public function contentType(): string
@@ -36,7 +42,9 @@ final class PixelArtModuleDefinition implements ModuleDefinition
      */
     public function defaultParameters(): array
     {
-        return [];
+        return [
+            'source' => self::Latest,
+        ];
     }
 
     /**
@@ -44,7 +52,9 @@ final class PixelArtModuleDefinition implements ModuleDefinition
      */
     public function parameterValidationRules(): array
     {
-        return [];
+        return [
+            'source' => ['nullable', new PixelArtChoice],
+        ];
     }
 
     /**
@@ -52,7 +62,14 @@ final class PixelArtModuleDefinition implements ModuleDefinition
      */
     public function filamentFields(): array
     {
-        return [];
+        return [
+            [
+                'key' => 'source',
+                'component' => FilamentFieldType::PixelArt,
+                'label' => 'Dessin',
+                'default' => self::Latest,
+            ],
+        ];
     }
 
     /**
@@ -61,6 +78,17 @@ final class PixelArtModuleDefinition implements ModuleDefinition
      */
     public function elements(array $parameters): array
     {
+        $source = $parameters['source'] ?? self::Latest;
+        $data = ['source' => PixelArtElementDefinition::SourceLatest];
+
+        if (is_numeric($source)) {
+            if (! PixelArt::query()->whereKey((int) $source)->exists()) {
+                return [];
+            }
+
+            $data = ['source' => PixelArtElementDefinition::SourceDrawing, 'pixel_art_id' => (int) $source];
+        }
+
         return [
             new ModuleElementBlueprint(
                 elementType: ContentElementType::PixelArt,
@@ -68,7 +96,7 @@ final class PixelArtModuleDefinition implements ModuleDefinition
                 positionY: 0,
                 width: Panel::Width,
                 height: Panel::Height,
-                data: ['source' => 'latest'],
+                data: $data,
                 sortOrder: 0,
             ),
         ];
