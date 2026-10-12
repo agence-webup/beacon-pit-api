@@ -149,6 +149,30 @@ class PlaylistFilamentTest extends TestCase
     }
 
     #[Test]
+    public function a_new_playlist_item_goes_after_the_others(): void
+    {
+        $playlist = Playlist::factory()->create();
+        PlaylistItem::factory()->for($playlist)->for(Content::factory())->create(['order' => 4]);
+        $content = Content::factory()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(PlaylistItemsRelationManager::class, [
+            'ownerRecord' => $playlist,
+            'pageClass' => EditPlaylist::class,
+        ])
+            ->callTableAction(CreateAction::class, data: [
+                'content_id' => $content->id,
+                'duration_seconds' => 10,
+                'display_mode' => PlaylistDisplayMode::Static,
+                'enabled' => true,
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertDatabaseHas('playlist_items', ['playlist_id' => $playlist->id, 'content_id' => $content->id, 'order' => 5]);
+    }
+
+    #[Test]
     public function playlist_view_shows_each_module_content_in_succession(): void
     {
         $user = User::factory()->create();

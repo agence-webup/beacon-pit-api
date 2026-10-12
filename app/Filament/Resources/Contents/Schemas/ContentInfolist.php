@@ -146,7 +146,7 @@ class ContentInfolist
         if ($composition === null) {
             return [[
                 'svg' => app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
-                'caption' => 'Aperçu du panneau 64×32.',
+                'caption' => 'Aperçu au format '.Panel::Width.'×'.Panel::Height.'.',
                 'width' => Panel::Width * 4,
                 'height' => Panel::Height * 4,
             ]];

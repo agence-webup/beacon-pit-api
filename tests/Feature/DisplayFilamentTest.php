@@ -37,6 +37,25 @@ class DisplayFilamentTest extends TestCase
     }
 
     #[Test]
+    public function the_list_shows_and_filters_the_connection_status(): void
+    {
+        $online = Display::factory()->create(['name' => 'Hall', 'last_seen_at' => now()]);
+        $offline = Display::factory()->create(['name' => 'Cuisine', 'last_seen_at' => null]);
+        $disabled = Display::factory()->create(['name' => 'Archive', 'enabled' => false]);
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListDisplays::class)
+            ->assertSee(['En ligne', 'Hors ligne', 'Désactivé'])
+            ->filterTable('status', 'offline')
+            ->assertCanSeeTableRecords([$offline])
+            ->assertCanNotSeeTableRecords([$online, $disabled])
+            ->filterTable('status', 'online')
+            ->assertCanSeeTableRecords([$online])
+            ->assertCanNotSeeTableRecords([$offline, $disabled]);
+    }
+
+    #[Test]
     public function authenticated_user_can_list_displays(): void
     {
         $user = User::factory()->create();

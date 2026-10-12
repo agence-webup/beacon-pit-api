@@ -57,7 +57,7 @@ class ContentForm
                     ])
                     ->columns(2),
                 Section::make('Affichage')
-                    ->description('Le rectangle noir est le panneau 64×32.')
+                    ->description('Le rectangle noir montre le contenu au format '.Panel::Width.'×'.Panel::Height.', celui des modules.')
                     ->schema([
                         Group::make([
                             ViewField::make('preset')
@@ -228,14 +228,14 @@ class ContentForm
 
             return self::previewData(
                 $preview->svg($resolved['module'], $resolved['parameters']),
-                $label.' — aperçu du panneau 64×32.',
+                $label.' — aperçu au format '.Panel::Width.'×'.Panel::Height.'.',
             );
         }
 
         if ($record instanceof Content && $record->exists) {
             return self::previewData(
                 app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
-                'Aperçu des éléments enregistrés, sur le panneau 64×32.',
+                'Aperçu des éléments enregistrés, au format '.Panel::Width.'×'.Panel::Height.'.',
             );
         }
 

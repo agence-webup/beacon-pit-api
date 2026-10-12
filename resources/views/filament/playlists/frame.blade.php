@@ -1,8 +1,8 @@
 @php
     $scale = $scale ?? 3;
     $compact = $compact ?? false;
-    $screenWidth = 64 * $scale;
-    $screenHeight = 32 * $scale;
+    $screenWidth = \App\Support\Preview\Panel::Width * $scale;
+    $screenHeight = \App\Support\Preview\Panel::Height * $scale;
 @endphp
 
 @if ($compact)

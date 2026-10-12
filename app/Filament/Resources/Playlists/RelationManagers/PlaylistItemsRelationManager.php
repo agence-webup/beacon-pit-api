@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -51,13 +52,9 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->searchable()
                     ->preload()
                     ->required(),
-                TextInput::make('order')
-                    ->label('Ordre')
-                    ->required()
-                    ->numeric()
-                    ->integer()
-                    ->minValue(0)
-                    ->default(0),
+                // Set by dragging the rows of the table; a new item goes last.
+                Hidden::make('order')
+                    ->default(fn (): int => (int) $this->getOwnerRecord()->items()->max('order') + 1),
                 TextInput::make('duration_seconds')
                     ->label('Durée (secondes)')
                     ->required()

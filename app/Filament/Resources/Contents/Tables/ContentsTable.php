@@ -7,10 +7,16 @@ use App\Filament\Resources\Contents\ContentResource;
 use App\Models\Content;
 use App\Support\ContentType;
 use App\Support\Modules\ModuleRegistry;
+use App\Support\Preview\Panel;
+use App\Support\Preview\PanelPreview;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ContentsTable
 {
@@ -18,6 +24,13 @@ class ContentsTable
     {
         return $table
             ->columns([
+                ViewColumn::make('preview')
+                    ->label('Aperçu')
+                    ->view('filament.history.snapshot', fn (Content $record): array => [
+                        'svg' => app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 2, Panel::Height * 2),
+                        'width' => Panel::Width * 2,
+                        'height' => Panel::Height * 2,
+                    ]),
                 TextColumn::make('name')
                     ->label('Nom')
                     ->searchable()
@@ -60,8 +73,18 @@ class ContentsTable
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
             ])
+            ->emptyStateHeading('Aucun contenu')
+            ->emptyStateDescription('Un contenu est ce qu’un panneau affiche : horloge, météo, texte, image, composition…')
             ->defaultSort('name')
-            ->filters([])
+            ->filters([
+                TernaryFilter::make('enabled')->label('Activé'),
+                SelectFilter::make('module')
+                    ->label('Module')
+                    ->options(fn (): array => app(ModuleRegistry::class)->labels())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->where('settings->module', $data['value'])
+                        : $query),
+            ])
             ->recordUrl(fn (Content $record): string => ContentResource::getUrl('view', ['record' => $record]))
             ->recordActions([
                 BroadcastActions::showContent()

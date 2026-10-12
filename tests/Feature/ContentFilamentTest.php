@@ -40,6 +40,21 @@ class ContentFilamentTest extends TestCase
     }
 
     #[Test]
+    public function the_list_previews_each_content_and_filters_by_module(): void
+    {
+        $text = app(ContentModuleSync::class)->sync(Content::factory()->create(['name' => 'Accueil']), 'text', ['message' => 'BONJOUR']);
+        $clock = app(ContentModuleSync::class)->sync(Content::factory()->create(['name' => 'Heure']), ContentType::Datetime, []);
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListContents::class)
+            ->assertSeeHtml('viewBox="0 0 64 32"')
+            ->filterTable('module', 'text')
+            ->assertCanSeeTableRecords([$text])
+            ->assertCanNotSeeTableRecords([$clock]);
+    }
+
+    #[Test]
     public function create_form_rejects_free_elements(): void
     {
         $user = User::factory()->create();
@@ -301,7 +316,7 @@ class ContentFilamentTest extends TestCase
             ->assertDontSee('Météo compacte')
             ->assertDontSee('Éléments libres')
             ->assertDontSee('Personnaliser un module')
-            ->assertSee('Date / heure — aperçu du panneau 64×32.')
+            ->assertSee('Date / heure — aperçu au format 64×32.')
             ->assertSeeHtml('module-preview module-preview--divided')
             ->assertSeeHtml('viewBox="0 0 64 32"')
             ->assertFormFieldExists('parameters.display')
@@ -324,7 +339,7 @@ class ContentFilamentTest extends TestCase
             ])
             ->assertFormFieldExists('parameters.city')
             ->assertFormFieldDoesNotExist('parameters.display')
-            ->assertSee('Météo — aperçu du panneau 64×32.')
+            ->assertSee('Météo — aperçu au format 64×32.')
             ->assertSeeHtml('fill="#FF0000"');
     }
 
@@ -485,7 +500,7 @@ class ContentFilamentTest extends TestCase
             ->assertSee('Modifié le')
             ->assertSee('Ville : TROYES')
             ->assertDontSee('Ville : TROYES ·')
-            ->assertSee('Aperçu du panneau 64×32.')
+            ->assertSee('Aperçu au format 64×32.')
             ->assertSeeHtml('<rect x="14" y="7" width="1" height="1" fill="#FFFFFF"/>')
             ->assertDontSee('Éléments graphiques')
             ->assertDontSeeHtml('module-preview module-preview--divided');

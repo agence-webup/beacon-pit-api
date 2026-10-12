@@ -8,6 +8,7 @@ use App\Models\Playlist;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class PlaylistsTable
@@ -32,8 +33,12 @@ class PlaylistsTable
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
             ])
+            ->emptyStateHeading('Aucune playlist')
+            ->emptyStateDescription('Une playlist fait défiler plusieurs contenus en boucle, chacun pendant sa durée.')
             ->defaultSort('name')
-            ->filters([])
+            ->filters([
+                TernaryFilter::make('enabled')->label('Activée'),
+            ])
             ->recordUrl(fn (Playlist $record): string => PlaylistResource::getUrl('view', ['record' => $record]))
             ->recordActions([
                 BroadcastActions::playPlaylist()
