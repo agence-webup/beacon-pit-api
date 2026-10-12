@@ -1,48 +1,65 @@
 @php
-    $show = fn ($value) => is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : (is_bool($value) ? ($value ? 'oui' : 'non') : ($value === null || $value === '' ? '—' : (string) $value));
-    $isUpdate = collect($log->changes ?? [])->contains(fn ($change) => is_array($change) && count($change) === 2 && array_is_list($change));
+    use App\Support\Audit\AuditPresenter;
+
+    $changes = $log->changes ?? [];
+    $isChange = fn (mixed $change): bool => is_array($change) && count($change) === 2 && array_is_list($change);
+    $isUpdate = collect($changes)->contains($isChange);
+    $browser = AuditPresenter::browser($log->user_agent);
+    $subject = AuditPresenter::subject($log);
 @endphp
 
-<div class="space-y-4 text-sm">
-    <dl class="grid grid-cols-3 gap-x-4 gap-y-1">
-        <dt class="text-gray-500">Date</dt>
-        <dd class="col-span-2">{{ $log->created_at->timezone(config('app.display_timezone'))->format('d/m/Y H:i:s') }}</dd>
-        <dt class="text-gray-500">Qui</dt>
-        <dd class="col-span-2">{{ $log->actor }}</dd>
-        <dt class="text-gray-500">Sur</dt>
-        <dd class="col-span-2">{{ $log->subject_label ?: '—' }}</dd>
-        <dt class="text-gray-500">Adresse IP</dt>
-        <dd class="col-span-2">{{ $log->ip_address ?: '—' }}</dd>
-        <dt class="text-gray-500">Navigateur</dt>
-        <dd class="col-span-2 break-all">{{ $log->user_agent ?: '—' }}</dd>
+<div class="space-y-6 text-sm">
+    <dl class="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[9rem_1fr]">
+        <dt class="text-gray-500 dark:text-gray-400">Date</dt>
+        <dd class="mb-2 sm:mb-0">{{ $log->created_at->timezone(config('app.display_timezone'))->translatedFormat('l j F Y à H:i:s') }}</dd>
+        <dt class="text-gray-500 dark:text-gray-400">Qui</dt>
+        <dd class="mb-2 sm:mb-0">{{ $log->actor }}</dd>
+        <dt class="text-gray-500 dark:text-gray-400">Sur</dt>
+        <dd class="mb-2 sm:mb-0">{{ $subject !== '' ? $subject : '—' }}</dd>
+        <dt class="text-gray-500 dark:text-gray-400">Adresse IP</dt>
+        <dd class="mb-2 font-mono sm:mb-0">{{ $log->ip_address ?: '—' }}</dd>
+        <dt class="text-gray-500 dark:text-gray-400">Navigateur</dt>
+        <dd>
+            @if ($browser !== null)
+                <span>{{ $browser }}</span>
+                <span class="mt-0.5 block break-all text-xs text-gray-500 dark:text-gray-400">{{ $log->user_agent }}</span>
+            @else
+                <span class="break-all">{{ $log->user_agent ?: '—' }}</span>
+            @endif
+        </dd>
     </dl>
 
-    @if (! empty($log->changes))
-        <table class="w-full text-left">
-            <thead>
-                <tr class="text-gray-500">
-                    <th class="py-1 pr-2 font-medium">Champ</th>
-                    @if ($isUpdate)
-                        <th class="py-1 pr-2 font-medium">Avant</th>
-                        <th class="py-1 font-medium">Après</th>
-                    @else
-                        <th class="py-1 font-medium">Valeur</th>
-                    @endif
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($log->changes as $field => $change)
-                    <tr class="border-t border-gray-200 dark:border-white/10">
-                        <td class="py-1 pr-2 font-mono">{{ $field }}</td>
-                        @if (is_array($change) && count($change) === 2 && array_is_list($change))
-                            <td class="py-1 pr-2 break-all">{{ $show($change[0]) }}</td>
-                            <td class="py-1 break-all">{{ $show($change[1]) }}</td>
-                        @else
-                            <td class="py-1 break-all">{{ $show($change) }}</td>
-                        @endif
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+    @if ($changes !== [])
+        <div>
+            <h3 class="mb-2 font-semibold">{{ $isUpdate ? 'Ce qui a changé' : 'Valeurs enregistrées' }}</h3>
+            <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-white/10">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-50 text-gray-600 dark:bg-white/5 dark:text-gray-300">
+                        <tr>
+                            <th class="px-3 py-2 font-medium">Champ</th>
+                            @if ($isUpdate)
+                                <th class="px-3 py-2 font-medium">Avant</th>
+                                <th class="px-3 py-2 font-medium">Après</th>
+                            @else
+                                <th class="px-3 py-2 font-medium">Valeur</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($changes as $field => $change)
+                            <tr class="border-t border-gray-200 align-top dark:border-white/10">
+                                <td class="px-3 py-2 font-medium">{{ AuditPresenter::field($log, $field) }}</td>
+                                @if ($isChange($change))
+                                    <td class="px-3 py-2 break-words text-gray-500 dark:text-gray-400">{{ AuditPresenter::value($log, $field, $change[0]) }}</td>
+                                    <td class="px-3 py-2 break-words">{{ AuditPresenter::value($log, $field, $change[1]) }}</td>
+                                @else
+                                    <td class="px-3 py-2 break-words" @if ($isUpdate) colspan="2" @endif>{{ AuditPresenter::value($log, $field, $change) }}</td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
     @endif
 </div>

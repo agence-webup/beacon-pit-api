@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AuditLogs\Tables;
 
 use App\Models\AuditLog;
+use App\Support\Audit\AuditPresenter;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Support\Icons\Heroicon;
@@ -34,6 +35,7 @@ class AuditLogsTable
                     ->sortable(),
                 TextColumn::make('subject_label')
                     ->label('Sur')
+                    ->formatStateUsing(fn (AuditLog $record): string => AuditPresenter::subject($record))
                     ->placeholder('—')
                     ->searchable(),
                 TextColumn::make('summary')
@@ -89,13 +91,11 @@ class AuditLogsTable
     }
 
     /**
-     * "field, field" for a change, so the list stays short; the details open the before and after.
+     * The fields that changed, under their labels, so the list stays short; the details open the before and after.
      */
     public static function summary(AuditLog $log): string
     {
-        $fields = array_keys($log->changes ?? []);
-
-        return $fields === [] ? '—' : implode(', ', $fields);
+        return AuditPresenter::summary($log);
     }
 
     private static function startOfDay(string $date): Carbon

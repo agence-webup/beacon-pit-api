@@ -15,6 +15,7 @@ use App\Models\AuthorizedSender;
 use App\Models\Display;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
+use App\Support\Audit\AuditPresenter;
 use App\Support\Settings\Settings;
 use Filament\Actions\Testing\TestAction;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -375,5 +376,62 @@ class AuditLogTest extends TestCase
             ->assertCanNotSeeTableRecords($entries->where('event', 'user.created'))
             ->mountTableAction('details', $entries->firstWhere('event', 'sender.deleted'))
             ->assertSee('Vieux revendeur');
+    }
+
+    #[Test]
+    public function the_details_read_in_words_not_as_columns(): void
+    {
+        $admin = $this->admin();
+        $display = Display::factory()->for($admin)->create(['name' => 'Entrée', 'brightness' => 50, 'enabled' => true]);
+        AuditLog::query()->delete();
+
+        Livewire::test(EditDisplay::class, ['record' => $display->getKey()])
+            ->fillForm(['brightness' => 80, 'enabled' => false, 'transition_type' => 'slide'])
+            ->call('save');
+        $display->generateToken();
+
+        $this->assertSame('Activé, Luminosité, Transition', AuditPresenter::summary($this->last('display.updated')));
+
+        Livewire::test(ListAuditLogs::class)
+            ->assertSee('Activé, Luminosité, Transition')
+            ->mountTableAction('details', $this->last('display.updated'))
+            ->assertMountedActionModalSee(['Ce qui a changé', 'Luminosité', '50 %', '80 %', 'Oui', 'Non', 'Glissement'])
+            ->assertMountedActionModalDontSee(['brightness', 'transition_type']);
+
+        $this->assertSame(
+            'modifié (valeur secrète, jamais enregistrée)',
+            AuditPresenter::value($this->last('display.token_generated'), 'token_hash', AuditLogger::Redacted),
+        );
+    }
+
+    #[Test]
+    public function a_setting_is_named_as_on_the_configuration_page(): void
+    {
+        $this->admin();
+
+        Settings::set(['transition.type' => 'fade']);
+        Settings::set(['transition.type' => 'slide']);
+        $updated = $this->last('setting.updated');
+
+        $this->assertSame('Transition par défaut', AuditPresenter::subject($updated));
+        $this->assertSame('Fondu', AuditPresenter::value($updated, 'value', 'fade'));
+        $this->assertSame('Glissement', AuditPresenter::value($updated, 'value', 'slide'));
+
+        Livewire::test(Configuration::class)->callAction('reset');
+        $reset = $this->last('settings.reset');
+
+        $this->assertStringContainsString('Transition par défaut', AuditPresenter::subject($reset));
+        $this->assertSame('Transition par défaut', AuditPresenter::field($reset, 'transition.type'));
+    }
+
+    #[Test]
+    public function the_browser_is_named_and_the_full_string_kept(): void
+    {
+        $chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36';
+        $firefox = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0';
+
+        $this->assertSame('Chrome 155 sur macOS', AuditPresenter::browser($chrome));
+        $this->assertSame('Firefox 140 sur Windows', AuditPresenter::browser($firefox));
+        $this->assertNull(AuditPresenter::browser(null));
     }
 }
