@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Filament\Resources\Alerts\AlertResource;
+use App\Models\Alert;
+use App\Support\AlertLevel;
+use Filament\Actions\Action;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
+
+/**
+ * Alerts raised by the senders and not resolved yet, the most severe first. Hidden when there is none.
+ */
+class ActiveAlertsTable extends TableWidget
+{
+    protected static ?int $sort = -8;
+
+    protected int|string|array $columnSpan = 'full';
+
+    protected static ?string $heading = 'Alertes actives';
+
+    protected ?string $pollingInterval = '10s';
+
+    public static function canView(): bool
+    {
+        return Alert::query()->active()->exists();
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->query(fn () => Alert::query()
+                ->active()
+                ->with('sender', 'displays:id,name')
+                ->orderByRaw("case level when 'critical' then 0 when 'warning' then 1 else 2 end")
+                ->latest('occurred_at'))
+            ->paginated([5, 10])
+            ->defaultPaginationPageOption(5)
+            ->headerActions([
+                Action::make('all')
+                    ->label('Toutes les alertes')
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->color('gray')
+                    ->url(AlertResource::getUrl()),
+            ])
+            ->columns([
+                TextColumn::make('level')
+                    ->label('Niveau')
+                    ->badge()
+                    ->color(fn (string $state): string => AlertLevel::color($state))
+                    ->formatStateUsing(fn (string $state): string => AlertLevel::labels()[$state] ?? $state),
+                TextColumn::make('title')
+                    ->label('Alerte')
+                    ->description(fn (Alert $record): ?string => $record->detail)
+                    ->wrap(),
+                TextColumn::make('panels')
+                    ->label('Panneaux')
+                    ->state(fn (Alert $record): string => $record->all_displays ? 'Tous' : $record->displays->pluck('name')->join(', '))
+                    ->wrap(),
+                TextColumn::make('sender.name')->label('Origine')->placeholder('—'),
+                TextColumn::make('occurred_at')
+                    ->label('Survenue')
+                    ->state(fn (Alert $record): string => $record->occurred_at->diffForHumans())
+                    ->tooltip(fn (Alert $record): string => $record->occurred_at->timezone(config('app.display_timezone'))->format('d/m/Y H:i')),
+            ])
+            ->recordActions([
+                Action::make('resolve')
+                    ->label('Résoudre')
+                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->action(fn (Alert $record) => $record->resolve()),
+            ]);
+    }
+}

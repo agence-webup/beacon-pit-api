@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
  */
 class OfflineDisplaysAlert extends Widget
 {
-    protected static ?int $sort = -4;
+    protected static ?int $sort = -9;
 
     protected int|string|array $columnSpan = 'full';
 

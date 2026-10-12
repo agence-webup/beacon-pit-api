@@ -1,0 +1,45 @@
+@php
+    // 1 = connected the whole bucket, 0 = never connected, in between = partly; null = nothing known.
+    $color = fn (?float $ratio): string => match (true) {
+        $ratio === null => 'rgb(156 163 175 / 0.35)',
+        $ratio >= 0.99 => 'var(--success-500)',
+        $ratio <= 0.01 => 'var(--danger-500)',
+        default => 'var(--warning-500)',
+    };
+@endphp
+
+<x-filament-widgets::widget wire:poll.60s>
+    <x-filament::section heading="Disponibilité des panneaux" :description="'Chaque barre = '.$step.', depuis le '.$from">
+        <x-slot name="afterHeader">
+            <x-filament::input.wrapper>
+                <x-filament::input.select wire:model.live="period">
+                    @foreach ($this->periods() as $key => $option)
+                        <option value="{{ $key }}">{{ $option['label'] }}</option>
+                    @endforeach
+                </x-filament::input.select>
+            </x-filament::input.wrapper>
+        </x-slot>
+
+        @forelse ($rows as $row)
+            {{-- Inline styles: the admin theme only compiles the classes it already knows. --}}
+            <div style="display: flex; align-items: center; gap: 1rem; padding: 0.5rem 0;">
+                <div style="width: 10rem; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" class="text-sm font-medium" title="{{ $row['display']->identifier }}">
+                    {{ $row['display']->name }}
+                </div>
+                <div style="display: flex; flex: 1; min-width: 0; height: 1.5rem; gap: 1px;">
+                    @foreach ($row['buckets'] as $bucket)
+                        <div
+                            style="flex: 1; height: 100%; border-radius: 2px; background-color: {{ $color($bucket['ratio']) }}"
+                            title="{{ $bucket['label'] }} — {{ $bucket['ratio'] === null ? 'pas de données' : round($bucket['ratio'] * 100).' % connecté' }}"
+                        ></div>
+                    @endforeach
+                </div>
+                <div style="width: 4.5rem; flex-shrink: 0; text-align: end; font-variant-numeric: tabular-nums;" class="text-sm">
+                    {{ $row['uptime'] === null ? '—' : number_format($row['uptime'] * 100, 1, ',', ' ').' %' }}
+                </div>
+            </div>
+        @empty
+            <p class="text-sm text-gray-500 dark:text-gray-400">Aucun panneau configuré.</p>
+        @endforelse
+    </x-filament::section>
+</x-filament-widgets::widget>

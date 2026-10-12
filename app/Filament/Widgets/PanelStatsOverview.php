@@ -17,7 +17,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class PanelStatsOverview extends StatsOverviewWidget
 {
-    protected static ?int $sort = -3;
+    protected static ?int $sort = -7;
 
     protected ?string $pollingInterval = '10s';
 
