@@ -18,6 +18,7 @@ class DisplayInfolist
         return $schema
             ->components([
                 Section::make('Informations générales')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->columns(2)
                     ->schema([
                         TextEntry::make('name')
@@ -34,6 +35,7 @@ class DisplayInfolist
                             ->falseColor('danger'),
                     ]),
                 Section::make('Matériel')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->columns(2)
                     ->schema([
                         TextEntry::make('dimensions')
@@ -47,6 +49,7 @@ class DisplayInfolist
                             ->suffix(' px'),
                     ]),
                 Section::make('Luminosité')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->columns(3)
                     ->schema([
                         TextEntry::make('brightness')
@@ -60,6 +63,7 @@ class DisplayInfolist
                             ->state(fn (Display $record): string => $record->effectiveBrightness() === 0 ? 'Éteint' : $record->effectiveBrightness().' %'),
                     ]),
                 Section::make('Transition par défaut')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextEntry::make('default_transition')
                             ->hiddenLabel()
@@ -76,6 +80,7 @@ class DisplayInfolist
                             }),
                     ]),
                 Section::make('Raspberry')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->description('Ce que le Raspberry annonce de lui-même, chaque minute.')
                     ->schema([
                         TextEntry::make('client_version')
@@ -117,6 +122,7 @@ class DisplayInfolist
                     ])
                     ->columns(2),
                 Section::make('Connexion')
+                    ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextEntry::make('websocket_token')
                             ->label('Clé du Raspberry')
