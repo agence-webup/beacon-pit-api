@@ -69,7 +69,7 @@ final class ModulePresetRegistry
             new ModulePreset('weather', 'Météo', 'Température, conditions et ville. L’humidité et le vent ajoutent le détail.', ContentType::Weather, []),
             new ModulePreset('events', 'Prochains événements du calendrier', 'Deux événements avec leur heure.', ContentType::Event, []),
             new ModulePreset('orders-today', 'Commandes', 'Nombre ou montant des commandes, sur la période choisie (jour, semaine, mois).', ContentType::Stats, []),
-            new ModulePreset('domotics', 'Domotique', 'Température intérieure et consommation instantanée.', ContentType::Domotics, []),
+            new ModulePreset('domotics', 'Domotique', 'Température, humidité et consommation électrique : valeur instantanée ou moyenne, minimum, maximum du jour, de la semaine, du mois.', ContentType::Domotics, []),
             new ModulePreset('alert', 'Alerte', 'Message d’avertissement fixe.', ContentType::Alert, []),
             new ModulePreset('welcome', 'Texte', 'Un texte centré. Les retours à la ligne suivent la longueur du message.', 'text', []),
             new ModulePreset('picture', 'Image', 'Une image téléversée, convertie pour le panneau.', 'image', []),
