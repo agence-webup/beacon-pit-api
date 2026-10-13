@@ -259,6 +259,59 @@ class DisplayModulesTest extends TestCase
     }
 
     #[Test]
+    public function domotics_period_and_unit_options_pick_the_source_and_the_format(): void
+    {
+        $definition = (new ModuleRegistry(includeAwaitingData: true))->get(ContentType::Domotics);
+        $elements = $definition->elements([
+            'metrics' => ['temperature', 'humidity', 'consumption'],
+            'period' => 'week',
+            'stat' => 'max',
+            'temperature_unit' => 'f',
+            'consumption_unit' => 'kw',
+            'color' => '#FFFFFF',
+        ]);
+
+        $this->assertSame(['domotics.temperature.week.max.f', 'domotics.humidity.week.max', 'domotics.consumption.week.max.kw'], $this->sources($elements));
+        $this->assertSame(['{value}°F', '{value}%', '{value}kW'], array_map(fn (ModuleElementBlueprint $element): string => $element->data['format'], $elements));
+
+        $now = $definition->elements(['metrics' => ['temperature', 'consumption'], 'temperature_unit' => 'f', 'consumption_unit' => 'kw', 'color' => '#FFFFFF']);
+        $this->assertSame(['domotics.temperature.now.value.f', 'domotics.consumption.now.value.kw'], $this->sources($now));
+
+        $total = $definition->elements(['metrics' => ['temperature', 'consumption'], 'period' => 'month', 'stat' => 'total', 'consumption_unit' => 'kw', 'color' => '#FFFFFF']);
+        $this->assertSame(['domotics.temperature.month.avg', 'domotics.consumption.month.total'], $this->sources($total));
+        $this->assertSame('{value}kWh', $total[1]->data['format']);
+
+        $bare = $definition->elements(['metrics' => ['temperature', 'consumption'], 'show_unit' => false, 'color' => '#FFFFFF']);
+        $this->assertSame(['{value}', '{value}'], array_map(fn (ModuleElementBlueprint $element): string => $element->data['format'], $bare));
+    }
+
+    #[Test]
+    public function every_domotics_source_a_module_can_ask_for_exists(): void
+    {
+        $registry = app(PreviewSourceRegistry::class);
+        $definition = (new ModuleRegistry(includeAwaitingData: true))->get(ContentType::Domotics);
+
+        foreach (['now', 'today', 'week', 'month'] as $period) {
+            foreach (['avg', 'min', 'max', 'total'] as $stat) {
+                foreach ([false, true] as $imperial) {
+                    $elements = $definition->elements([
+                        'metrics' => ['temperature', 'humidity', 'consumption'],
+                        'period' => $period,
+                        'stat' => $stat,
+                        'temperature_unit' => $imperial ? 'f' : 'c',
+                        'consumption_unit' => $imperial ? 'kw' : 'w',
+                        'color' => '#FFFFFF',
+                    ]);
+
+                    foreach ($this->sources($elements) as $source) {
+                        $this->assertTrue($registry->has($source), $source);
+                    }
+                }
+            }
+        }
+    }
+
+    #[Test]
     public function alert_uses_the_level_color_and_keeps_the_message(): void
     {
         $definition = new AlertModuleDefinition;

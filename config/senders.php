@@ -32,6 +32,10 @@ return [
 
     'domotics' => [
         'fresh_minutes' => (int) env('DOMOTICS_FRESH_MINUTES', 30),
+        // Temperature and humidity pushes of the same place landing in the same slot of `sample_interval` seconds
+        // are merged into one sample of the history (daily, weekly and monthly statistics); pruned after `history_retention_days`.
+        'sample_interval' => (int) env('DOMOTICS_SAMPLE_INTERVAL', 300),
+        'history_retention_days' => (int) env('DOMOTICS_HISTORY_RETENTION_DAYS', 400),
     ],
 
     'live_modules_refresh_seconds' => (int) env('LIVE_MODULES_REFRESH_SECONDS', 30),

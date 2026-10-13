@@ -26,7 +26,7 @@ final class DomoticsModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche la température intérieure et la consommation instantanée.';
+        return 'Affiche la température, l’humidité et la consommation électrique : valeur du moment, ou moyenne, minimum, maximum et cumul sur le jour, la semaine ou le mois.';
     }
 
     public function contentType(): string
@@ -41,6 +41,11 @@ final class DomoticsModuleDefinition implements ModuleDefinition
     {
         return [
             'metrics' => ['temperature', 'consumption'],
+            'period' => 'now',
+            'stat' => 'avg',
+            'temperature_unit' => 'c',
+            'consumption_unit' => 'w',
+            'show_unit' => true,
             'color' => '#FFFFFF',
         ];
     }
@@ -53,6 +58,11 @@ final class DomoticsModuleDefinition implements ModuleDefinition
         return [
             'metrics' => ['required', 'array', 'min:1', 'max:4'],
             'metrics.*' => ['required', 'string', 'distinct', Rule::in(['temperature', 'humidity', 'consumption'])],
+            'period' => ['sometimes', 'required', 'string', Rule::in(['now', 'today', 'week', 'month'])],
+            'stat' => ['sometimes', 'required', 'string', Rule::in(['avg', 'min', 'max', 'total'])],
+            'temperature_unit' => ['sometimes', 'required', 'string', Rule::in(['c', 'f'])],
+            'consumption_unit' => ['sometimes', 'required', 'string', Rule::in(['w', 'kw'])],
+            'show_unit' => ['sometimes', 'boolean'],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
     }
@@ -77,6 +87,64 @@ final class DomoticsModuleDefinition implements ModuleDefinition
                 'helperText' => 'Les mesures tiennent ensemble sur le panneau. « -- » s’affiche tant qu’aucune valeur récente n’a été reçue.',
             ],
             [
+                'key' => 'period',
+                'component' => FilamentFieldType::Select,
+                'label' => 'Période',
+                'required' => true,
+                'default' => 'now',
+                'options' => [
+                    'now' => 'Instantanée',
+                    'today' => 'Aujourd’hui',
+                    'week' => 'Cette semaine',
+                    'month' => 'Ce mois',
+                ],
+                'helperText' => 'Aujourd’hui, cette semaine (depuis lundi) et ce mois se calculent depuis l’historique reçu : rien ne s’affiche (« -- ») avant le premier envoi.',
+            ],
+            [
+                'key' => 'stat',
+                'component' => FilamentFieldType::Select,
+                'label' => 'Statistique',
+                'required' => true,
+                'default' => 'avg',
+                'options' => [
+                    'avg' => 'Moyenne',
+                    'min' => 'Minimum',
+                    'max' => 'Maximum',
+                    'total' => 'Cumul (consommation, en kWh)',
+                ],
+                'helperText' => 'Sans effet pour « Instantanée ». Le cumul ne concerne que la consommation : température et humidité affichent alors leur moyenne.',
+            ],
+            [
+                'key' => 'temperature_unit',
+                'component' => FilamentFieldType::Select,
+                'label' => 'Unité de température',
+                'required' => true,
+                'default' => 'c',
+                'options' => [
+                    'c' => 'Degrés Celsius (°C)',
+                    'f' => 'Degrés Fahrenheit (°F)',
+                ],
+            ],
+            [
+                'key' => 'consumption_unit',
+                'component' => FilamentFieldType::Select,
+                'label' => 'Unité de consommation',
+                'required' => true,
+                'default' => 'w',
+                'options' => [
+                    'w' => 'Watts (W)',
+                    'kw' => 'Kilowatts (kW)',
+                ],
+                'helperText' => 'Pour la puissance. Le cumul sur une période est toujours en kWh.',
+            ],
+            [
+                'key' => 'show_unit',
+                'component' => FilamentFieldType::Toggle,
+                'label' => 'Afficher l’unité',
+                'default' => true,
+                'helperText' => 'Désactivé, seul le nombre est affiché (plus de place sur le panneau).',
+            ],
+            [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
                 'label' => 'Couleur',
@@ -94,6 +162,11 @@ final class DomoticsModuleDefinition implements ModuleDefinition
     {
         $metrics = is_array($parameters['metrics'] ?? null) ? $parameters['metrics'] : ['temperature', 'consumption'];
         $color = is_string($parameters['color'] ?? null) ? $parameters['color'] : '#FFFFFF';
+        $period = is_string($parameters['period'] ?? null) ? $parameters['period'] : 'now';
+        $stat = is_string($parameters['stat'] ?? null) ? $parameters['stat'] : 'avg';
+        $fahrenheit = ($parameters['temperature_unit'] ?? 'c') === 'f';
+        $kilowatts = ($parameters['consumption_unit'] ?? 'w') === 'kw';
+        $showUnit = (bool) ($parameters['show_unit'] ?? true);
         $lines = [];
 
         foreach (array_slice($metrics, 0, 4) as $metric) {
@@ -102,17 +175,51 @@ final class DomoticsModuleDefinition implements ModuleDefinition
             }
 
             $lines[] = [
-                'source' => "domotics.{$metric}",
-                'format' => match ($metric) {
-                    'temperature' => '{value}°',
-                    'humidity' => '{value}%',
-                    'consumption' => '{value}W',
-                    default => '{value}',
-                },
+                'source' => $this->source($metric, $period, $stat, $fahrenheit, $kilowatts),
+                'format' => $this->format($metric, $period, $stat, $fahrenheit, $kilowatts, $showUnit),
                 'text' => '',
             ];
         }
 
         return $this->layout->place($lines, $color, align: 'center', x: 0, width: 64);
+    }
+
+    /**
+     * The preview source of a measure: the unit-less key for the present value in the default unit (kept for the
+     * contents saved before the period and unit options), `domotics.{metric}.{period}.{stat}[.{unit}]` otherwise.
+     */
+    private function source(string $metric, string $period, string $stat, bool $fahrenheit, bool $kilowatts): string
+    {
+        $unit = match (true) {
+            $metric === 'temperature' && $fahrenheit => '.f',
+            $metric === 'consumption' && $kilowatts && ! ($period !== 'now' && $stat === 'total') => '.kw',
+            default => '',
+        };
+
+        if ($period === 'now') {
+            return $unit === '' ? "domotics.{$metric}" : "domotics.{$metric}.now.value{$unit}";
+        }
+
+        $stat = $metric !== 'consumption' && $stat === 'total' ? 'avg' : $stat;
+
+        return "domotics.{$metric}.{$period}.{$stat}{$unit}";
+    }
+
+    private function format(string $metric, string $period, string $stat, bool $fahrenheit, bool $kilowatts, bool $showUnit): string
+    {
+        if (! $showUnit) {
+            return '{value}';
+        }
+
+        return match ($metric) {
+            'temperature' => $fahrenheit ? '{value}°F' : '{value}°',
+            'humidity' => '{value}%',
+            'consumption' => match (true) {
+                $period !== 'now' && $stat === 'total' => '{value}kWh',
+                $kilowatts => '{value}kW',
+                default => '{value}W',
+            },
+            default => '{value}',
+        };
     }
 }

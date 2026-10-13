@@ -6,6 +6,7 @@ use App\Models\ConsumptionReading;
 use App\Models\DisplayEvent;
 use App\Models\DisplayHistory;
 use App\Models\DisplaySnapshot;
+use App\Models\DomoticsSample;
 use App\Models\Order;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -15,4 +16,4 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('model:prune', ['--model' => [DisplayEvent::class, AuditLog::class, Alert::class, Order::class, ConsumptionReading::class, DisplayHistory::class, DisplaySnapshot::class]])->daily();
+Schedule::command('model:prune', ['--model' => [DisplayEvent::class, AuditLog::class, Alert::class, Order::class, ConsumptionReading::class, DomoticsSample::class, DisplayHistory::class, DisplaySnapshot::class]])->daily();

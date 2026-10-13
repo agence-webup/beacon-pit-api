@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDomoticsReadingRequest;
 use App\Models\AuthorizedSender;
+use App\Support\Domotics\DomoticsSampleRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
@@ -13,15 +14,19 @@ class DomoticsReadingController extends Controller
     /**
      * Records the latest value of a measure: 201 the first time a place reports it, 200 afterwards.
      * A value older than the one already stored is ignored (200), so a late retry cannot overwrite a newer one.
+     * Every push also feeds the history used by the daily, weekly and monthly statistics.
      */
-    public function store(StoreDomoticsReadingRequest $request): JsonResponse
+    public function store(StoreDomoticsReadingRequest $request, DomoticsSampleRecorder $recorder): JsonResponse
     {
         $data = $request->validated();
         $measuredAt = isset($data['measured_at'])
             ? Carbon::parse($data['measured_at'])->setTimezone(config('app.timezone'))
             : now();
 
-        $reading = AuthorizedSender::fromRequest($request)->domoticsReadings()->firstOrNew([
+        $sender = AuthorizedSender::fromRequest($request);
+        $recorder->record($sender, $data['location'], $data['metric'], (float) $data['value'], $measuredAt);
+
+        $reading = $sender->domoticsReadings()->firstOrNew([
             'location' => $data['location'],
             'metric' => $data['metric'],
         ]);
