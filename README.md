@@ -47,7 +47,7 @@ L'API (`/api/*`) n'authentifie que les **émetteurs** (clé Bearer, voir plus ba
 
 **Playlist** (`/admin/playlists`) — séquence ordonnée de contenus (`PlaylistItem`). **DisplayPlaylist** lie un display à une playlist (dates, priorité, activation) ; la playlist valable la plus prioritaire démarre seule (voir plus bas).
 
-**Émetteurs autorisés** (`/admin/authorized-senders`) — systèmes externes (sites revendeurs, site de l’agence, domotique) qui poussent des commandes, alertes, relevés de consommation ou dessins pixel art par HTTP, chacun avec sa propre clé et ses propres autorisations. Endpoints, payloads et échantillonnage de la consommation : [`docs/api-senders.md`](docs/api-senders.md).
+**Émetteurs autorisés** (`/admin/authorized-senders`) — systèmes externes (sites revendeurs, site de l’agence, domotique) qui poussent des commandes, alertes, relevés de consommation ou dessins pixel art par HTTP, chacun avec sa propre clé et ses propres autorisations. Ce qu'un système externe doit envoyer sur chaque route : [`docs/api-reference.md`](docs/api-reference.md) (partie 1, avec [`docs/openapi.yaml`](docs/openapi.yaml) pour les outils) ; exploitation, clés et échantillonnage de la consommation : même fichier, partie 2 ; protocole du panneau : [`docs/websocket-protocol.md`](docs/websocket-protocol.md). Index : [`docs/README.md`](docs/README.md).
 
 ### Navigation de l'admin
 
@@ -106,7 +106,7 @@ Les autres comptes se créent ensuite depuis l'admin (Système → Utilisateurs)
 2. Page d'édition du display → bloc **Connexion** → **Générer un token** (ou le token affiché à la création). Il n'est affiché qu'une fois : le copier.
 3. Le coller dans le `.env` **du Raspberry** (`DISPLAY_IDENTIFIER`, `DISPLAY_TOKEN`, `LARAVEL_WS_URL=ws://<ip-du-mac>:8080/ws`), en SSH avec `nano ~/beaconpit-node/.env`. Pas-à-pas complet (SSH, copie du projet, `.env`, service) : [`beaconpit-node/README.md`](../beaconpit-node/README.md#installation-sur-le-raspberry-une-seule-fois).
 
-Cette clé est propre à un panneau. Les clés des systèmes externes (revendeurs, domotique…) sont d'une autre nature : voir [`docs/api-senders.md`](docs/api-senders.md).
+Cette clé est propre à un panneau. Les clés des systèmes externes (revendeurs, domotique…) sont d'une autre nature : voir [`docs/api-reference.md`](docs/api-reference.md).
 
 ## Serveur WebSocket du panneau
 
@@ -169,7 +169,7 @@ Le module **Image** (modèle « Image ») convertit une image téléversée en p
 
 ### Alertes sur le panneau
 
-Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur les displays visés** (champ optionnel `displays` : liste d'identifiants ; absent ou vide = tous les displays activés), par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). La couleur suit le niveau (info bleu, avertissement orange, critique rouge) et une alerte critique clignote par défaut (réglable par l'émetteur avec `behavior`). Le contenu « Alerte » d'un module (niveau et comportement fixe ou clignotant au choix) n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-senders.md`](docs/api-senders.md).
+Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur les displays visés** (champ optionnel `displays` : liste d'identifiants ; absent ou vide = tous les displays activés), par-dessus n'importe quel contenu, et le panneau revient à la normale quand elle est résolue (par l'émetteur ou depuis Administration → Alertes). La couleur suit le niveau (info bleu, avertissement orange, critique rouge) et une alerte critique clignote par défaut (réglable par l'émetteur avec `behavior`). Le contenu « Alerte » d'un module (niveau et comportement fixe ou clignotant au choix) n'est qu'un gabarit pour une info importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu. Détails (plusieurs alertes, priorités) : [`docs/api-reference.md`](docs/api-reference.md).
 
 ### Historique et rejeu
 
@@ -182,7 +182,7 @@ Une alerte reçue par `POST /api/alerts` s'affiche **en priorité sur les displa
 
 ### Transitions
 
-Laravel choisit la transition et l'ajoute au message (`transition`, voir `beaconpit-node/PROJECT_CONTEXT.md`) ; le Raspberry joue l'animation, le glissement se faisant par fractions de pixel pour rester fluide.
+Laravel choisit la transition et l'ajoute au message (`transition`, voir [`docs/websocket-protocol.md`](docs/websocket-protocol.md)) ; le Raspberry joue l'animation, le glissement se faisant par fractions de pixel pour rester fluide.
 
 | Situation | Transition |
 | --- | --- |
@@ -251,7 +251,7 @@ Les entrées ne peuvent être ni modifiées ni supprimées depuis l'application 
 
 ### Durée de vie des clés
 
-Les clés des émetteurs expirent par défaut au bout d'un an, peuvent être limitées à des adresses IP, et se renouvellent sans coupure (l'ancienne clé reste valable le temps de la transition) : voir [`docs/api-senders.md`](docs/api-senders.md#durée-de-vie-rotation-et-adresses-autorisées). Les tokens des Raspberry n'expirent pas par défaut (`DISPLAY_TOKEN_LIFETIME_DAYS=0`) car un Pi ne peut pas se renouveler seul ; on peut leur fixer une date dans la fiche du display (le Pi est alors refusé après cette date, jusqu'à ce que le token régénéré soit copié sur le Pi).
+Les clés des émetteurs expirent par défaut au bout d'un an, peuvent être limitées à des adresses IP, et se renouvellent sans coupure (l'ancienne clé reste valable le temps de la transition) : voir [`docs/api-reference.md`](docs/api-reference.md#clés--durée-de-vie-rotation-adresses-autorisées). Les tokens des Raspberry n'expirent pas par défaut (`DISPLAY_TOKEN_LIFETIME_DAYS=0`) car un Pi ne peut pas se renouveler seul ; on peut leur fixer une date dans la fiche du display (le Pi est alors refusé après cette date, jusqu'à ce que le token régénéré soit copié sur le Pi).
 
 ### Mot de passe oublié et verrouillage des comptes
 

@@ -1,0 +1,633 @@
+openapi: 3.1.0
+info:
+  title: Beacon Pit - API des émetteurs
+  version: "1.0"
+  summary: API HTTP appelée par les systèmes externes pour alimenter les panneaux LED.
+  description: |
+    Chaque système externe est un **émetteur autorisé** avec sa propre clé (`lps_…`) et la liste des routes qu'il
+    peut appeler. Les routes sont toutes en `POST`, en JSON.
+
+    Guide complet, bonnes pratiques et explications : `docs/api-reference.md` (partie 1). Création des émetteurs,
+    rotation des clés, conservation des données : même fichier, partie 2 (« Exploitation »).
+
+    **Dates** : chaîne ISO 8601 avec fuseau (`2026-10-13T14:30:00+02:00`), du 1er janvier 2000 à demain au plus tard.
+
+    **Limite de débit** : 120 requêtes par minute et par clé, 300 par minute et par adresse IP. Au-delà : `429` avec
+    `Retry-After`.
+
+    **Erreurs de validation** : `422` avec `message` et `errors` (clés = noms de champs). Les textes sont en français
+    et peuvent changer : s'appuyer sur le code HTTP et sur les clés.
+servers:
+  - url: https://beaconpit.exemple.fr/api
+    description: Production (remplacer par l'adresse réelle)
+  - url: http://localhost/api
+    description: Développement (Sail)
+security:
+  - senderKey: []
+tags:
+  - name: Commandes
+  - name: Alertes
+  - name: Domotique
+  - name: Consommation
+  - name: Pixel art
+
+paths:
+  /orders:
+    post:
+      tags: [Commandes]
+      operationId: createOrder
+      summary: Annoncer une commande
+      description: |
+        Droit requis : `orders`. Le panneau affiche le nombre ou le montant des commandes du jour, de la semaine ou du
+        mois. Rejouer le même `external_id` ne crée pas de doublon (réponse `200`). L'`external_id` n'est unique que
+        par émetteur.
+      x-required-ability: orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+            examples:
+              complete:
+                summary: Commande complète
+                value:
+                  external_id: CMD-10234
+                  amount: 129.9
+                  currency: EUR
+                  items_count: 3
+                  ordered_at: "2026-10-13T14:30:00+02:00"
+              minimal:
+                summary: Corps minimal
+                value:
+                  amount: 59.0
+                  items_count: 1
+                  ordered_at: "2026-10-13T10:46:00Z"
+      responses:
+        "201":
+          description: Commande créée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 17
+        "200":
+          description: Cet `external_id` était déjà connu pour cet émetteur ; rien n'est modifié.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 17
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /alerts:
+    post:
+      tags: [Alertes]
+      operationId: raiseAlert
+      summary: Lever ou mettre à jour une alerte
+      description: |
+        Droit requis : `alerts`. Une alerte active s'affiche par-dessus tout sur les panneaux visés, jusqu'à sa
+        résolution. Le texte affiché est `title`, dans la couleur du niveau. `detail` n'est visible que dans l'admin.
+
+        Renvoyer un `external_id` déjà connu **met l'alerte à jour et la rouvre** (réponse `200`). Une alerte sans
+        `external_id` ne peut pas être résolue par l'API.
+
+        Plusieurs alertes actives : la plus grave s'affiche (critique, avertissement, information), à gravité égale
+        celle dont `occurred_at` est le plus récent.
+      x-required-ability: alerts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRequest"
+            examples:
+              criticalTargeted:
+                summary: Critique ciblée sur un panneau (clignote par défaut)
+                value:
+                  external_id: disque-srv1
+                  level: critical
+                  title: DISQUE PLEIN
+                  detail: "srv1 : 98 % utilisé"
+                  displays: [panel-64x32]
+                  occurred_at: "2026-10-13T14:30:00+02:00"
+              infoBlinking:
+                summary: Information sur tous les panneaux, forcée en clignotement
+                value:
+                  external_id: maj-dispo
+                  level: info
+                  behavior: blink
+                  title: MISE A JOUR
+              minimal:
+                summary: Alerte minimale
+                value:
+                  level: warning
+                  title: TEMPERATURE CAVE
+      responses:
+        "201":
+          description: Alerte créée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 5
+        "200":
+          description: Alerte existante mise à jour et rouverte, y compris son ciblage.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 5
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /alerts/{external_id}/resolve:
+    post:
+      tags: [Alertes]
+      operationId: resolveAlert
+      summary: Résoudre une alerte
+      description: |
+        Droit requis : `alerts`. Résout l'alerte **de cet émetteur** portant cet `external_id`. Pas de corps. Si le
+        panneau n'a plus rien à afficher en priorité, il retourne à son contenu en fondu.
+      x-required-ability: alerts
+      parameters:
+        - name: external_id
+          in: path
+          required: true
+          description: Identifiant donné à l'alerte à sa création. À échapper s'il contient des caractères spéciaux.
+          schema:
+            type: string
+            maxLength: 100
+          example: disque-srv1
+      responses:
+        "200":
+          description: Alerte résolue.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, resolved_at]
+                properties:
+                  id:
+                    type: integer
+                  resolved_at:
+                    type: string
+                    format: date-time
+              example:
+                id: 5
+                resolved_at: "2026-10-13T12:30:00.000000Z"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Aucune alerte de cet émetteur avec cet `external_id`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: "No query results for model [App\\Models\\Alert]."
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /domotics:
+    post:
+      tags: [Domotique]
+      operationId: pushDomoticsReading
+      summary: Envoyer une température ou une humidité
+      description: |
+        Droit requis : `domotics`. Envoie la **dernière valeur** d'une mesure pour un lieu. Le panneau affiche la
+        moyenne des lieux qui ont rapporté récemment (30 minutes par défaut) ; au-delà, `--`.
+
+        La valeur courante est remplacée sauf si `measured_at` est plus ancien que celui déjà enregistré. Chaque envoi
+        alimente aussi l'historique (tranches de 5 minutes) utilisé par les statistiques du jour, de la semaine et du
+        mois.
+      x-required-ability: domotics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DomoticsRequest"
+            examples:
+              temperature:
+                summary: Température
+                value:
+                  location: Salon
+                  metric: temperature
+                  value: 21.5
+                  measured_at: "2026-10-13T14:30:00+02:00"
+              humidity:
+                summary: Humidité (heure du serveur)
+                value:
+                  location: Chambre
+                  metric: humidity
+                  value: 55
+      responses:
+        "201":
+          description: Première valeur de ce lieu et de cette mesure.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 3
+        "200":
+          description: Lieu déjà connu (valeur remplacée, ou ignorée si plus ancienne).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 3
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /consumption:
+    post:
+      tags: [Consommation]
+      operationId: pushConsumptionReading
+      summary: Envoyer un relevé de consommation
+      description: |
+        Droit requis : `consumption`. Seule l'électricité est affichée pour l'instant. Les relevés d'un même
+        émetteur, lieu et type tombant dans la même tranche de 5 minutes sont fusionnés (moyenne pour `instant`,
+        dernière valeur pour `index`).
+
+        Toujours envoyer `unit` : sans elle l'unité par défaut est `kWh` (électricité) ou `m3` (eau, gaz), ce qui est
+        faux pour une puissance. Unités électriques comprises : `W`, `kW`, `Wh`, `kWh` ; une autre unité est
+        enregistrée mais ignorée à l'affichage. Ne pas mélanger `instant` et `index` pour un même lieu.
+      x-required-ability: consumption
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsumptionRequest"
+            examples:
+              instantPower:
+                summary: Puissance instantanée
+                value:
+                  location: Salon
+                  kind: electricity
+                  metric: instant
+                  value: 850
+                  unit: W
+                  measured_at: "2026-10-13T14:30:00+02:00"
+              meterIndex:
+                summary: Index d'un compteur
+                value:
+                  location: Maison
+                  kind: electricity
+                  metric: index
+                  value: 12345.678
+                  unit: kWh
+      responses:
+        "201":
+          description: Ce relevé ouvre une nouvelle tranche de 5 minutes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 8
+        "200":
+          description: Relevé fusionné dans la tranche en cours.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+              example:
+                id: 8
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /pixel-art:
+    post:
+      tags: [Pixel art]
+      operationId: createPixelArt
+      summary: Envoyer un dessin 64 x 32
+      description: |
+        Droit requis : `pixel-art`. Chaque élément de `drawing` est un pixel allumé ; les pixels non listés restent
+        éteints. Chaque appel crée un nouveau dessin (pas de dédoublonnage). Le dernier dessin peut ensuite être
+        diffusé depuis l'admin avec le modèle « Pixel art ».
+      x-required-ability: pixel-art
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PixelArtRequest"
+            example:
+              drawing:
+                - { x: 0, y: 0, r: 255, g: 0, b: 0 }
+                - { x: 1, y: 0, r: 0, g: 255, b: 0 }
+                - { x: 63, y: 31, r: 0, g: 0, b: 255 }
+      responses:
+        "201":
+          description: Dessin enregistré.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, pixels]
+                properties:
+                  id:
+                    type: integer
+                  pixels:
+                    type: integer
+                    description: Nombre de pixels retenus.
+              example:
+                id: 12
+                pixels: 3
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+components:
+  securitySchemes:
+    senderKey:
+      type: http
+      scheme: bearer
+      bearerFormat: lps_…
+      description: |
+        Clé de l'émetteur (`Authorization: Bearer lps_…`), affichée une seule fois à sa création. Refus : `401` clé
+        inconnue, expirée ou émetteur désactivé ; `403` adresse non autorisée ou droit manquant.
+
+  schemas:
+    IdResponse:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          description: Identifiant de l'objet créé ou mis à jour.
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationErrorResponse:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+          description: Premier message d'erreur, suivi de « (and N more errors) » s'il y en a d'autres. Texte en français, susceptible de changer.
+        errors:
+          type: object
+          description: Un tableau de messages par champ en erreur. Les clés sont les noms de champs envoyés (`displays.0`, `drawing.12.x`…).
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    SenderDate:
+      type: string
+      format: date-time
+      maxLength: 40
+      description: ISO 8601 avec fuseau, du 2000-01-01 à maintenant + 1 jour. Une chaîne uniquement, jamais un nombre.
+      examples:
+        - "2026-10-13T14:30:00+02:00"
+        - "2026-10-13T12:30:00Z"
+
+    OrderRequest:
+      type: object
+      required: [amount, items_count, ordered_at]
+      properties:
+        external_id:
+          type: [string, "null"]
+          maxLength: 100
+          description: Référence de la commande chez l'émetteur ; rejouer la même ne crée pas de doublon. Ne pas y mettre de donnée personnelle.
+        amount:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+          description: Montant de la commande, dans la devise `currency`.
+        currency:
+          type: [string, "null"]
+          minLength: 3
+          maxLength: 3
+          pattern: "^[A-Za-z]{3}$"
+          default: EUR
+          description: Code à 3 lettres, mis en majuscules par le serveur.
+        items_count:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        ordered_at:
+          $ref: "#/components/schemas/SenderDate"
+
+    AlertRequest:
+      type: object
+      required: [level, title]
+      properties:
+        external_id:
+          type: [string, "null"]
+          maxLength: 100
+          description: Identifie l'alerte chez l'émetteur. Le renvoyer met l'alerte à jour et la rouvre ; c'est aussi ce qui sert à la résoudre.
+        level:
+          type: string
+          enum: [info, warning, critical]
+          description: "Couleur sur le panneau : info bleu, warning orange, critical rouge."
+        behavior:
+          type: [string, "null"]
+          enum: [static, blink, null]
+          description: Par défaut, `critical` clignote (0,6 s allumé, 0,4 s éteint) et les autres niveaux sont fixes.
+        title:
+          type: string
+          maxLength: 120
+          description: Texte affiché sur le panneau (retour à la ligne automatique).
+        detail:
+          type: [string, "null"]
+          maxLength: 2000
+          description: Complément pour l'équipe, visible dans l'admin, pas sur le panneau.
+        displays:
+          type: [array, "null"]
+          maxItems: 50
+          uniqueItems: true
+          description: Identifiants des panneaux visés. Absent, `null` ou vide, c'est tous les panneaux. Un identifiant inconnu est refusé en 422.
+          items:
+            type: string
+        occurred_at:
+          oneOf:
+            - $ref: "#/components/schemas/SenderDate"
+            - type: "null"
+          description: Moment de l'événement (défaut, maintenant).
+
+    DomoticsRequest:
+      type: object
+      required: [location, metric, value]
+      properties:
+        location:
+          type: string
+          maxLength: 100
+          description: Nom libre du lieu, à écrire de la même façon à chaque envoi.
+        metric:
+          type: string
+          enum: [temperature, humidity]
+        value:
+          type: number
+          description: "temperature : de -50 à 100 (°C). humidity : de 0 à 100 (%)."
+        measured_at:
+          oneOf:
+            - $ref: "#/components/schemas/SenderDate"
+            - type: "null"
+          description: Moment de la mesure (défaut, maintenant).
+
+    ConsumptionRequest:
+      type: object
+      required: [location, value]
+      properties:
+        location:
+          type: string
+          maxLength: 100
+        kind:
+          type: [string, "null"]
+          enum: [electricity, water, gas, null]
+          default: electricity
+        metric:
+          type: [string, "null"]
+          enum: [instant, index, null]
+          default: instant
+          description: "`instant` : puissance ou débit à cet instant. `index` : index d'un compteur qui ne fait que croître (une baisse est lue comme une remise à zéro)."
+        value:
+          type: number
+          minimum: 0
+          maximum: 999999999.999
+        unit:
+          type: [string, "null"]
+          maxLength: 16
+          description: À toujours envoyer. Défaut `kWh` (électricité) ou `m3` (eau, gaz).
+        measured_at:
+          oneOf:
+            - $ref: "#/components/schemas/SenderDate"
+            - type: "null"
+          description: Moment du relevé (défaut, maintenant).
+
+    PixelArtRequest:
+      type: object
+      required: [drawing]
+      properties:
+        drawing:
+          type: array
+          maxItems: 4096
+          description: Pixels allumés de la matrice 64 × 32. Peut être vide.
+          items:
+            type: object
+            required: [x, y, r, g, b]
+            properties:
+              x:
+                type: integer
+                minimum: 0
+                maximum: 63
+                description: Colonne, 0 à gauche.
+              y:
+                type: integer
+                minimum: 0
+                maximum: 31
+                description: Ligne, 0 en haut.
+              r:
+                type: integer
+                minimum: 0
+                maximum: 255
+              g:
+                type: integer
+                minimum: 0
+                maximum: 255
+              b:
+                type: integer
+                minimum: 0
+                maximum: 255
+
+  responses:
+    Unauthorized:
+      description: Clé absente, inconnue ou expirée, ou émetteur désactivé.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageResponse"
+          example:
+            message: Invalid sender token.
+    Forbidden:
+      description: Adresse non autorisée pour cette clé, ou droit manquant pour cette route.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageResponse"
+          examples:
+            missingAbility:
+              value:
+                message: "This sender may not push [domotics] data."
+            addressNotAllowed:
+              value:
+                message: This sender may not call from this address.
+    ValidationError:
+      description: Données invalides ; le détail est dans `errors`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationErrorResponse"
+          example:
+            message: Le champ titre est obligatoire. (and 1 more error)
+            errors:
+              title:
+                - Le champ titre est obligatoire.
+              level:
+                - La valeur choisie pour niveau n’est pas valide.
+    TooManyRequests:
+      description: Limite de débit dépassée (120/min par clé, 300/min par adresse IP).
+      headers:
+        Retry-After:
+          description: Secondes à attendre avant de réessayer.
+          schema:
+            type: integer
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MessageResponse"
+          example:
+            message: Too Many Attempts.
