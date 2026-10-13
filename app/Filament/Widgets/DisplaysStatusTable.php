@@ -30,7 +30,7 @@ class DisplaysStatusTable extends TableWidget
             ->paginated(false)
             ->emptyStateHeading('Aucun panneau configuré')
             ->columns([
-                // The exact image last sent; a cleared panel shows black.
+                // The exact image last sent (an alert only while it is active); a cleared panel shows black.
                 ViewColumn::make('screen')
                     ->label('Écran')
                     ->view('filament.history.snapshot', fn (Display $record): array => self::screen($record)),
@@ -82,7 +82,7 @@ class DisplaysStatusTable extends TableWidget
         // Same width for every panel, whatever its size, so the column stays narrow.
         $width = 128;
         $height = (int) round($width * $record->height / max(1, $record->width));
-        $snapshot = $record->stream === null ? null : $record->latestHistory?->snapshot;
+        $snapshot = $record->stream === null ? null : $record->shownHistory()?->snapshot;
 
         return [
             'svg' => $snapshot?->buffer()->toSvg($width, $height) ?? '',

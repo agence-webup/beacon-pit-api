@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Audited;
+use App\Support\Display\DisplayPayload;
 use Database\Factories\DisplayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -127,6 +128,21 @@ class Display extends Model
     public function latestHistory(): HasOne
     {
         return $this->hasOne(DisplayHistory::class)->latestOfMany();
+    }
+
+    /**
+     * The last image of the panel's own content: an alert shows on top of it and is not part of it once resolved.
+     * While an alert is active, the alert itself is what the panel shows.
+     */
+    public function shownHistory(): ?DisplayHistory
+    {
+        $latest = $this->latestHistory;
+
+        if ($latest === null || $this->alert_id !== null || $latest->mode !== DisplayPayload::Alert) {
+            return $latest;
+        }
+
+        return $this->hasMany(DisplayHistory::class)->where('mode', '!=', DisplayPayload::Alert)->latest('id')->first();
     }
 
     /**
