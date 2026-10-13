@@ -79,8 +79,8 @@ class Display extends Model
      */
     public function auditIgnoredAttributes(): array
     {
-        // Kept up to date by the Raspberry and the WebSocket server, not by an administrator.
-        return ['last_seen_at', 'client_version', 'client_status', 'client_status_at', 'applied_brightness', 'token_prefix'];
+        // Kept up to date by the Raspberry, the WebSocket server and the alert broadcast, not by an administrator.
+        return ['last_seen_at', 'client_version', 'client_status', 'client_status_at', 'applied_brightness', 'token_prefix', 'alert_id', 'alert_signature'];
     }
 
     public function user(): BelongsTo

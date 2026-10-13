@@ -10,6 +10,7 @@ use App\Filament\Resources\Displays\Pages\EditDisplay;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\Alert;
 use App\Models\AuditLog;
 use App\Models\AuthorizedSender;
 use App\Models\Display;
@@ -199,9 +200,10 @@ class AuditLogTest extends TestCase
         $this->admin();
         $display = Display::factory()->create();
         $sender = AuthorizedSender::factory()->create();
+        $alert = Alert::factory()->create();
         AuditLog::query()->delete();
 
-        $display->forceFill(['last_seen_at' => now(), 'client_version' => '1.2.3', 'client_status' => ['ok' => true], 'client_status_at' => now(), 'applied_brightness' => 40])->save();
+        $display->forceFill(['last_seen_at' => now(), 'client_version' => '1.2.3', 'client_status' => ['ok' => true], 'client_status_at' => now(), 'applied_brightness' => 40, 'alert_id' => $alert->id, 'alert_signature' => '7@1791894442'])->save();
         $sender->markUsed();
         $sender->forceFill(['last_used_at' => now()])->save();
 
