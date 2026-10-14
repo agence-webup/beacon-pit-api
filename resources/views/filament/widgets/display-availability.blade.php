@@ -6,6 +6,20 @@
         $ratio <= 0.01 => 'var(--danger-500)',
         default => 'var(--warning-500)',
     };
+
+    $state = fn (?float $ratio): string => match (true) {
+        $ratio === null => 'Pas de données',
+        $ratio >= 0.99 => 'Connecté',
+        $ratio <= 0.01 => 'Hors ligne',
+        default => 'Partiellement connecté',
+    };
+
+    $legend = [
+        [0.5, 'Partiellement connecté'],
+        [1.0, 'Connecté'],
+        [0.0, 'Hors ligne'],
+        [null, 'Pas de données'],
+    ];
 @endphp
 
 <x-filament-widgets::widget wire:poll.60s>
@@ -30,7 +44,11 @@
                     @foreach ($row['buckets'] as $bucket)
                         <div
                             style="flex: 1; height: 100%; border-radius: 2px; background-color: {{ $color($bucket['ratio']) }}"
-                            title="{{ $bucket['label'] }} — {{ $bucket['ratio'] === null ? 'pas de données' : round($bucket['ratio'] * 100).' % connecté' }}"
+                            x-data
+                            x-tooltip="{
+                                content: @js($bucket['label'].' · '.$state($bucket['ratio']).($bucket['ratio'] === null ? '' : ' ('.round($bucket['ratio'] * 100).' % du temps)')),
+                                theme: $store.theme,
+                            }"
                         ></div>
                     @endforeach
                 </div>
@@ -38,6 +56,16 @@
                     {{ $row['uptime'] === null ? '—' : number_format($row['uptime'] * 100, 1, ',', ' ').' %' }}
                 </div>
             </div>
+            @if ($loop->last)
+                <div style="display: flex; flex-wrap: wrap; gap: 1rem; padding-top: 0.75rem;" class="text-xs text-gray-500 dark:text-gray-400">
+                    @foreach ($legend as [$ratio, $name])
+                        <span style="display: inline-flex; align-items: center; gap: 0.375rem;">
+                            <span style="width: 0.75rem; height: 0.75rem; border-radius: 2px; background-color: {{ $color($ratio) }}"></span>
+                            {{ $name }}
+                        </span>
+                    @endforeach
+                </div>
+            @endif
         @empty
             <p class="text-sm text-gray-500 dark:text-gray-400">Aucun panneau configuré.</p>
         @endforelse
