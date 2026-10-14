@@ -27,6 +27,14 @@ async function refreshBadges() {
     }
 }
 
+// A burst of events (a panel failing in a loop) triggers a single request.
+let pending = null;
+
+function scheduleRefresh() {
+    clearTimeout(pending);
+    pending = setTimeout(refreshBadges, 300);
+}
+
 if (config) {
     window.Pusher = Pusher;
 
@@ -43,10 +51,10 @@ if (config) {
     });
 
     echo.private('admin.navigation')
-        .listen('.badges.changed', refreshBadges);
+        .listen('.badges.changed', scheduleRefresh);
 
     // Events sent while the socket was down are lost: catch up when it comes back.
-    echo.connector.pusher.connection.bind('connected', refreshBadges);
+    echo.connector.pusher.connection.bind('connected', scheduleRefresh);
 
     window.beaconPitEcho = echo;
 }

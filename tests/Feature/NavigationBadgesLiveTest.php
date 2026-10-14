@@ -99,6 +99,15 @@ class NavigationBadgesLiveTest extends TestCase
         $this->assertTrue($error->exists);
     }
 
+    #[Test]
+    public function publishing_to_reverb_gives_up_within_seconds(): void
+    {
+        $options = config('broadcasting.connections.reverb.client_options');
+
+        $this->assertLessThanOrEqual(2, $options['timeout']);
+        $this->assertLessThanOrEqual(1, $options['connect_timeout']);
+    }
+
     // --- Channel ---
 
     #[Test]

@@ -60,6 +60,10 @@ return [
             ],
             'client_options' => [
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Publishing is synchronous, also inside the display:websocket loop that serves every panel: a Reverb
+                // that hangs must cost seconds at most, not the 30 s default.
+                'connect_timeout' => 1,
+                'timeout' => 2,
             ],
         ],
 
