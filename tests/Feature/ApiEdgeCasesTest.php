@@ -124,7 +124,7 @@ class ApiEdgeCasesTest extends TestCase
 
     #[Test]
     #[DataProvider('validPayloads')]
-    public function an_odd_body_is_refused_without_a_server_error(string $endpoint): void
+    public function an_odd_body_is_refused_without_a_server_error(string $endpoint, array $payload): void
     {
         foreach (['not json at all', '{"broken":', '[]', '[1,2,3]', '"just a string"', '123', 'null', str_repeat('[', 5000), str_repeat('{"a":', 2000)] as $body) {
             $response = $this->call('POST', "/api/{$endpoint}", [], [], [], [
