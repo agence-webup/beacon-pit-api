@@ -29,19 +29,19 @@ class AlertsTable
                     ->description(fn (Alert $record): ?string => $record->detail)
                     ->wrap()
                     ->searchable(),
-                TextColumn::make('displays.name')
+                TextColumn::make('displays.name')->visibleFrom('sm')
                     ->label('Panneaux')
                     ->state(fn (Alert $record): string => $record->all_displays ? 'Tous' : $record->displays->pluck('name')->join(', '))
                     ->wrap(),
-                TextColumn::make('sender.name')
+                TextColumn::make('sender.name')->visibleFrom('sm')
                     ->label('Origine')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('occurred_at')
+                TextColumn::make('occurred_at')->visibleFrom('sm')
                     ->label('Survenue le')
                     ->dateTime('d/m/Y H:i', config('app.display_timezone'))
                     ->sortable(),
-                TextColumn::make('resolved_at')
+                TextColumn::make('resolved_at')->visibleFrom('sm')
                     ->label('Statut')
                     ->badge()
                     ->state(fn (Alert $record): string => $record->isActive() ? 'Active' : 'Résolue')

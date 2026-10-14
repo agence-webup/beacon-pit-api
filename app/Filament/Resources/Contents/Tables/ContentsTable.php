@@ -35,13 +35,13 @@ class ContentsTable
                     ->label('Nom')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('content_type')
+                TextColumn::make('content_type')->visibleFrom('sm')
                     ->label('Type')
                     ->formatStateUsing(fn (string $state): string => ContentType::label($state))
                     ->badge()
                     ->sortable()
                     ->searchable(),
-                TextColumn::make('module')
+                TextColumn::make('module')->visibleFrom('sm')
                     ->label('Module')
                     ->state(function (Content $record): string {
                         $settings = $record->moduleSettings();
@@ -59,7 +59,7 @@ class ContentsTable
                 IconColumn::make('enabled')
                     ->label('Activé')
                     ->boolean(),
-                TextColumn::make('elements_count')
+                TextColumn::make('elements_count')->visibleFrom('sm')
                     ->label('Éléments')
                     ->counts('elements')
                     ->sortable(),
@@ -68,7 +68,7 @@ class ContentsTable
                     ->dateTime('d/m/Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
+                TextColumn::make('updated_at')->visibleFrom('sm')
                     ->label('Modifié le')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),

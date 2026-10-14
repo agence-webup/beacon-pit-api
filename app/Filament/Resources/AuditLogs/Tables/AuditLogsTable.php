@@ -24,7 +24,7 @@ class AuditLogsTable
                     ->label('Date')
                     ->dateTime('d/m/Y H:i:s', config('app.display_timezone'))
                     ->sortable(),
-                TextColumn::make('actor')
+                TextColumn::make('actor')->visibleFrom('sm')
                     ->label('Qui')
                     ->searchable(),
                 TextColumn::make('event')
@@ -33,7 +33,7 @@ class AuditLogsTable
                     ->formatStateUsing(fn (string $state): string => AuditLog::label($state))
                     ->color(fn (string $state): string => AuditLog::color($state))
                     ->sortable(),
-                TextColumn::make('subject_label')
+                TextColumn::make('subject_label')->visibleFrom('sm')
                     ->label('Sur')
                     ->formatStateUsing(fn (AuditLog $record): string => AuditPresenter::subject($record))
                     ->placeholder('—')
@@ -43,7 +43,7 @@ class AuditLogsTable
                     ->state(fn (AuditLog $record): string => self::summary($record))
                     ->wrap()
                     ->limit(120),
-                TextColumn::make('ip_address')
+                TextColumn::make('ip_address')->visibleFrom('sm')
                     ->label('Adresse IP')
                     ->placeholder('—')
                     ->searchable()
@@ -86,6 +86,7 @@ class AuditLogsTable
                     ->modalCancelActionLabel('Fermer'),
             ])
             ->recordUrl(null)
+            ->recordAction('details')
             ->emptyStateHeading('Aucune entrée')
             ->emptyStateDescription('Les actions d’administration apparaîtront ici.');
     }

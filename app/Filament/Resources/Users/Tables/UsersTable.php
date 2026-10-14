@@ -26,7 +26,7 @@ class UsersTable
                     ->label('E-mail')
                     ->searchable()
                     ->copyable(),
-                TextColumn::make('is_admin')
+                TextColumn::make('is_admin')->visibleFrom('sm')
                     ->label('Rôle')
                     ->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Administrateur' : 'Utilisateur')
@@ -36,16 +36,16 @@ class UsersTable
                     ->label('Actif')
                     ->boolean()
                     ->sortable(),
-                IconColumn::make('app_authentication_secret')
+                IconColumn::make('app_authentication_secret')->visibleFrom('sm')
                     ->label('2FA')
                     ->boolean()
                     ->visible(fn (): bool => config('auth.admin_mfa_enabled') === true)
                     ->state(fn (User $record): bool => $record->hasTwoFactorEnabled()),
-                TextColumn::make('displays_count')
+                TextColumn::make('displays_count')->visibleFrom('sm')
                     ->label('Panneaux créés')
                     ->alignEnd()
                     ->sortable(),
-                TextColumn::make('created_at')
+                TextColumn::make('created_at')->visibleFrom('sm')
                     ->label('Créé le')
                     ->dateTime('d/m/Y', config('app.display_timezone'))
                     ->sortable(),

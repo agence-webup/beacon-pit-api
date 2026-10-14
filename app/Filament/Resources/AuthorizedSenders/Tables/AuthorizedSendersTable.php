@@ -22,15 +22,15 @@ class AuthorizedSendersTable
                     ->label('Nom')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('identifier')
+                TextColumn::make('identifier')->visibleFrom('sm')
                     ->label('Identifiant')
                     ->searchable()
                     ->copyable(),
-                TextColumn::make('token_prefix')
+                TextColumn::make('token_prefix')->visibleFrom('sm')
                     ->label('Clé')
                     ->state(fn (AuthorizedSender $record): string => $record->maskedToken() ?? '—')
                     ->fontFamily('mono'),
-                TextColumn::make('token_expires_at')
+                TextColumn::make('token_expires_at')->visibleFrom('sm')
                     ->label('Expire')
                     ->state(fn (AuthorizedSender $record): string => $record->token_expires_at?->timezone(config('app.display_timezone'))->format('d/m/Y') ?? 'Jamais')
                     ->badge()
@@ -41,24 +41,24 @@ class AuthorizedSendersTable
                     })
                     ->tooltip(fn (AuthorizedSender $record): ?string => $record->tokenHasExpired() ? 'Clé expirée : refusée (401). Régénérez-la.' : ($record->tokenExpiresSoon() ? 'Clé bientôt expirée : pensez à la régénérer.' : null))
                     ->sortable(),
-                IconColumn::make('allowed_ips')
+                IconColumn::make('allowed_ips')->visibleFrom('sm')
                     ->label('IP limitées')
                     ->boolean()
                     ->state(fn (AuthorizedSender $record): bool => filled($record->allowed_ips))
                     ->tooltip(fn (AuthorizedSender $record): ?string => filled($record->allowed_ips) ? implode(', ', $record->allowed_ips) : 'Toutes les adresses'),
-                TextColumn::make('type')
+                TextColumn::make('type')->visibleFrom('sm')
                     ->label('Type')
                     ->badge()
                     ->color('gray')
                     ->formatStateUsing(fn (string $state): string => AuthorizedSender::make(['type' => $state])->typeLabel()),
-                TextColumn::make('abilities')
+                TextColumn::make('abilities')->visibleFrom('sm')
                     ->label('Autorisations')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => SenderAbility::labels()[$state] ?? $state),
                 IconColumn::make('enabled')
                     ->label('Activé')
                     ->boolean(),
-                TextColumn::make('last_used_at')
+                TextColumn::make('last_used_at')->visibleFrom('sm')
                     ->label('Dernier appel')
                     ->since()
                     ->placeholder('Jamais')

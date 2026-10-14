@@ -24,11 +24,11 @@ class PlaylistsTable
                 IconColumn::make('enabled')
                     ->label('Activée')
                     ->boolean(),
-                TextColumn::make('items_count')
+                TextColumn::make('items_count')->visibleFrom('sm')
                     ->label('Contenus')
                     ->counts('items')
                     ->sortable(),
-                TextColumn::make('updated_at')
+                TextColumn::make('updated_at')->visibleFrom('sm')
                     ->label('Modifiée le')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),

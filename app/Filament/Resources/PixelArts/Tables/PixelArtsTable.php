@@ -25,14 +25,14 @@ class PixelArtsTable
                     ->label('Nom')
                     ->placeholder('—')
                     ->searchable(),
-                TextColumn::make('source')
+                TextColumn::make('source')->visibleFrom('sm')
                     ->label('Origine')
                     ->badge()
                     ->formatStateUsing(fn (PixelArt $record): string => $record->sourceLabel())
                     ->color(fn (PixelArt $record): string => $record->isDrawnInAdmin() ? 'primary' : 'gray')
                     ->sortable(),
-                TextColumn::make('user.name')->label('Auteur')->placeholder('—'),
-                TextColumn::make('updated_at')->label('Modifié le')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('user.name')->visibleFrom('sm')->label('Auteur')->placeholder('—'),
+                TextColumn::make('updated_at')->visibleFrom('sm')->label('Modifié le')->dateTime('d/m/Y H:i')->sortable(),
             ])
             ->filters([
                 SelectFilter::make('source')

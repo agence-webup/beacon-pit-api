@@ -25,7 +25,7 @@ class DisplayEventsTable
                     ->label('Date')
                     ->dateTime('d/m/Y H:i:s', config('app.display_timezone'))
                     ->sortable(),
-                TextColumn::make('display.name')
+                TextColumn::make('display.name')->visibleFrom('sm')
                     ->label('Panneau')
                     ->sortable(),
                 TextColumn::make('type')
@@ -34,7 +34,7 @@ class DisplayEventsTable
                     ->formatStateUsing(fn (string $state): string => DisplayEvent::label($state))
                     ->color(fn (string $state): string => DisplayEvent::color($state))
                     ->sortable(),
-                TextColumn::make('content_name')
+                TextColumn::make('content_name')->visibleFrom('sm')
                     ->label('Contenu')
                     ->placeholder('—')
                     ->searchable(),

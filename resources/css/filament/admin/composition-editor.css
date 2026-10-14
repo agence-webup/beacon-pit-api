@@ -314,6 +314,11 @@ select.ce-input option {
     .ce-meta {
         grid-template-columns: 1fr;
     }
+
+    /* Keyboard shortcuts mean nothing on a touch screen. */
+    .ce-keys {
+        display: none;
+    }
 }
 
 .ce-toolbar {

@@ -31,7 +31,7 @@ class DisplayHistoriesTable
                     ->label('Affiché le')
                     ->dateTime('d/m/Y H:i:s', config('app.display_timezone'))
                     ->sortable(),
-                TextColumn::make('display.name')
+                TextColumn::make('display.name')->visibleFrom('sm')
                     ->label('Panneau')
                     ->sortable(),
                 TextColumn::make('content_name')
@@ -39,7 +39,7 @@ class DisplayHistoriesTable
                     ->description(fn (DisplayHistory $record): ?string => $record->playlist_name === null ? null : "Playlist « {$record->playlist_name} »")
                     ->placeholder('Contenu supprimé')
                     ->searchable(),
-                TextColumn::make('source')
+                TextColumn::make('source')->visibleFrom('sm')
                     ->label('Origine')
                     ->formatStateUsing(fn (string $state): string => DisplayHistory::sourceLabel($state))
                     ->badge(),

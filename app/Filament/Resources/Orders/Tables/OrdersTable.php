@@ -17,11 +17,11 @@ class OrdersTable
                     ->label('Passée le')
                     ->dateTime('d/m/Y H:i', config('app.display_timezone'))
                     ->sortable(),
-                TextColumn::make('sender.name')
+                TextColumn::make('sender.name')->visibleFrom('sm')
                     ->label('Origine')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('external_id')
+                TextColumn::make('external_id')->visibleFrom('sm')
                     ->label('Référence')
                     ->searchable()
                     ->placeholder('—')
@@ -31,7 +31,7 @@ class OrdersTable
                     ->formatStateUsing(fn (string $state, Order $record): string => number_format((float) $state, 2, ',', ' ').' '.$record->currency)
                     ->alignEnd()
                     ->sortable(),
-                TextColumn::make('items_count')
+                TextColumn::make('items_count')->visibleFrom('sm')
                     ->label('Articles')
                     ->alignEnd()
                     ->sortable(),

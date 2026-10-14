@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Actions\BroadcastActions;
+use App\Filament\Resources\Displays\DisplayResource;
 use App\Models\Display;
 use App\Models\DisplayStream;
 use Filament\Tables\Columns\TextColumn;
@@ -28,6 +29,7 @@ class DisplaysStatusTable extends TableWidget
         return $table
             ->query(fn () => Display::query()->with('stream.content', 'stream.playlist', 'stream.history', 'latestHistory.snapshot')->orderBy('name'))
             ->paginated(false)
+            ->recordUrl(fn (Display $record): string => DisplayResource::getUrl('view', ['record' => $record]))
             ->emptyStateHeading('Aucun panneau configuré')
             ->columns([
                 // The exact image last sent (an alert only while it is active); a cleared panel shows black.
@@ -40,15 +42,15 @@ class DisplaysStatusTable extends TableWidget
                     ->badge()
                     ->state(fn (Display $record): string => $record->statusLabel())
                     ->color(fn (Display $record): string => $record->statusColor()),
-                TextColumn::make('client_version')
+                TextColumn::make('client_version')->visibleFrom('sm')
                     ->label('Version')
                     ->placeholder('—')
                     ->description(fn (Display $record): ?string => $record->clientLastError()['message'] ?? null)
                     ->color(fn (Display $record): ?string => $record->clientLastError() === null ? null : 'danger'),
-                TextColumn::make('last_seen_at')
+                TextColumn::make('last_seen_at')->visibleFrom('sm')
                     ->label('Dernière activité')
                     ->state(fn (Display $record): string => $record->last_seen_at?->diffForHumans() ?? 'Jamais connecté'),
-                TextColumn::make('current_content')
+                TextColumn::make('current_content')->visibleFrom('sm')
                     ->label('Affiche')
                     ->state(function (Display $record): string {
                         $stream = $record->stream;

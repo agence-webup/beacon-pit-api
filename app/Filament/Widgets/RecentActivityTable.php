@@ -38,13 +38,13 @@ class RecentActivityTable extends TableWidget
                 TextColumn::make('created_at')
                     ->label('Heure')
                     ->dateTime('d/m H:i:s', config('app.display_timezone')),
-                TextColumn::make('display.name')->label('Panneau'),
+                TextColumn::make('display.name')->visibleFrom('sm')->label('Panneau'),
                 TextColumn::make('type')
                     ->label('Événement')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => DisplayEvent::label($state))
                     ->color(fn (string $state): string => DisplayEvent::color($state)),
-                TextColumn::make('content_name')->label('Contenu')->placeholder('—'),
+                TextColumn::make('content_name')->visibleFrom('sm')->label('Contenu')->placeholder('—'),
                 TextColumn::make('message')->label('Détail')->placeholder('—')->wrap(),
             ]);
     }

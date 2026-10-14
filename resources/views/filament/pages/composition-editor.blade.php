@@ -537,10 +537,11 @@
                     du haut.</p>
             </div>
 
-            <p class="ce-hint">Glissez les éléments, tirez les poignées pour redimensionner. Clavier : Tab pour
-                passer d’un élément à l’autre, flèches pour décaler d’un pixel (Maj : 8 pixels), Suppr pour retirer,
-                Échap pour désélectionner, Ctrl/⌘ + Z pour annuler, Ctrl/⌘ + S pour enregistrer. Les positions sont
-                relatives : changez la taille d’affichage pour voir la composition s’adapter.</p>
+            <p class="ce-hint">Glissez les éléments, tirez les poignées pour redimensionner.
+                <span class="ce-keys">Clavier : Tab pour passer d’un élément à l’autre, flèches pour décaler d’un pixel
+                    (Maj : 8 pixels), Suppr pour retirer, Échap pour désélectionner, Ctrl/⌘ + Z pour annuler,
+                    Ctrl/⌘ + S pour enregistrer.</span>
+                Les positions sont relatives : changez la taille d’affichage pour voir la composition s’adapter.</p>
             <p class="ce-hint">Pour diffuser une composition sur un panneau,
                 <a class="underline" href="{{ \App\Filament\Resources\Contents\ContentResource::getUrl('create') }}">créez
                     un contenu</a> de type « Composition » qui l’utilise.</p>

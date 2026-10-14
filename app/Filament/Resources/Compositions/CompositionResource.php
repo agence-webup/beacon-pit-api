@@ -102,14 +102,14 @@ class CompositionResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->label('Nom')->searchable()->sortable(),
-                TextColumn::make('user.name')->label('Créée par')->placeholder('—')->sortable(),
-                TextColumn::make('size')
+                TextColumn::make('user.name')->visibleFrom('sm')->label('Créée par')->placeholder('—')->sortable(),
+                TextColumn::make('size')->visibleFrom('sm')
                     ->label('Taille')
                     ->state(fn (Composition $record): string => "{$record->ref_width} × {$record->ref_height}"),
-                TextColumn::make('widget_count')
+                TextColumn::make('widget_count')->visibleFrom('sm')
                     ->label('Éléments')
                     ->state(fn (Composition $record): int => count($record->widgets)),
-                TextColumn::make('updated_at')->label('Modifiée le')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('updated_at')->visibleFrom('sm')->label('Modifiée le')->dateTime('d/m/Y H:i')->sortable(),
             ])
             ->defaultSort('updated_at', 'desc')
             ->recordUrl(fn (Composition $record): string => static::getUrl('view', ['record' => $record]))
