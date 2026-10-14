@@ -11,6 +11,24 @@ class CreatePixelArt extends CreateRecord
     protected static string $resource = PixelArtResource::class;
 
     /**
+     * Starts from a copy of the drawing given in `?duplicate=`, without storing anything until the form is saved.
+     */
+    protected function fillForm(): void
+    {
+        $source = PixelArt::query()->find(request()->integer('duplicate'));
+
+        if ($source === null) {
+            parent::fillForm();
+
+            return;
+        }
+
+        $this->callHook('beforeFill');
+        $this->form->fill($source->duplicateFormState());
+        $this->callHook('afterFill');
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

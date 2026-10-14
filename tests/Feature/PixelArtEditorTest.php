@@ -46,16 +46,16 @@ class PixelArtEditorTest extends TestCase
     }
 
     #[Test]
-    public function the_list_shows_both_origins_and_filters_on_them(): void
+    public function the_list_defaults_to_admin_drawings_and_can_show_the_website_ones(): void
     {
         $website = PixelArt::factory()->create();
         $admin = PixelArt::factory()->drawnInAdmin()->create();
 
         Livewire::test(ListPixelArts::class)
-            ->assertCanSeeTableRecords([$website, $admin])
-            ->filterTable('source', PixelArt::SourceAdmin)
             ->assertCanSeeTableRecords([$admin])
             ->assertCanNotSeeTableRecords([$website])
+            ->removeTableFilter('source')
+            ->assertCanSeeTableRecords([$website, $admin])
             ->filterTable('source', PixelArt::SourceWebsite)
             ->assertCanSeeTableRecords([$website])
             ->assertCanNotSeeTableRecords([$admin]);
@@ -150,12 +150,19 @@ class PixelArtEditorTest extends TestCase
         $website = PixelArt::factory()->create(['pixels' => [[4, 4, '#0000FF']]]);
 
         Livewire::test(ViewPixelArt::class, ['record' => $website->getRouteKey()])
-            ->callAction('duplicate');
+            ->assertActionHasUrl('duplicate', PixelArtResource::getUrl('create', ['duplicate' => $website->id]));
+
+        $this->assertSame(0, PixelArt::query()->where('source', PixelArt::SourceAdmin)->count());
+
+        Livewire::withQueryParams(['duplicate' => $website->id])
+            ->test(CreatePixelArt::class)
+            ->assertSchemaStateSet(['name' => 'Copie du dessin du site', 'pixels' => [[4, 4, '#0000FF']]])
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $copy = PixelArt::query()->where('source', PixelArt::SourceAdmin)->sole();
 
         $this->assertSame([[4, 4, '#0000FF']], $copy->pixels);
-        $this->assertSame('Copie du dessin du site', $copy->name);
         $this->assertSame($this->user->id, $copy->user_id);
         $this->assertTrue($this->user->can('update', $copy));
         $this->assertSame([[4, 4, '#0000FF']], $website->fresh()->pixels);

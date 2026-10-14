@@ -99,18 +99,15 @@ class PixelArt extends Model
     }
 
     /**
-     * A copy owned by the given user, ready to be edited whatever the origin of this drawing.
+     * The form state of an editable copy of this drawing, whatever its origin; nothing is stored until it is saved.
+     *
+     * @return array{name: string, pixels: list<array{0: int, 1: int, 2: string}>}
      */
-    public function duplicateFor(User $user): self
+    public function duplicateFormState(): array
     {
         $name = $this->name === null ? 'Copie du dessin du site' : 'Copie de '.$this->name;
 
-        return self::query()->create([
-            'source' => self::SourceAdmin,
-            'name' => mb_substr($name, 0, 100),
-            'user_id' => $user->id,
-            'pixels' => $this->pixels,
-        ]);
+        return ['name' => mb_substr($name, 0, 100), 'pixels' => $this->pixels];
     }
 
     /**

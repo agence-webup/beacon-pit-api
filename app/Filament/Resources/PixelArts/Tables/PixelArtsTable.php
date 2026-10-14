@@ -40,7 +40,8 @@ class PixelArtsTable
                     ->options([
                         PixelArt::SourceWebsite => 'Site',
                         PixelArt::SourceAdmin => 'Admin',
-                    ]),
+                    ])
+                    ->default(PixelArt::SourceAdmin),
             ])
             ->defaultSort('updated_at', 'desc')
             ->recordUrl(fn (PixelArt $record): string => PixelArtResource::getUrl('view', ['record' => $record]))
@@ -64,11 +65,7 @@ class PixelArtsTable
             ->label('Dupliquer pour modifier')
             ->icon(Heroicon::OutlinedDocumentDuplicate)
             ->visible(fn (): bool => auth()->user()->can('create', PixelArt::class))
-            ->action(function (PixelArt $record) {
-                $copy = $record->duplicateFor(auth()->user());
-
-                return redirect(PixelArtResource::getUrl('edit', ['record' => $copy]));
-            });
+            ->url(fn (PixelArt $record): string => PixelArtResource::getUrl('create', ['duplicate' => $record->id]));
     }
 
     /**
