@@ -565,8 +565,6 @@
                 <p class="ce-hint" x-show="!sel">Sélectionnez un élément sur le canevas ou dans les calques.</p>
                 <template x-if="sel">
                     <div class="ce-stack">
-                        <strong x-text="label(sel)"></strong>
-
                         <template x-if="sel.kind === 'text'">
                             <div class="ce-stack">
                                 <label class="ce-field">Texte
@@ -597,20 +595,20 @@
                             </div>
                         </template>
 
-                        <label class="ce-field" x-show="sel.kind !== 'module'">Couleur
+                        <div class="ce-field" x-show="sel.kind !== 'module'">
                             <div class="ce-actions">
                                 <input type="color" x-bind:value="sel.color.slice(0, 7)"
                                     x-on:input="field('color', $event.target.value + sel.color.slice(7))"
                                     class="ce-swatch" aria-label="Choisir la couleur">
                                 <x-filament::input.wrapper class="ce-grow"><x-filament::input type="text"
-                                        placeholder="#RRGGBB ou #RRGGBBAA" maxlength="9"
+                                        placeholder="#RRGGBB ou #RRGGBBAA" maxlength="9" aria-label="Code couleur"
                                         x-bind:value="sel.color.toUpperCase()"
                                         x-on:change="/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/.test($event.target.value.trim())
                                         ? field('color', $event.target.value.trim())
                                         : $event.target.value = sel.color.toUpperCase()" /></x-filament::input.wrapper>
                             </div>
-                            <span class="ce-hint">{{ \App\Filament\Resources\Contents\Schemas\ModuleParameterFields::ColorHelp }}</span>
-                        </label>
+                            <span class="ce-hint">Format #RRGGBB ou #RRGGBBAA.</span>
+                        </div>
 
                         <template x-if="sel.kind === 'module'">
                             <div class="ce-stack">
