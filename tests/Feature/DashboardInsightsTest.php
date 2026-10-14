@@ -52,13 +52,17 @@ class DashboardInsightsTest extends TestCase
     }
 
     #[Test]
-    public function the_alerts_widget_is_hidden_without_active_alert(): void
+    public function the_alerts_widget_stays_on_the_page_but_is_hidden_without_active_alert(): void
     {
-        $this->assertFalse(ActiveAlertsTable::canView());
+        $this->assertTrue(ActiveAlertsTable::canView());
+        $this->get('/admin')->assertOk()->assertSeeLivewire(ActiveAlertsTable::class);
+
+        $this->assertFalse(Livewire::test(ActiveAlertsTable::class)->instance()->hasActiveAlerts());
+        Livewire::test(ActiveAlertsTable::class)->assertSeeHtml('wire:poll.10s');
 
         Alert::factory()->create();
 
-        $this->assertTrue(ActiveAlertsTable::canView());
+        $this->assertTrue(Livewire::test(ActiveAlertsTable::class)->instance()->hasActiveAlerts());
     }
 
     #[Test]

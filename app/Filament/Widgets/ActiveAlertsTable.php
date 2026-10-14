@@ -12,7 +12,8 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
 /**
- * Alerts raised by the senders and not resolved yet, the most severe first. Hidden when there is none.
+ * Alerts raised by the senders and not resolved yet, the most severe first. Hidden when there is none: the widget
+ * stays on the page (and keeps polling) so that a first alert shows up without reloading the dashboard.
  */
 class ActiveAlertsTable extends TableWidget
 {
@@ -24,7 +25,9 @@ class ActiveAlertsTable extends TableWidget
 
     protected ?string $pollingInterval = '10s';
 
-    public static function canView(): bool
+    protected string $view = 'filament.widgets.active-alerts';
+
+    public function hasActiveAlerts(): bool
     {
         return Alert::query()->active()->exists();
     }
