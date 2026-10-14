@@ -126,6 +126,16 @@ Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défau
 
 Côté Pi (développement), `LARAVEL_WS_URL` doit pointer vers `ws://<ip-du-mac>:8080/ws`. Si le Pi affiche `socket hang up` / `code 1006`, vérifier que le service `display-websocket` tourne (`sail ps`). Checklist complète (SSH, Cursor, dépannage) : README de `beaconpit-node`.
 
+## Compteurs du menu en temps réel (Laravel Reverb)
+
+Les compteurs du menu (**Alertes**, **Journal des diffusions**) se mettent à jour sans recharger la page. Quand une alerte est créée, résolue ou supprimée, ou qu'une erreur de panneau est enregistrée, un observer (`NavigationBadgeObserver`) diffuse l'événement `NavigationBadgesChanged` sur le canal privé `admin.navigation` de **Laravel Reverb** (service Docker `reverb`, port **8081** en développement). Il ne contient aucune donnée : la page demande ensuite les compteurs à `/admin/navigation-badges`, filtrés selon ce que l'utilisateur peut voir. À la reconnexion de la page, elle se remet à jour seule. Reverb ne sert **qu'à l'admin** : les panneaux gardent le serveur `display:websocket`.
+
+- Si Reverb est arrêté, rien ne casse (l'échec est journalisé en avertissement) ; le menu se met à jour au prochain chargement de page.
+- Les erreurs du journal sortent du compteur au bout de 24 h sans événement : le menu se corrige alors au prochain chargement.
+- `BROADCAST_CONNECTION=reverb` active la fonction (sinon, aucun script chargé, comportement d'avant). Après un changement de `.env` : `./vendor/bin/sail restart reverb`.
+- Les `REVERB_APP_*` se génèrent (`openssl rand -hex 16`) ; `REVERB_HOST`/`REVERB_PORT` sont l'adresse où Laravel publie (réseau privé), `REVERB_CLIENT_*` celle où le navigateur se connecte. En production, Caddy relaie `wss://<domaine>/app` vers le service `reverb` (port 443, aucun port publié) et la politique CSP n'a rien à ajouter ; en développement, elle autorise `ws://localhost:8081`.
+- Le client (`resources/js/admin-live.js`) est compilé par Vite : `npm run build` après modification.
+
 Pour afficher un contenu, utiliser l'admin : l'action **Diffuser** (page ou liste d'un display, page ou liste d'un contenu) (avec une durée optionnelle ; équivalent de `display:send`, voir « Note pour le dev ») ; **Effacer le panneau** (page d'un display) le remet au noir.
 
 **Playlists :** l'action **Diffuser** existe aussi sur une playlist (et « Diffuser une playlist » sur un display). Les items défilent dans l'ordre, chacun pendant sa durée, en boucle ; les items désactivés ou dont le contenu est désactivé ou supprimé sont sautés, et le panneau est effacé si plus rien n'est jouable. Les contenus dynamiques (horloge, météo) se rafraîchissent pendant leur item. Une durée donnée à la playlist la rend temporaire, comme pour un contenu : à la fin, le panneau reprend ce qu'elle recouvrait, et une playlist interrompue par un contenu temporaire reprend sur l'item en cours. Chaque item entre avec sa **transition** : *Statique* (d'un coup), *Fondu* ou *Glissement* (direction au choix, gauche par défaut). Sa durée se règle en millisecondes, de 150 à 2000 ms (vide = 500 ms). C'est le Raspberry qui anime (voir ci-dessous). **Playlists programmées :** les affectations d'un display (`DisplayPlaylist`, onglet Playlists du display) démarrent seules, sans commande. Parmi celles qui sont valables à l'instant (activées, dans leur plage de dates, playlist activée et jouable), la plus haute priorité gagne, et à égalité la plus récente. La plage de dates est suivie à la seconde : à son début la playlist démarre ou remplace une moins prioritaire, à sa fin le panneau passe à la suivante ou s'efface. Un affichage manuel (admin ou `display:send`) passe toujours par-dessus la playlist programmée et reste tant qu'on ne le retire pas ; avec « Effacer le panneau », ou à la fin d'un affichage temporaire, la playlist programmée reprend (depuis son premier item) sans écran noir intermédiaire.
@@ -206,6 +216,10 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `DISPLAY_WS_HANDSHAKE_TIMEOUT`, `DISPLAY_WS_AUTH_TIMEOUT` | Secondes laissées pour envoyer la requête d'upgrade (5) puis pour s'authentifier (10) ; au-delà, le socket est fermé |
 | `DISPLAY_WS_MAX_AUTH_FAILURES`, `DISPLAY_WS_AUTH_FAILURE_WINDOW`, `DISPLAY_WS_BAN_SECONDS` | Une adresse qui envoie 5 identifiants refusés en 60 s est bannie 300 s (journal : « address banned »). Un Pi mal configuré est donc banni quelques minutes : corriger son `.env` puis attendre la fin du bannissement ou redémarrer `display-websocket` |
 | `DISPLAY_WS_TRUSTED_PROXIES` | Adresses ou plages CIDR (séparées par des virgules) du reverse proxy, ex. `172.16.0.0/12`. Derrière lui, le bannissement vise le vrai client (dernière entrée de `X-Forwarded-For`) et non le proxy ; à renseigner, sinon un Pi fautif bannirait tous les panneaux |
+| `BROADCAST_CONNECTION`, `REVERB_APP_ID` / `REVERB_APP_KEY` / `REVERB_APP_SECRET` | Compteurs du menu en temps réel : `reverb` pour l'activer et les identifiants de l'application Reverb |
+| `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | Où Laravel publie les événements (`reverb`, `8081`, `http` sur le réseau Docker) |
+| `REVERB_SERVER_HOST` / `REVERB_SERVER_PORT` | Écoute du serveur Reverb (`0.0.0.0`, `8081`) |
+| `REVERB_CLIENT_HOST` / `REVERB_CLIENT_PORT` / `REVERB_CLIENT_SCHEME` | Où le navigateur se connecte (hôte vide = celui de la page ; `8081`/`http` en développement, `443`/`https` en production) |
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
 | `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
 | `DISPLAY_EVENT_RETENTION_DAYS` | Conservation du journal des diffusions (30 jours) |
@@ -272,6 +286,7 @@ docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom No
 ```
 
 - **`web`** : FrankenPHP (Caddy + PHP) sert l'admin et l'API et obtient seul le certificat TLS pour `APP_DOMAIN` ; c'est le **seul** conteneur joignable (ports 80 et 443, modifiables avec `HTTP_PORT` et `HTTPS_PORT` pour un essai à côté d'un autre service). Il relaie `wss://<domaine>/ws` vers `websocket`.
+- **`reverb`** : serveur Laravel Reverb (compteurs du menu en temps réel), joint par `web` seulement : Caddy relaie `wss://<domaine>/app` vers lui. Les `REVERB_*` sont à renseigner dans `.env` (modèle : `.env.production.example`).
 - **`websocket`** et **`scheduler`** : la même image avec une autre commande ; aucun port publié.
 - **`mysql`** et **`redis`** : aucun port publié, mots de passe obligatoires (le démarrage échoue s'ils manquent), sur un réseau privé sans route vers Internet.
 - Conteneurs applicatifs en lecture seule, sans capacités Linux superflues ni nouveaux privilèges ; les données vivent dans des volumes nommés (`mysql-data`, `redis-data`, `storage`, `caddy-data`).

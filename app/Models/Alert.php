@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\NavigationBadgeObserver;
 use App\Support\AlertLevel;
 use App\Support\Display\DisplayBlink;
 use App\Support\Settings\Settings;
 use Database\Factories\AlertFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * It targets the displays its sender named (`displays`), or every display when `all_displays` is set.
  */
 #[Fillable(['authorized_sender_id', 'external_id', 'level', 'behavior', 'title', 'detail', 'all_displays', 'occurred_at', 'resolved_at'])]
+#[ObservedBy(NavigationBadgeObserver::class)]
 class Alert extends Model
 {
     /** @use HasFactory<AlertFactory> */

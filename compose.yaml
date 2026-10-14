@@ -25,6 +25,22 @@ services:
             - mysql
             - redis
             - mailpit
+    reverb:
+        image: 'sail-8.5/app'
+        # Live counters of the admin menu (browsers connect here). Restart it after changing .env: sail restart reverb
+        command: ['php', '/var/www/html/artisan', 'reverb:start', '--no-interaction']
+        restart: unless-stopped
+        ports:
+            - '${REVERB_SERVER_PORT:-8081}:${REVERB_SERVER_PORT:-8081}'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            - redis
     display-websocket:
         image: 'sail-8.5/app'
         # Raspberry panels connect here. Restart it after changing PHP code: sail restart display-websocket

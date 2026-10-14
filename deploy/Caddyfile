@@ -1,6 +1,6 @@
 # Web server of the production image (FrankenPHP = Caddy + PHP). It gets and renews the TLS certificate by itself.
 # Panels connect to wss://{$APP_DOMAIN}/ws, the admin and the API use https://{$APP_DOMAIN}.
-# The WebSocket server is only reachable from this container, on the private Docker network.
+# The WebSocket servers (panels, Reverb) are only reachable from this container, on the private Docker network.
 {
 	frankenphp
 	# Do not phone home.
@@ -22,6 +22,10 @@
 
 	@display_ws path /ws
 	reverse_proxy @display_ws websocket:8080
+
+	# Reverb (live counters of the admin menu): the browser opens wss://{$APP_DOMAIN}/app.
+	@reverb path /app /app/*
+	reverse_proxy @reverb reverb:8081
 
 	php_server
 }

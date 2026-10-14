@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Support\Filament\BeaconPitNavigationGroup;
 use App\Support\Filament\InitialsAvatarProvider;
+use App\Support\Filament\NavigationBadges;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -20,6 +21,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -47,6 +49,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationGroups(BeaconPitNavigationGroup::class)
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.tokens.reveal')->render())
+            // Live counters of the menu (Laravel Reverb), only when broadcasting is on.
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => config('broadcasting.default') === 'reverb' ? view('filament.navigation.live')->render() : '')
+            ->authenticatedRoutes(fn () => Route::get('navigation-badges', fn () => response()->json(NavigationBadges::render()))->name('navigation-badges'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')

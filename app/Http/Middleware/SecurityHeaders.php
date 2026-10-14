@@ -58,6 +58,24 @@ class SecurityHeaders
             return;
         }
 
-        $response->headers->set($mode === 'report-only' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy', self::Policy);
+        $response->headers->set($mode === 'report-only' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy', $this->policy());
+    }
+
+    /**
+     * Reverb listens on its own port in development: `'self'` does not cover that origin, so it is named.
+     * Behind the reverse proxy (production) the socket shares the page's origin and nothing is added.
+     */
+    private function policy(): string
+    {
+        $client = config('broadcasting.browser');
+
+        if (config('broadcasting.default') !== 'reverb' || (int) $client['port'] === 443 || (int) $client['port'] === 80) {
+            return self::Policy;
+        }
+
+        $host = $client['host'] ?: request()->getHost();
+        $scheme = $client['scheme'] === 'https' ? 'wss' : 'ws';
+
+        return str_replace("connect-src 'self'", "connect-src 'self' {$scheme}://{$host}:{$client['port']}", self::Policy);
     }
 }

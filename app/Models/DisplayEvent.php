@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Observers\NavigationBadgeObserver;
 use App\Support\Settings\Settings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * the WebSocket link, which the dashboard feed leaves out.
  */
 #[Fillable(['display_id', 'type', 'content_name', 'message', 'display_history_id', 'created_at'])]
+#[ObservedBy(NavigationBadgeObserver::class)]
 class DisplayEvent extends Model
 {
     use MassPrunable;
