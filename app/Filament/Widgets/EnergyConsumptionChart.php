@@ -66,13 +66,15 @@ class EnergyConsumptionChart extends ChartWidget
 
         foreach (array_keys($perLocation = $series->perLocation()) as $index => $location) {
             $color = self::Colors[$index % count(self::Colors)];
+            // A line needs two points: a place with a single value on the period is drawn as a dot, or it would not show.
+            $isSinglePoint = count(array_filter($perLocation[$location], fn (?float $value): bool => $value !== null)) === 1;
             $datasets[] = [
                 'label' => $location,
                 'data' => $perLocation[$location],
                 'borderColor' => $color,
                 'backgroundColor' => $color.'22',
                 'tension' => 0.3,
-                'pointRadius' => 0,
+                'pointRadius' => $isSinglePoint ? 4 : 0,
                 'spanGaps' => true,
             ];
         }

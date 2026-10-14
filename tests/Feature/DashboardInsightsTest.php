@@ -196,6 +196,21 @@ class DashboardInsightsTest extends TestCase
     }
 
     #[Test]
+    public function a_place_with_a_single_value_is_drawn_as_a_dot(): void
+    {
+        $this->sample('Cuisine', 'instant', 500, 'W', now()->subMinutes(5));
+        $this->sample('Salon', 'instant', 1000, 'W', now()->subHours(3));
+        $this->sample('Salon', 'instant', 2000, 'W', now()->subMinutes(5));
+
+        $widget = Livewire::test(EnergyConsumptionChart::class)->instance();
+        $data = (new \ReflectionMethod($widget, 'getData'))->invoke($widget);
+        $radius = collect($data['datasets'])->pluck('pointRadius', 'label');
+
+        $this->assertSame(4, $radius['Cuisine']);
+        $this->assertSame(0, $radius['Salon']);
+    }
+
+    #[Test]
     public function the_energy_widgets_are_hidden_without_any_reading(): void
     {
         $this->assertFalse(EnergyStatsOverview::canView());
