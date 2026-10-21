@@ -104,7 +104,7 @@ Les autres comptes se créent ensuite depuis l'admin (Système → Utilisateurs)
 
 1. Admin → **Displays** → créer le display (son `identifier`, ex. `panel-64x32`).
 2. Page d'édition du display → bloc **Connexion** → **Générer un token** (ou le token affiché à la création). Il n'est affiché qu'une fois : le copier.
-3. Le coller dans le `.env` **du Raspberry** (`DISPLAY_IDENTIFIER`, `DISPLAY_TOKEN`, `LARAVEL_WS_URL=ws://<ip-du-mac>:8080/ws`), en SSH avec `nano ~/beaconpit-node/.env`. Pas-à-pas complet (SSH, copie du projet, `.env`, service) : [`beaconpit-node/README.md`](../beaconpit-node/README.md#installation-sur-le-raspberry-une-seule-fois).
+3. Le coller dans le `.env` **du Raspberry** (`DISPLAY_IDENTIFIER`, `DISPLAY_TOKEN`, `LARAVEL_WS_URL=ws://<ip-du-mac>:8080/ws`), en SSH avec `nano ~/beaconpit-node/.env`. Pas-à-pas complet (SSH, copie du projet, `.env`, service) : [`beacon-pit-node/README.md`](../beacon-pit-node/README.md#installation-sur-le-raspberry-une-seule-fois).
 
 Cette clé est propre à un panneau. Les clés des systèmes externes (revendeurs, domotique…) sont d'une autre nature : voir [`docs/api-reference.md`](docs/api-reference.md).
 

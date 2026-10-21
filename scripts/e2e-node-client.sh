@@ -15,7 +15,7 @@ set -uo pipefail
 
 if [ "${1:-}" != "--inside" ]; then
     cd "$(dirname "$0")/.."
-    NODE_DIR="${BEACONPIT_NODE_DIR:-../beaconpit-node}"
+    NODE_DIR="${BEACONPIT_NODE_DIR:-../beacon-pit-node}"
 
     [ -f "$NODE_DIR/src/index.js" ] || { echo "beaconpit-node not found at $NODE_DIR (set BEACONPIT_NODE_DIR)"; exit 2; }
     [ -d "$NODE_DIR/node_modules/ws" ] || { echo "Run npm install in $NODE_DIR first"; exit 2; }

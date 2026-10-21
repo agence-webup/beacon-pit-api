@@ -2,7 +2,7 @@
 
 Ce document décrit ce que le **Raspberry** (client Node.js, dépôt `beaconpit-node`) et le **serveur Laravel** s'échangent. Il s'adresse à ceux qui écrivent ou testent un client de panneau. Les systèmes externes (boutique, domotique…) n'ont rien à voir ici : ils utilisent l'API HTTP décrite dans [`api-reference.md`](api-reference.md).
 
-Le contrat est implémenté des deux côtés : serveur dans `app/Support/Display/` (`DisplayWebSocketSession`, `DisplayPayload`), client dans `beaconpit-node/src/`. La version décrite est `protocol_version: 1`.
+Le contrat est implémenté des deux côtés : serveur dans `app/Support/Display/` (`DisplayWebSocketSession`, `DisplayPayload`), client dans `beacon-pit-node/src/`. La version décrite est `protocol_version: 1`.
 
 ## Connexion
 
@@ -235,6 +235,6 @@ Si la liaison est perdue plus de `OFFLINE_BLANK_DELAY_SECONDS` (120 s par défau
 
 ## Tester sans Laravel
 
-Le client Node expose, **en développement uniquement** (`HTTP_ENABLED=true`, refusé en production), un point d'entrée local `POST http://127.0.0.1:3000/display` qui prend le même corps qu'un message `display` et répond `{"type":"display.ack","id":"…"}` (`200`) ou `{"type":"error","message":"…"}` (`400`). Voir `beaconpit-node/docs/postman-display.md`.
+Le client Node expose, **en développement uniquement** (`HTTP_ENABLED=true`, refusé en production), un point d'entrée local `POST http://127.0.0.1:3000/display` qui prend le même corps qu'un message `display` et répond `{"type":"display.ack","id":"…"}` (`200`) ou `{"type":"error","message":"…"}` (`400`). Voir `beacon-pit-node/docs/postman-display.md`.
 
 Côté serveur, `./vendor/bin/sail artisan display:send <identifiant> <contenu> [--duration=15]` envoie un contenu à un panneau connecté. Le test de bout en bout avec le vrai client Node : `./scripts/e2e-node-client.sh` (voir le README).
