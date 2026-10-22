@@ -9,6 +9,7 @@ use App\Models\DisplayHistory;
 use App\Support\AlertLevel;
 use App\Support\ContentType;
 use App\Support\Preview\ModulePreview;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -43,13 +44,17 @@ final class DisplayAlertOverlay
         $moment = $at ?? now();
         $alerts = Alert::query()->active()->with('displays:id')->get();
 
-        if ($alerts->isEmpty() && ! Display::query()->whereNotNull('alert_id')->exists()) {
+        // An alert deleted from the database takes `alert_id` with it (null on delete) but not the signature: a
+        // display holding either one still shows an alert picture and must be brought back.
+        $showingAlert = fn (Builder $query): Builder => $query->whereNotNull('alert_id')->orWhereNotNull('alert_signature');
+
+        if ($alerts->isEmpty() && ! Display::query()->where($showingAlert)->exists()) {
             return 0;
         }
 
         $queued = 0;
 
-        foreach (Display::query()->where('enabled', true)->orWhereNotNull('alert_id')->get() as $display) {
+        foreach (Display::query()->where('enabled', true)->orWhere($showingAlert)->get() as $display) {
             $top = $this->topAlert($alerts, $display);
             $queued += $top === null ? $this->restore($display, $moment) : $this->show($display, $top);
         }

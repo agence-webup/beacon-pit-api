@@ -131,6 +131,28 @@ class DisplayAlertOverlayTest extends TestCase
     }
 
     #[Test]
+    public function the_normal_display_comes_back_when_the_alert_is_deleted_from_the_database(): void
+    {
+        $original = app(DisplayBroadcaster::class)->show($this->display, $this->content('A'));
+        $this->settle();
+        $alert = Alert::factory()->create();
+        $overlay = app(DisplayAlertOverlay::class);
+        $overlay->tick();
+        $this->settle();
+
+        $alert->delete();
+
+        $this->assertSame(1, $overlay->tick());
+
+        $frame = DisplayFrame::query()->where('status', DisplayFrame::Pending)->sole();
+        $this->assertSame('DISPLAY', $frame->payload['mode']);
+        $this->assertSame($original['pixels'], $frame->payload['pixels']);
+        $this->assertNull($this->display->fresh()->alert_id);
+        $this->assertNull($this->display->fresh()->alert_signature);
+        $this->assertSame(0, $overlay->tick());
+    }
+
+    #[Test]
     public function the_content_chosen_during_the_alert_is_what_comes_back(): void
     {
         $broadcaster = app(DisplayBroadcaster::class);
