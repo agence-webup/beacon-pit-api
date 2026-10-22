@@ -97,7 +97,7 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
 
         $this->assertSame('21C', $registry->resolve('weather.temperature', '{value}C', $at));
-        $this->assertSame('RAIN', $registry->resolve('weather.conditions', '{value}', $at));
+        $this->assertSame('PLUIE', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertSame('55%', $registry->resolve('weather.humidity', '{value}%', $at));
         $this->assertSame('18KMH', $registry->resolve('weather.wind', '{value}KMH', $at));
         $this->assertSame('UV6', $registry->resolve('weather.uv', 'UV{value}', $at));
@@ -139,7 +139,7 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
 
         $this->assertSame('18C', $registry->resolve('weather.temperature', '{value}C', $at));
-        $this->assertSame('CLOUDS', $registry->resolve('weather.conditions', '{value}', $at));
+        $this->assertSame('NUAGEUX', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertNotEmpty($preview->litPixels());
 
         Http::assertSentCount(2);
@@ -170,6 +170,32 @@ class WeatherModuleOpenWeatherTest extends TestCase
         app(PanelPreview::class)->renderContent($synced);
 
         Http::assertSent(fn (Request $request): bool => ($request->data()['q'] ?? null) === 'Lyon,FR');
+    }
+
+    #[Test]
+    public function conditions_are_shown_in_the_application_language_within_the_panel_width(): void
+    {
+        $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
+        $registry = app(PreviewSourceRegistry::class);
+        $main = '';
+
+        Http::fake(['api.openweathermap.org/data/2.5/weather*' => function () use (&$main) {
+            return Http::response([
+                'name' => 'Troyes',
+                'main' => ['temp' => 20.0, 'humidity' => 50],
+                'weather' => [['main' => $main]],
+            ]);
+        }]);
+
+        foreach ([
+            'Thunderstorm' => 'ORAGE',
+            'Clear' => 'DEGAGE',
+            'Somethingnew' => 'SOMETHINGN',
+        ] as $main => $label) {
+            Cache::flush();
+
+            $this->assertSame($label, $registry->resolve('weather.conditions', '{value}', $at));
+        }
     }
 
     #[Test]
