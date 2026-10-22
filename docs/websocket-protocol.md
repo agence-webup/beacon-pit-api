@@ -11,7 +11,7 @@ Le contrat est implémenté des deux côtés : serveur dans `app/Support/Display
 | URL | `wss://<domaine>/ws` en production, `ws://<ip>:8080/ws` en développement |
 | Port et chemin | `DISPLAY_WS_PORT` (8080) et `DISPLAY_WS_PATH` (`/ws`) |
 | Format | Trames **texte** contenant un objet JSON |
-| Qui initie | Le Raspberry (il se reconnecte seul après une coupure) |
+| Qui initie | Le Raspberry (il se reconnecte seul après une coupure : 3 s, puis 30 s doublant jusqu'à 10 min après un refus `Unauthorized`, pour ne pas être banni) |
 
 En production le chiffrement est obligatoire : le jeton circule dans le message `hello`, et le client Node refuse `ws://` quand `NODE_ENV=production`.
 
@@ -24,6 +24,9 @@ En production le chiffrement est obligatoire : le jeton circule dans le message 
 | Ping applicatif du serveur | toutes les 30 s (`DISPLAY_WS_PING_INTERVAL`) |
 | Connexions simultanées | 256 au plus ; 10 par adresse IP tant qu'elles ne sont pas authentifiées |
 | Bannissement | 5 `hello` refusés en 60 s : l'adresse est refusée 5 minutes |
+| Connexion muette | Un socket authentifié qui n'envoie rien pendant 3 intervalles de ping (90 s) est fermé : une liaison à moitié morte (Wi-Fi coupé sans fermeture TCP) ne reste pas ouverte à côté de sa remplaçante |
+| Même panneau, deux sockets | Quand un panneau se reconnecte, son ancien socket est fermé ; seul le dernier reçoit les messages |
+| Taille côté Pi | Le client Node refuse un message de plus de 1 Mio et un `display` de plus de `width × height` pixels (`Too many pixels`) |
 
 Une erreur d'authentification est suivie de la fermeture de la connexion par le serveur. Les champs inconnus sont ignorés (le protocole peut évoluer sans casser un ancien client).
 

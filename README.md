@@ -115,7 +115,7 @@ Le Raspberry se connecte à Laravel en WebSocket (port `DISPLAY_WS_PORT`, défau
 | Service | Rôle |
 | --- | --- |
 | `display-websocket` | `artisan display:websocket` : accepte les Raspberry et envoie les trames. Le processus garde le code en mémoire : `./vendor/bin/sail restart display-websocket` après une modification PHP. |
-| `scheduler` | `artisan schedule:work` : tâches planifiées (purge quotidienne du journal des diffusions, de l'historique, des alertes résolues et des relevés). |
+| `scheduler` | `artisan schedule:work` : tâches planifiées (purge quotidienne du journal des diffusions, de l'historique, des alertes résolues et des relevés ; purge **horaire** des trames d'affichage `display_frames` : traitées depuis plus d'1 h, ou en attente depuis plus d'1 jour). |
 
 ```bash
 ./vendor/bin/sail up -d
@@ -147,7 +147,7 @@ Chaque display garde un **état voulu** (table `display_streams`) que le process
 - un contenu temporaire redonne la main au contenu qu'il recouvrait à la fin de sa durée, ou efface le panneau s'il n'y en avait pas ;
 - désactiver ou supprimer le contenu affiché efface le panneau ;
 - à la reconnexion du Raspberry, l'état voulu est renvoyé ;
-- les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`.
+- les contenus dynamiques (horloge, météo) se rafraîchissent selon `DynamicDisplayRefresh`. Un rafraîchissement qui donne la **même image** que la dernière envoyée n'est ni mis en file, ni stocké, ni envoyé au panneau (une horloge `H:i` n'envoie qu'une trame par minute).
 
 
 ### Utilisateurs et droits
@@ -221,7 +221,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `REVERB_SERVER_HOST` / `REVERB_SERVER_PORT` | Écoute du serveur Reverb (`0.0.0.0`, `8081`) |
 | `REVERB_CLIENT_HOST` / `REVERB_CLIENT_PORT` / `REVERB_CLIENT_SCHEME` | Où le navigateur se connecte (hôte vide = celui de la page ; `8081`/`http` en développement, `443`/`https` en production) |
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
-| `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`… | Météo (modules météo) |
+| `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`, `OPENWEATHER_TIMEOUT_SECONDS` | Météo (modules météo) : résultat gardé 10 min, délai d'attente de 3 s par appel. Un échec (clé invalide, quota, réseau) est mémorisé **60 s** : OpenWeather n'est pas rappelé à chaque rendu, car un appel bloquant gèlerait le serveur WebSocket de tous les panneaux |
 | `DISPLAY_EVENT_RETENTION_DAYS` | Conservation du journal des diffusions (30 jours) |
 | `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
 | `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |
