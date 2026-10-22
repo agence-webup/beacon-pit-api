@@ -43,12 +43,6 @@ final class OpenWeatherPreviewSources
                 'weather.wind',
                 fn (OpenWeatherCurrent $current): string => (string) (int) round($current->windSpeedMetersPerSecond * 3.6),
             ),
-            $this->source(
-                'weather.uv',
-                fn (OpenWeatherCurrent $current): string => $current->uvIndex !== null
-                    ? (string) (int) round($current->uvIndex)
-                    : OpenWeatherPreviewSource::Unavailable,
-            ),
         ];
     }
 

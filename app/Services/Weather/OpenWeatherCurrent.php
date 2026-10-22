@@ -13,7 +13,6 @@ final readonly class OpenWeatherCurrent
         public int $humidity,
         public string $conditions,
         public float $windSpeedMetersPerSecond,
-        public ?float $uvIndex = null,
     ) {}
 
     /**
@@ -23,7 +22,6 @@ final readonly class OpenWeatherCurrent
      *     humidity: int,
      *     conditions: string,
      *     wind_speed_meters_per_second: float,
-     *     uv_index: float|null,
      * }
      */
     public function toCache(): array
@@ -34,7 +32,6 @@ final readonly class OpenWeatherCurrent
             'humidity' => $this->humidity,
             'conditions' => $this->conditions,
             'wind_speed_meters_per_second' => $this->windSpeedMetersPerSecond,
-            'uv_index' => $this->uvIndex,
         ];
     }
 
@@ -49,9 +46,6 @@ final readonly class OpenWeatherCurrent
             humidity: (int) ($payload['humidity'] ?? 0),
             conditions: (string) ($payload['conditions'] ?? ''),
             windSpeedMetersPerSecond: (float) ($payload['wind_speed_meters_per_second'] ?? 0),
-            uvIndex: isset($payload['uv_index']) && is_numeric($payload['uv_index'])
-                ? (float) $payload['uv_index']
-                : null,
         );
     }
 }

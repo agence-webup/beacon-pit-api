@@ -40,7 +40,6 @@ class OpenWeatherServiceTest extends TestCase
     {
         Http::fake([
             'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload()),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response('4.2'),
         ]);
 
         $service = app(OpenWeatherService::class);
@@ -54,10 +53,10 @@ class OpenWeatherServiceTest extends TestCase
         $this->assertSame(64, $first->humidity);
         $this->assertSame('CLOUDS', $first->conditions);
         $this->assertSame(3.5, $first->windSpeedMetersPerSecond);
-        $this->assertSame(4.2, $first->uvIndex);
         $this->assertEquals($first, $second);
 
-        Http::assertSentCount(2);
+        // One request for the current weather, none for a UV index (the module no longer shows one).
+        Http::assertSentCount(1);
 
         Http::assertSent(function (Request $request): bool {
             if (! str_contains($request->url(), '/data/2.5/weather')) {
@@ -80,7 +79,6 @@ class OpenWeatherServiceTest extends TestCase
             'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload([
                 'name' => 'Paris',
             ])),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response('2'),
         ]);
 
         $current = app(OpenWeatherService::class)->current('Paris,FR');
@@ -163,7 +161,6 @@ class OpenWeatherServiceTest extends TestCase
     {
         Http::fake([
             'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload()),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response('1'),
         ]);
 
         $key = 'openweather:current:'.sha1(strtolower('Troyes,FR'));
@@ -173,22 +170,8 @@ class OpenWeatherServiceTest extends TestCase
 
         $this->assertSame('Troyes', $current->city);
         $this->assertSame(18.5, $current->temperatureCelsius);
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
         $this->assertIsArray(Cache::get($key));
-    }
-
-    #[Test]
-    public function it_keeps_weather_when_the_uv_request_fails(): void
-    {
-        Http::fake([
-            'api.openweathermap.org/data/2.5/weather*' => Http::response($this->samplePayload()),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response(['message' => 'nope'], 503),
-        ]);
-
-        $current = app(OpenWeatherService::class)->current();
-
-        $this->assertSame('Troyes', $current->city);
-        $this->assertNull($current->uvIndex);
     }
 
     #[Test]

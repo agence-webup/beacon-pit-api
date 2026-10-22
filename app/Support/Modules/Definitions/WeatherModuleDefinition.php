@@ -27,7 +27,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
 
     public function description(): string
     {
-        return 'Affiche la ville, la température et les conditions. Humidité, vent (km/h) et indice UV détaillent l’écran.';
+        return 'Affiche la ville, la température et les conditions. Humidité et vent (km/h) détaillent l’écran.';
     }
 
     public function contentType(): string
@@ -46,7 +46,6 @@ final class WeatherModuleDefinition implements ModuleDefinition
             'show_conditions' => true,
             'show_humidity' => false,
             'show_wind' => false,
-            'show_uv' => false,
             'temperature_format' => '{value}C',
             'color' => '#FFFFFF',
         ];
@@ -63,7 +62,6 @@ final class WeatherModuleDefinition implements ModuleDefinition
             'show_conditions' => ['boolean'],
             'show_humidity' => ['boolean'],
             'show_wind' => ['boolean'],
-            'show_uv' => ['boolean'],
             'temperature_format' => ['required', 'string', Rule::in(['{value}C', '{value}°'])],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/'],
         ];
@@ -119,12 +117,6 @@ final class WeatherModuleDefinition implements ModuleDefinition
                 'default' => false,
             ],
             [
-                'key' => 'show_uv',
-                'component' => FilamentFieldType::Toggle,
-                'label' => 'Indice UV',
-                'default' => false,
-            ],
-            [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
                 'label' => 'Couleur',
@@ -155,8 +147,7 @@ final class WeatherModuleDefinition implements ModuleDefinition
     private function usesCompactLayout(array $parameters): bool
     {
         return ! $this->enabled($parameters, 'show_humidity')
-            && ! $this->enabled($parameters, 'show_wind')
-            && ! $this->enabled($parameters, 'show_uv');
+            && ! $this->enabled($parameters, 'show_wind');
     }
 
     /**
@@ -214,10 +205,6 @@ final class WeatherModuleDefinition implements ModuleDefinition
 
         if ($this->enabled($parameters, 'show_wind')) {
             $lines[] = $this->metric('weather.wind', '{value}KMH');
-        }
-
-        if ($this->enabled($parameters, 'show_uv')) {
-            $lines[] = $this->metric('weather.uv', 'UV{value}');
         }
 
         if (count($lines) < 4) {

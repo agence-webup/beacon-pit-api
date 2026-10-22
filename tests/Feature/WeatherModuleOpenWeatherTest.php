@@ -64,22 +64,6 @@ class WeatherModuleOpenWeatherTest extends TestCase
     }
 
     #[Test]
-    public function the_uv_index_is_read_from_the_value_of_the_json_answer(): void
-    {
-        Http::fake([
-            'api.openweathermap.org/data/2.5/weather*' => Http::response([
-                'name' => 'Troyes',
-                'main' => ['temp' => 20, 'humidity' => 50],
-                'weather' => [['main' => 'Clear']],
-                'coord' => ['lat' => 48.29, 'lon' => 4.07],
-            ]),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response(['value' => 4.5]),
-        ]);
-
-        $this->assertSame(4.5, app(OpenWeatherService::class)->current()->uvIndex);
-    }
-
-    #[Test]
     public function weather_preview_sources_read_openweather_and_apply_formats(): void
     {
         Http::fake([
@@ -90,7 +74,6 @@ class WeatherModuleOpenWeatherTest extends TestCase
                 'wind' => ['speed' => 5],
                 'coord' => ['lat' => 48.29, 'lon' => 4.07],
             ]),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response('6'),
         ]);
 
         $registry = app(PreviewSourceRegistry::class);
@@ -100,9 +83,8 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('PLUIE', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertSame('55%', $registry->resolve('weather.humidity', '{value}%', $at));
         $this->assertSame('18KMH', $registry->resolve('weather.wind', '{value}KMH', $at));
-        $this->assertSame('UV6', $registry->resolve('weather.uv', 'UV{value}', $at));
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
     }
 
     #[Test]
@@ -116,7 +98,6 @@ class WeatherModuleOpenWeatherTest extends TestCase
                 'wind' => ['speed' => 3.5],
                 'coord' => ['lat' => 48.29, 'lon' => 4.07],
             ]),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response('3'),
         ]);
 
         $content = Content::factory()->create([
@@ -142,7 +123,7 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('NUAGEUX', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertNotEmpty($preview->litPixels());
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(1);
         Http::assertSent(fn (Request $request): bool => ($request->data()['q'] ?? null) === 'Troyes,FR');
     }
 
@@ -159,7 +140,6 @@ class WeatherModuleOpenWeatherTest extends TestCase
                 'wind' => ['speed' => 2.0],
                 'coord' => ['lat' => 45.75, 'lon' => 4.85],
             ]),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response('5'),
         ]);
 
         $content = Content::factory()->create();
@@ -211,7 +191,6 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('--', $registry->resolve('weather.conditions', '{value}', $at));
         $this->assertSame('--', $registry->resolve('weather.humidity', '{value}%', $at));
         $this->assertSame('--', $registry->resolve('weather.wind', '{value}KMH', $at));
-        $this->assertSame('--', $registry->resolve('weather.uv', 'UV{value}', $at));
 
         Http::assertNothingSent();
     }
@@ -229,7 +208,6 @@ class WeatherModuleOpenWeatherTest extends TestCase
                 'wind' => ['speed' => 1.0],
                 'coord' => ['lat' => 48.85, 'lon' => 2.35],
             ]),
-            'api.openweathermap.org/data/2.5/uvi*' => Http::response('4'),
         ];
     }
 

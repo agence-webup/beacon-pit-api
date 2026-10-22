@@ -64,7 +64,7 @@ class ContentModuleFormStateTest extends TestCase
         ]);
 
         $this->assertSame('Ville : TROYES', $lines[0]);
-        $this->assertCount(8, $lines);
+        $this->assertCount(7, $lines);
     }
 
     #[Test]

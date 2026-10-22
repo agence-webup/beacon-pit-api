@@ -106,7 +106,7 @@ class DemoSeeder extends Seeder
             // Météo : sobre, par défaut, complète.
             ['Météo · température seule', 'weather', ['show_conditions' => false], 'Ville et température uniquement.', PlaylistDisplayMode::Fade, null, null],
             ['Météo · par défaut', 'weather', [], 'Température et conditions.', PlaylistDisplayMode::Fade, null, null],
-            ['Météo · complète', 'weather', ['show_humidity' => true, 'show_wind' => true, 'show_uv' => true, 'temperature_format' => '{value}°', 'color' => '#00FF00'], 'Humidité, vent et UV, température au format 18°, en vert.', PlaylistDisplayMode::Fade, null, null],
+            ['Météo · complète', 'weather', ['show_humidity' => true, 'show_wind' => true, 'temperature_format' => '{value}°', 'color' => '#00FF00'], 'Humidité, vent et UV, température au format 18°, en vert.', PlaylistDisplayMode::Fade, null, null],
 
             // Horloge et météo.
             ['Horloge météo · par défaut', 'clock-weather', [], 'Heure, température et ville.', $static, null, null],
