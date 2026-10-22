@@ -20,6 +20,8 @@ final class DisplayWebSocketSession
 
     private ?Display $display = null;
 
+    private ?string $tokenHash = null;
+
     /**
      * @param  array<string, mixed>  $message
      */
@@ -55,15 +57,38 @@ final class DisplayWebSocketSession
         return $this->display;
     }
 
-    public function unauthorized(): DisplayWebSocketReply
+    public function unauthorized(?string $reason = null): DisplayWebSocketReply
     {
         return DisplayWebSocketReply::messages([
             [
                 'type' => 'error',
                 'protocol_version' => self::Version,
                 'message' => self::Unauthorized,
+                ...($reason === null ? [] : ['reason' => $reason]),
             ],
         ], close: true);
+    }
+
+    /**
+     * Why this authenticated panel may no longer stay connected, or null when it still may: the check of the
+     * hello only holds for the moment it was made, while the panel can be disabled, deleted, expired or given
+     * another token (regenerated) at any time.
+     */
+    public function revocationReason(): ?string
+    {
+        if ($this->display === null) {
+            return null;
+        }
+
+        $current = Display::query()->find($this->display->id);
+
+        return match (true) {
+            $current === null => 'deleted',
+            ! $current->enabled => 'disabled',
+            $current->tokenHasExpired() => 'token_expired',
+            $current->token_hash !== $this->tokenHash => 'token_replaced',
+            default => null,
+        };
     }
 
     /**
@@ -100,6 +125,7 @@ final class DisplayWebSocketSession
         }
 
         $this->display = $display;
+        $this->tokenHash = $display->token_hash;
         $this->touch();
 
         return DisplayWebSocketReply::messages([

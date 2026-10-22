@@ -590,6 +590,58 @@ class DisplayWebSocketTest extends TestCase
     }
 
     #[Test]
+    public function a_connected_panel_that_is_disabled_deleted_expired_or_given_a_new_token_is_dropped_with_the_reason(): void
+    {
+        $scenarios = [
+            'disabled' => fn (Display $display) => $display->update(['enabled' => false]),
+            'deleted' => fn (Display $display) => $display->delete(),
+            'token_expired' => fn (Display $display) => $display->update(['token_expires_at' => now()->subMinute()]),
+            'token_replaced' => fn (Display $display) => $display->generateToken(),
+        ];
+
+        foreach ($scenarios as $reason => $change) {
+            $display = $this->displayWithToken("panel-{$reason}", "token-{$reason}-0123456789abcdef");
+            [$client, $connection] = $this->openSocket();
+            $this->readHttp($client);
+            $this->authenticate($client, $connection, "panel-{$reason}", "token-{$reason}-0123456789abcdef");
+
+            $change($display);
+            $connection->dropIfRevoked(5, microtime(true) + 6);
+
+            $this->assertSame([
+                [
+                    'type' => 'error',
+                    'protocol_version' => 1,
+                    'message' => 'Unauthorized',
+                    'reason' => $reason,
+                ],
+            ], $this->readTextMessages($client), $reason);
+            $this->assertTrue($connection->isClosed(), $reason);
+            $this->assertFalse($connection->takeAuthenticationFailure(), "{$reason} must not count towards a ban");
+        }
+    }
+
+    #[Test]
+    public function an_allowed_panel_stays_connected_and_the_check_waits_for_its_interval(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        $connection->dropIfRevoked(5, microtime(true) + 6);
+        $this->assertFalse($connection->isClosed());
+
+        // Disabled just now, but the last check is too recent to look again.
+        $display->update(['enabled' => false]);
+        $connection->dropIfRevoked(5, microtime(true) + 7);
+        $this->assertFalse($connection->isClosed());
+
+        $connection->dropIfRevoked(5, microtime(true) + 12);
+        $this->assertTrue($connection->isClosed());
+    }
+
+    #[Test]
     public function the_panel_goes_dark_and_comes_back_with_the_night_window(): void
     {
         config(['app.display_timezone' => 'Europe/Paris']);

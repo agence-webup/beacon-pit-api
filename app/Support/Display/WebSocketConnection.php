@@ -25,6 +25,8 @@ final class WebSocketConnection
 
     private float $lastReceivedAt = 0;
 
+    private float $lastAuthorizationCheckAt = 0;
+
     /**
      * @param  resource  $stream
      */
@@ -242,6 +244,35 @@ final class WebSocketConnection
             && ($now - $this->lastReceivedAt) > $seconds;
     }
 
+    /**
+     * Drops the socket of a panel that was disabled, deleted, expired or given another token since its hello,
+     * telling it why. This is not a refused authentication: it is never counted towards a ban.
+     */
+    public function dropIfRevoked(float $intervalSeconds, float $now): void
+    {
+        if ($this->closed || ! $this->session->isAuthenticated() || ($now - $this->lastAuthorizationCheckAt) < $intervalSeconds) {
+            return;
+        }
+
+        $this->lastAuthorizationCheckAt = $now;
+        $reason = $this->session->revocationReason();
+
+        if ($reason === null) {
+            return;
+        }
+
+        Log::info('Display WebSocket: closing the connection of a panel no longer allowed', [
+            'display_id' => $this->displayId(),
+            'reason' => $reason,
+        ]);
+
+        foreach ($this->session->unauthorized($reason)->messages as $message) {
+            $this->sendText((string) json_encode($message, JSON_THROW_ON_ERROR));
+        }
+
+        $this->close();
+    }
+
     public function sendApplicationPingIfDue(int $intervalSeconds, float $now): void
     {
         if (! $this->applicationPingIsDue($intervalSeconds, $now)) {
@@ -389,6 +420,7 @@ final class WebSocketConnection
         if (! $wasAuthenticated && $this->session->isAuthenticated()) {
             $display = $this->session->display();
             $this->lastApplicationPingAt = microtime(true);
+            $this->lastAuthorizationCheckAt = $this->lastApplicationPingAt;
 
             Log::info('Display authenticated', [
                 'display_id' => $display?->id,

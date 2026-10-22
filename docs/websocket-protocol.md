@@ -203,6 +203,12 @@ Refus d'authentification (Laravel → Pi, avant fermeture) :
 { "type": "error", "protocol_version": 1, "message": "Unauthorized" }
 ```
 
+Le même message coupe une connexion déjà ouverte quand le panneau n'a plus le droit d'y rester (vérifié toutes les 5 s). Un champ `reason` précise alors pourquoi : `disabled` (panneau désactivé), `deleted` (supprimé), `token_expired` (jeton expiré) ou `token_replaced` (jeton régénéré). Il est absent d'un refus au `hello`.
+
+```json
+{ "type": "error", "protocol_version": 1, "message": "Unauthorized", "reason": "disabled" }
+```
+
 Image refusée par le Pi (Pi → Laravel) :
 
 ```json

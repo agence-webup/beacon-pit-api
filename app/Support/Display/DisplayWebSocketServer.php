@@ -14,6 +14,9 @@ use Throwable;
  */
 final class DisplayWebSocketServer
 {
+    /** How often a connected panel is checked again against the database (disabled, expired or replaced token). */
+    private const AuthorizationCheckSeconds = 5.0;
+
     public function __construct(
         private DisplayConnectionRegistry $connections,
         private DisplayFrameDispatcher $frames,
@@ -100,6 +103,8 @@ final class DisplayWebSocketServer
                     if ($client->takeAuthenticationFailure() && $gate->recordFailure($client->clientIp(), $now)) {
                         Log::warning('Display WebSocket: address banned after repeated refused authentications', ['ip' => $client->clientIp()]);
                     }
+
+                    $client->dropIfRevoked(self::AuthorizationCheckSeconds, $now);
 
                     if (! $client->isClosed() && $pingInterval > 0 && $client->isSilentFor($pingInterval * 3, $now)) {
                         Log::info('Display WebSocket: closing a connection that stayed silent', ['display_id' => $client->displayId()]);
