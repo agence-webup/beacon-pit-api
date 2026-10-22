@@ -107,6 +107,57 @@ class DisplayStreamRefreshTest extends TestCase
     }
 
     #[Test]
+    public function a_refresh_that_renders_the_same_picture_queues_nothing_and_restarts_the_interval(): void
+    {
+        $this->travelTo(Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris'));
+        $display = Display::factory()->create();
+        $content = Content::factory()->create(['name' => 'Horloge', 'content_type' => ContentType::Datetime, 'enabled' => true]);
+        app(ContentModuleSync::class)->sync($content, ContentType::Datetime, ['display' => 'time', 'time_format' => 'H:i']);
+        $stream = DisplayStream::query()->create([
+            'display_id' => $display->id,
+            'content_id' => $content->id,
+            'duration_seconds' => 120,
+            'refresh_interval_seconds' => 1,
+            'expires_at' => now()->addSeconds(120),
+            'last_refreshed_at' => now(),
+        ]);
+        $refresher = app(DisplayStreamRefresher::class);
+
+        $this->travel(1)->seconds();
+        $this->assertSame(1, $refresher->refreshDue());
+
+        // The panel dealt with the frame; the same minute on a clock without seconds brings nothing new to show.
+        DisplayFrame::query()->update(['status' => DisplayFrame::Acknowledged]);
+        $this->travel(1)->seconds();
+        $this->assertSame(0, $refresher->refreshDue());
+        $this->assertSame(1, DisplayFrame::query()->count());
+        $this->assertTrue($stream->fresh()->last_refreshed_at->equalTo(now()));
+    }
+
+    #[Test]
+    public function frames_are_pruned_once_dealt_with_or_obsolete(): void
+    {
+        $display = Display::factory()->create();
+        $make = fn (string $status, Carbon $at) => DisplayFrame::query()->forceCreate([
+            'display_id' => $display->id,
+            'frame_id' => (string) Str::uuid(),
+            'payload' => ['type' => 'display'],
+            'status' => $status,
+            'created_at' => $at,
+            'updated_at' => $at,
+        ]);
+        $make(DisplayFrame::Acknowledged, now()->subHours(2));
+        $make(DisplayFrame::Pending, now()->subHours(2));
+        $make(DisplayFrame::Pending, now()->subDays(2));
+        $recent = $make(DisplayFrame::Acknowledged, now()->subMinutes(5));
+
+        $this->artisan('model:prune', ['--model' => [DisplayFrame::class]])->assertSuccessful();
+
+        $this->assertSame(2, DisplayFrame::query()->count());
+        $this->assertModelExists($recent);
+    }
+
+    #[Test]
     public function websocket_loop_sends_a_refreshed_clock_frame_with_a_new_id_and_duration(): void
     {
         $this->travelTo(Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris'));

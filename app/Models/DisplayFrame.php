@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class DisplayFrame extends Model
 {
+    use MassPrunable;
+
     public const Pending = 'pending';
 
     public const Sent = 'sent';
@@ -29,6 +33,17 @@ class DisplayFrame extends Model
     public const Acknowledged = 'acknowledged';
 
     public const Rejected = 'rejected';
+
+    /**
+     * Frames the panel has dealt with are only kept for a short while; a frame still waiting for a panel that has
+     * been away for a day is obsolete.
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where(fn (Builder $query) => $query
+            ->where('status', '!=', self::Pending)->where('created_at', '<', now()->subHour())
+            ->orWhere('created_at', '<', now()->subDay()));
+    }
 
     /**
      * @return array<string, string>

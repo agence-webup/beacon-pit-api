@@ -160,8 +160,9 @@ final class DisplayStreamRefresher
             return $this->clearAndForget($stream, DisplayEvent::Error, $content->name, 'Rendu impossible');
         }
 
-        $unchanged = $edited
-            && ! $force
+        // A clock re-rendered every second mostly gives the same picture: it is not queued again (nor stored, nor
+        // sent to the panel), the interval just starts over.
+        $unchanged = ! $force
             && $this->queue->lastPixels((int) $stream->display_id) === $payload['pixels'];
 
         if ($edited) {
@@ -169,6 +170,10 @@ final class DisplayStreamRefresher
         }
 
         if ($unchanged) {
+            if (! $edited) {
+                $stream->markRefreshed($moment);
+            }
+
             return 0;
         }
 
