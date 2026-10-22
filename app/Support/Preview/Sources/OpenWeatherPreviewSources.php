@@ -25,30 +25,25 @@ final class OpenWeatherPreviewSources
         return [
             $this->source(
                 'weather.temperature',
-                '18',
                 fn (OpenWeatherCurrent $current): string => (string) (int) round($current->temperatureCelsius),
             ),
             $this->source(
                 'weather.conditions',
-                'NUAGEUX',
                 fn (OpenWeatherCurrent $current): string => $current->conditions,
             ),
             $this->source(
                 'weather.humidity',
-                '64',
                 fn (OpenWeatherCurrent $current): string => (string) $current->humidity,
             ),
             $this->source(
                 'weather.wind',
-                '12',
                 fn (OpenWeatherCurrent $current): string => (string) (int) round($current->windSpeedMetersPerSecond * 3.6),
             ),
             $this->source(
                 'weather.uv',
-                '3',
                 fn (OpenWeatherCurrent $current): string => $current->uvIndex !== null
                     ? (string) (int) round($current->uvIndex)
-                    : '3',
+                    : OpenWeatherPreviewSource::Unavailable,
             ),
         ];
     }
@@ -56,8 +51,8 @@ final class OpenWeatherPreviewSources
     /**
      * @param  callable(OpenWeatherCurrent): string  $formatValue
      */
-    private function source(string $key, string $fallback, callable $formatValue): OpenWeatherPreviewSource
+    private function source(string $key, callable $formatValue): OpenWeatherPreviewSource
     {
-        return new OpenWeatherPreviewSource($key, $this->weather, $this->context, $fallback, $formatValue(...));
+        return new OpenWeatherPreviewSource($key, $this->weather, $this->context, $formatValue(...));
     }
 }

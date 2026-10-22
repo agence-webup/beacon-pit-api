@@ -16,12 +16,18 @@ use Tests\TestCase;
 class PreviewSourcesTest extends TestCase
 {
     #[Test]
-    public function sample_sources_apply_a_value_mask_and_ignore_a_date_mask(): void
+    public function weather_sources_apply_a_value_mask_and_ignore_a_date_mask(): void
     {
         config(['app.display_timezone' => 'Europe/Paris']);
         Cache::flush();
-        config(['services.openweather.key' => null]);
-        Http::fake();
+        config(['services.openweather.key' => 'test-openweather-key-0123456789']);
+        Http::fake([
+            'api.openweathermap.org/data/2.5/weather*' => Http::response([
+                'name' => 'Troyes',
+                'main' => ['temp' => 18.2, 'humidity' => 64],
+                'weather' => [['main' => 'Clouds']],
+            ]),
+        ]);
 
         $registry = app(PreviewSourceRegistry::class);
         $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');

@@ -173,7 +173,7 @@ class WeatherModuleOpenWeatherTest extends TestCase
     }
 
     #[Test]
-    public function weather_preview_sources_fall_back_to_samples_when_openweather_fails(): void
+    public function weather_preview_sources_show_dashes_when_openweather_fails(): void
     {
         config(['services.openweather.key' => null]);
         Http::fake();
@@ -181,11 +181,11 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $registry = app(PreviewSourceRegistry::class);
         $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
 
-        $this->assertSame('18C', $registry->resolve('weather.temperature', '{value}C', $at));
-        $this->assertSame('NUAGEUX', $registry->resolve('weather.conditions', '{value}', $at));
-        $this->assertSame('64%', $registry->resolve('weather.humidity', '{value}%', $at));
-        $this->assertSame('12KMH', $registry->resolve('weather.wind', '{value}KMH', $at));
-        $this->assertSame('UV3', $registry->resolve('weather.uv', 'UV{value}', $at));
+        $this->assertSame('--', $registry->resolve('weather.temperature', '{value}C', $at));
+        $this->assertSame('--', $registry->resolve('weather.conditions', '{value}', $at));
+        $this->assertSame('--', $registry->resolve('weather.humidity', '{value}%', $at));
+        $this->assertSame('--', $registry->resolve('weather.wind', '{value}KMH', $at));
+        $this->assertSame('--', $registry->resolve('weather.uv', 'UV{value}', $at));
 
         Http::assertNothingSent();
     }
@@ -268,7 +268,7 @@ class WeatherModuleOpenWeatherTest extends TestCase
     }
 
     #[Test]
-    public function unknown_city_falls_back_to_the_sample_values(): void
+    public function unknown_city_shows_dashes_instead_of_a_reading(): void
     {
         Http::fake([
             'api.openweathermap.org/data/2.5/weather*' => Http::response(['cod' => '404', 'message' => 'city not found'], 404),
@@ -280,6 +280,6 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $preview = app(PanelPreview::class)->renderContent($synced);
 
         $this->assertNotEmpty($preview->litPixels());
-        $this->assertSame('18C', app(PreviewSourceRegistry::class)->resolve('weather.temperature', '{value}C', Carbon::now()));
+        $this->assertSame('--', app(PreviewSourceRegistry::class)->resolve('weather.temperature', '{value}C', Carbon::now()));
     }
 }

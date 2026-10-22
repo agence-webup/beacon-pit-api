@@ -15,6 +15,9 @@ use Closure;
  */
 final class OpenWeatherPreviewSource implements PreviewSource
 {
+    /** Shown instead of a value OpenWeather could not give. */
+    public const Unavailable = '--';
+
     /**
      * @param  Closure(OpenWeatherCurrent): string  $formatValue
      */
@@ -22,7 +25,6 @@ final class OpenWeatherPreviewSource implements PreviewSource
         private string $key,
         private OpenWeatherService $weather,
         private PreviewWeatherContext $context,
-        private string $fallback,
         private Closure $formatValue,
     ) {}
 
@@ -35,6 +37,11 @@ final class OpenWeatherPreviewSource implements PreviewSource
     {
         $value = $this->liveValue();
 
+        // No weather to show: the unit of a format ("--C") would only suggest a reading that does not exist.
+        if ($value === null) {
+            return self::Unavailable;
+        }
+
         if (! is_string($format) || $format === '' || ! str_contains($format, '{value}')) {
             return $value;
         }
@@ -42,12 +49,12 @@ final class OpenWeatherPreviewSource implements PreviewSource
         return str_replace('{value}', $value, $format);
     }
 
-    private function liveValue(): string
+    private function liveValue(): ?string
     {
         try {
             return ($this->formatValue)($this->weather->current($this->context->query()));
         } catch (OpenWeatherException) {
-            return $this->fallback;
+            return null;
         }
     }
 }
