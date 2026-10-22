@@ -8,13 +8,17 @@ use App\Support\ContentType;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\ModuleElementBlueprint;
 use App\Support\Modules\PanelTextLayout;
-use App\Support\Preview\BitmapFont;
 use App\Support\Preview\Panel;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
 final class EventModuleDefinition implements ModuleDefinition
 {
+    /** A text smaller than {@see Panel::LineBox} is drawn condensed, four pixels a letter. */
+    private const CondensedSize = 7;
+
+    private const CondensedAdvance = 4;
+
     public function __construct(private PanelTextLayout $layout = new PanelTextLayout) {}
 
     public function key(): string
@@ -140,7 +144,8 @@ final class EventModuleDefinition implements ModuleDefinition
 
     /**
      * Two events stack the hour above the title. Three events share one row each,
-     * because six full-size lines do not fit on the panel.
+     * because six full-size lines do not fit on the panel: the condensed font (4 px a letter)
+     * leaves ten letters to the title next to the five of the hour.
      *
      * @return list<ModuleElementBlueprint>
      */
@@ -169,9 +174,9 @@ final class EventModuleDefinition implements ModuleDefinition
         $gap = Panel::LineGap;
         $total = ($rowHeight * $count) + ($gap * ($count - 1));
         $y = max(0, intdiv(Panel::Height - $total, 2));
-        $timeWidth = 5 * BitmapFont::Advance;
+        $timeWidth = 5 * self::CondensedAdvance;
         $titleX = $timeWidth + $gap;
-        $titleWidth = 5 * BitmapFont::Advance;
+        $titleWidth = Panel::Width - $titleX;
         $elements = [];
         $sortOrder = 0;
 
@@ -199,7 +204,7 @@ final class EventModuleDefinition implements ModuleDefinition
                 'text' => '',
                 'source' => $source,
                 'format' => '{value}',
-                'size' => Panel::LineBox,
+                'size' => self::CondensedSize,
                 'align' => 'left',
                 'color' => $color,
             ],

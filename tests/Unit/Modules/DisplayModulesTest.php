@@ -208,7 +208,7 @@ class DisplayModulesTest extends TestCase
         $this->assertSame('#FFFFFF', $preview->get(11, 4));
 
         $this->assertCount(6, $three);
-        $this->assertSame(Panel::LineBox, $three[0]->data['size']);
+        $this->assertLessThan(Panel::LineBox, $three[0]->data['size']);
         $this->assertSame($three[0]->positionY, $three[1]->positionY);
         $this->assertGreaterThan($three[0]->positionX + $three[0]->width, $three[1]->positionX);
         $this->assertSame('event.3.title', $three[5]->data['source']);
@@ -216,6 +216,35 @@ class DisplayModulesTest extends TestCase
         foreach ($three as $element) {
             $this->assertElementFits('events', $element);
         }
+    }
+
+    #[Test]
+    public function three_events_leave_room_for_a_ten_letter_title_inside_the_panel(): void
+    {
+        $definition = (new ModuleRegistry(includeAwaitingData: true))->get(ContentType::Event);
+        $three = $definition->elements(array_replace($definition->defaultParameters(), [
+            'count' => 3,
+            'format' => 'time_title',
+        ]));
+
+        $this->app->singleton(
+            PreviewSourceRegistry::class,
+            fn (): PreviewSourceRegistry => new PreviewSourceRegistry(app(OpenWeatherPreviewSources::class), includeSampleData: true),
+        );
+        $preview = app(PanelPreview::class)->render($this->scene($three));
+        $title = $three[3];
+
+        $this->assertGreaterThanOrEqual(10 * 4, $title->width);
+        $this->assertSame(Panel::Width, $title->positionX + $title->width);
+
+        // "LIVRAISON": its last letter starts at the ninth four-pixel cell, which a title cut at five letters never reaches.
+        $lastLetterX = $title->positionX + (8 * 4);
+        $lit = array_filter(
+            $preview->litPixels(),
+            fn (array $pixel): bool => $pixel[0] >= $lastLetterX && $pixel[1] >= $title->positionY && $pixel[1] < $title->positionY + $title->height,
+        );
+
+        $this->assertNotEmpty($lit);
     }
 
     #[Test]
