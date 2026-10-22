@@ -76,6 +76,33 @@ class AlertLifecycleTest extends TestCase
     }
 
     #[Test]
+    public function an_active_alert_posted_again_keeps_its_date_and_a_reopened_one_gets_a_new_date(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $this->raise()->assertCreated();
+        $occurredAt = Alert::query()->sole()->occurred_at;
+
+        $this->travel(10)->minutes();
+        $this->raise()->assertOk();
+
+        $this->assertTrue($occurredAt->equalTo(Alert::query()->sole()->occurred_at));
+
+        $this->withToken($this->token)->postJson('/api/alerts/db-down/resolve')->assertOk();
+        $this->raise()->assertOk();
+
+        $this->assertTrue(Alert::query()->sole()->occurred_at->greaterThan($occurredAt));
+    }
+
+    #[Test]
+    public function an_occurred_at_given_by_the_sender_is_always_applied(): void
+    {
+        $this->raise()->assertCreated();
+        $this->raise(['occurred_at' => '2026-10-01T08:00:00Z'])->assertOk();
+
+        $this->assertSame('2026-10-01 08:00:00', Alert::query()->sole()->occurred_at->utc()->format('Y-m-d H:i:s'));
+    }
+
+    #[Test]
     public function resolving_twice_keeps_the_first_resolution_date(): void
     {
         $this->raise()->assertCreated();

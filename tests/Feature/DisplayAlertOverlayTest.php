@@ -219,6 +219,31 @@ class DisplayAlertOverlayTest extends TestCase
     }
 
     #[Test]
+    public function an_alert_posted_again_by_its_sender_unchanged_does_not_start_over(): void
+    {
+        $sender = AuthorizedSender::factory()->allowing([SenderAbility::Alerts])->create();
+        $token = $sender->generateToken();
+        $overlay = app(DisplayAlertOverlay::class);
+        $body = ['external_id' => 'db-down', 'level' => 'critical', 'title' => 'BASE HS'];
+
+        $this->withToken($token)->postJson('/api/alerts', $body)->assertCreated();
+        $overlay->tick();
+
+        $this->travel(5)->seconds();
+        $this->withToken($token)->postJson('/api/alerts', $body)->assertOk();
+
+        $this->assertSame(0, $overlay->tick());
+        $this->assertSame(1, DisplayFrame::query()->count());
+        $this->assertSame(1, DisplayEvent::query()->where('type', DisplayEvent::Alert)->count());
+        $this->assertSame(1, DisplayHistory::query()->where('source', DisplayHistory::Alert)->count());
+
+        $this->withToken($token)->postJson('/api/alerts', ['title' => 'BASE TRES HS'] + $body)->assertOk();
+
+        $this->assertSame(1, $overlay->tick());
+        $this->assertSame('BASE TRES HS', $this->lastAlertName());
+    }
+
+    #[Test]
     public function a_panel_that_reconnects_gets_the_alert_and_not_the_regular_display(): void
     {
         app(DisplayBroadcaster::class)->show($this->display, $this->content('A'));

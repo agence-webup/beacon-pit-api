@@ -122,9 +122,13 @@ final class DisplayAlertOverlay
         return $this->history->record($display->id, $payload, DisplayHistory::Alert);
     }
 
+    /**
+     * What the panel shows of an alert: an alert posted again with the same level, title and behavior is the same
+     * picture, so it must not start the blinking, the journal entry and the history entry over.
+     */
     private function signature(Alert $alert): string
     {
-        return $alert->id.'@'.($alert->updated_at?->getTimestamp() ?? 0);
+        return $alert->id.'@'.sha1(implode('|', [$alert->level, $alert->title, $alert->effectiveBehavior()]));
     }
 
     /**

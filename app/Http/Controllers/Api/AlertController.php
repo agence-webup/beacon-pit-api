@@ -30,16 +30,26 @@ class AlertController extends Controller
             'behavior' => $data['behavior'] ?? null,
             'title' => $data['title'],
             'detail' => $data['detail'] ?? null,
-            'occurred_at' => isset($data['occurred_at'])
-                ? Carbon::parse($data['occurred_at'])->setTimezone(config('app.timezone'))
-                : now(),
             'all_displays' => $displayIds === [],
             'resolved_at' => null,
         ];
 
         $alert = isset($data['external_id'])
-            ? $sender->alerts()->updateOrCreate(['external_id' => $data['external_id']], $attributes)
-            : $sender->alerts()->create($attributes);
+            ? $sender->alerts()->where('external_id', $data['external_id'])->first()
+            : null;
+
+        if (isset($data['occurred_at'])) {
+            $attributes['occurred_at'] = Carbon::parse($data['occurred_at'])->setTimezone(config('app.timezone'));
+        } elseif ($alert === null || ! $alert->isActive()) {
+            // An alert still active and posted again is the same event: it keeps its date, which orders the alerts.
+            $attributes['occurred_at'] = now();
+        }
+
+        if ($alert === null) {
+            $alert = $sender->alerts()->create($attributes + ['external_id' => $data['external_id'] ?? null]);
+        } else {
+            $alert->update($attributes);
+        }
 
         $alert->displays()->sync($displayIds);
 
