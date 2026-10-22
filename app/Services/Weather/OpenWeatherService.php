@@ -15,6 +15,8 @@ final class OpenWeatherService
 {
     private const Endpoint = 'https://api.openweathermap.org/data/2.5/weather';
 
+    private const FailureCacheSeconds = 60;
+
     private const UvEndpoint = 'https://api.openweathermap.org/data/2.5/uvi';
 
     public function current(?string $city = null): OpenWeatherCurrent
@@ -33,7 +35,22 @@ final class OpenWeatherService
             Cache::forget($key);
         }
 
-        $current = $this->fetch($city);
+        // A failing OpenWeather (bad key, quota, slow network) is not asked again at every render: the panels are
+        // served by one process that every blocking call would freeze.
+        $failure = Cache::get($key.':failure');
+
+        if (is_string($failure)) {
+            throw OpenWeatherException::recentlyFailed($failure);
+        }
+
+        try {
+            $current = $this->fetch($city);
+        } catch (OpenWeatherException $exception) {
+            Cache::put($key.':failure', $exception->getMessage(), self::FailureCacheSeconds);
+
+            throw $exception;
+        }
+
         Cache::put($key, $current->toCache(), $cacheSeconds);
 
         return $current;
@@ -168,7 +185,8 @@ final class OpenWeatherService
             return null;
         }
 
-        $value = $response->json();
+        $body = $response->json();
+        $value = is_array($body) ? ($body['value'] ?? null) : $body;
 
         return is_numeric($value) ? (float) $value : null;
     }

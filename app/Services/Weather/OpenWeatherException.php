@@ -22,6 +22,11 @@ final class OpenWeatherException extends RuntimeException
         return new self("OpenWeather response is invalid: {$reason}");
     }
 
+    public static function recentlyFailed(string $reason): self
+    {
+        return new self("OpenWeather is not asked again for a minute after a failure: {$reason}");
+    }
+
     public static function connectionFailed(Throwable $previous): self
     {
         return new self('OpenWeather request could not be completed.', 0, $previous);

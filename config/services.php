@@ -40,7 +40,7 @@ return [
         'city' => env('OPENWEATHER_CITY', 'Troyes,FR'),
         'country' => env('OPENWEATHER_COUNTRY', 'FR'),
         'cache_seconds' => (int) env('OPENWEATHER_CACHE_SECONDS', 600),
-        'timeout_seconds' => (int) env('OPENWEATHER_TIMEOUT_SECONDS', 10),
+        'timeout_seconds' => (int) env('OPENWEATHER_TIMEOUT_SECONDS', 3),
     ],
 
 ];

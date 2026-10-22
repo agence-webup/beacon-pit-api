@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Content;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
+use App\Services\Weather\OpenWeatherException;
+use App\Services\Weather\OpenWeatherService;
 use App\Support\ContentType;
 use App\Support\Modules\ContentModuleSync;
 use App\Support\Preview\ModulePreview;
@@ -36,6 +38,45 @@ class WeatherModuleOpenWeatherTest extends TestCase
             'services.openweather.city' => 'Troyes,FR',
             'services.openweather.cache_seconds' => 600,
         ]);
+    }
+
+    #[Test]
+    public function a_failing_openweather_is_not_asked_again_for_a_minute(): void
+    {
+        Http::fake(['api.openweathermap.org/*' => Http::response(['message' => 'Invalid API key'], 401)]);
+        $service = app(OpenWeatherService::class);
+
+        foreach (range(1, 3) as $attempt) {
+            try {
+                $service->current();
+                $this->fail('The failure was not reported.');
+            } catch (OpenWeatherException) {
+                // expected
+            }
+        }
+
+        Http::assertSentCount(1);
+
+        $this->travel(61)->seconds();
+        Cache::flush();
+        $this->expectException(OpenWeatherException::class);
+        $service->current();
+    }
+
+    #[Test]
+    public function the_uv_index_is_read_from_the_value_of_the_json_answer(): void
+    {
+        Http::fake([
+            'api.openweathermap.org/data/2.5/weather*' => Http::response([
+                'name' => 'Troyes',
+                'main' => ['temp' => 20, 'humidity' => 50],
+                'weather' => [['main' => 'Clear']],
+                'coord' => ['lat' => 48.29, 'lon' => 4.07],
+            ]),
+            'api.openweathermap.org/data/2.5/uvi*' => Http::response(['value' => 4.5]),
+        ]);
+
+        $this->assertSame(4.5, app(OpenWeatherService::class)->current()->uvIndex);
     }
 
     #[Test]
