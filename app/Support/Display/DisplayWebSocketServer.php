@@ -101,6 +101,11 @@ final class DisplayWebSocketServer
                         Log::warning('Display WebSocket: address banned after repeated refused authentications', ['ip' => $client->clientIp()]);
                     }
 
+                    if (! $client->isClosed() && $pingInterval > 0 && $client->isSilentFor($pingInterval * 3, $now)) {
+                        Log::info('Display WebSocket: closing a connection that stayed silent', ['display_id' => $client->displayId()]);
+                        $client->shutdown();
+                    }
+
                     if (! $client->isClosed()) {
                         $client->sendApplicationPingIfDue($pingInterval, $now);
                     }
@@ -155,7 +160,14 @@ final class DisplayWebSocketServer
             }
 
             $displayId = $client->displayId();
-            $reconnected = $displayId !== null && $this->connections->get($displayId) !== $client;
+            $previous = $displayId === null ? null : $this->connections->get($displayId);
+            $reconnected = $displayId !== null && $previous !== $client;
+
+            // The panel came back before its old socket was seen dead: the old one must go, or both would keep
+            // taking the registry from each other at every tick.
+            if ($previous !== null && $previous !== $client) {
+                $previous->shutdown();
+            }
 
             $this->connections->sync($client);
 

@@ -555,6 +555,41 @@ class DisplayWebSocketTest extends TestCase
     }
 
     #[Test]
+    public function a_panel_coming_back_closes_its_old_socket_and_is_noted_connected_once(): void
+    {
+        $display = $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        [$first, $old] = $this->openSocket();
+        $this->readHttp($first);
+        $this->authenticate($first, $old, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $server = app(DisplayWebSocketServer::class);
+        $server->refreshConnections([$old]);
+
+        [$second, $new] = $this->openSocket();
+        $this->readHttp($second);
+        $this->authenticate($second, $new, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        $server->refreshConnections([$old, $new]);
+        $server->refreshConnections([$old, $new]);
+        $server->refreshConnections([$old, $new]);
+
+        $this->assertTrue($old->isClosed());
+        $this->assertFalse($new->isClosed());
+        $this->assertSame($new, app(DisplayConnectionRegistry::class)->get($display->id));
+        $this->assertSame(2, DisplayEvent::query()->where('display_id', $display->id)->where('type', DisplayEvent::Connected)->count());
+    }
+
+    #[Test]
+    public function an_authenticated_socket_is_silent_only_after_the_given_time_without_receiving(): void
+    {
+        $this->displayWithToken('panel-64x32', 'token-panel-64x32-0123456789abcdef');
+        [$client, $connection] = $this->openSocket();
+        $this->readHttp($client);
+        $this->authenticate($client, $connection, 'panel-64x32', 'token-panel-64x32-0123456789abcdef');
+
+        $this->assertFalse($connection->isSilentFor(90, microtime(true)));
+        $this->assertTrue($connection->isSilentFor(90, microtime(true) + 91));
+    }
+
+    #[Test]
     public function the_panel_goes_dark_and_comes_back_with_the_night_window(): void
     {
         config(['app.display_timezone' => 'Europe/Paris']);

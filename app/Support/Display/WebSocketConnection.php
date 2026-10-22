@@ -23,6 +23,8 @@ final class WebSocketConnection
 
     private float $lastApplicationPingAt = 0;
 
+    private float $lastReceivedAt = 0;
+
     /**
      * @param  resource  $stream
      */
@@ -194,6 +196,7 @@ final class WebSocketConnection
         }
 
         $this->buffer .= $chunk;
+        $this->lastReceivedAt = microtime(true);
 
         if (strlen($this->buffer) > WebSocketFrame::MaxPayload + 14) {
             $this->close();
@@ -226,6 +229,17 @@ final class WebSocketConnection
 
             $this->handleFrame($frame);
         }
+    }
+
+    /**
+     * Whether this authenticated socket has sent nothing for `$seconds`. A panel answers every ping, so a long silence
+     * means a half-open connection (Wi-Fi dropped without a FIN), which would otherwise live on beside its replacement.
+     */
+    public function isSilentFor(float $seconds, float $now): bool
+    {
+        return $this->session->isAuthenticated()
+            && $this->lastReceivedAt > 0
+            && ($now - $this->lastReceivedAt) > $seconds;
     }
 
     public function sendApplicationPingIfDue(int $intervalSeconds, float $now): void
