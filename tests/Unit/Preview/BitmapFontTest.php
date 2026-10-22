@@ -45,6 +45,30 @@ class BitmapFontTest extends TestCase
     }
 
     #[Test]
+    public function the_punctuation_of_an_alert_title_has_its_own_glyph(): void
+    {
+        $font = new BitmapFont;
+        $blank = $font->rows(' ');
+        $seen = [];
+
+        foreach (['!', '?', ',', "'", '(', ')'] as $mark) {
+            $rows = $font->rows($mark);
+
+            $this->assertNotSame($blank, $rows, "Missing glyph {$mark}");
+            $this->assertNotContains($rows, $seen, "{$mark} looks like another mark");
+            $this->assertCount(BitmapFont::Height, $rows);
+
+            foreach ($rows as $row) {
+                $this->assertMatchesRegularExpression('/^[01]{'.BitmapFont::Width.'}$/', $row);
+            }
+
+            $seen[] = $rows;
+        }
+
+        $this->assertSame($font->rows("'"), $font->rows($font->normalize('’')));
+    }
+
+    #[Test]
     public function lowercase_letters_share_the_baseline_of_the_capitals(): void
     {
         $font = new BitmapFont;
