@@ -64,6 +64,68 @@ class WeatherModuleOpenWeatherTest extends TestCase
     }
 
     #[Test]
+    public function the_last_reading_is_kept_while_openweather_fails_for_less_than_an_hour(): void
+    {
+        $down = $this->fakeOpenWeatherThatCanFail();
+        $service = app(OpenWeatherService::class);
+        $service->current();
+
+        // The 10 minute cache is over and OpenWeather is down.
+        $this->travel(11)->minutes();
+        $down->failing = true;
+
+        $kept = $service->current();
+
+        $this->assertSame(21.4, $kept->temperatureCelsius);
+        $this->assertSame('RAIN', $kept->conditions);
+    }
+
+    #[Test]
+    public function the_last_reading_is_no_longer_shown_an_hour_after_it_was_read(): void
+    {
+        $down = $this->fakeOpenWeatherThatCanFail();
+        $service = app(OpenWeatherService::class);
+        $service->current();
+
+        $this->travel(61)->minutes();
+        $down->failing = true;
+
+        $this->expectException(OpenWeatherException::class);
+        $service->current();
+    }
+
+    #[Test]
+    public function the_last_reading_can_be_turned_off(): void
+    {
+        config(['services.openweather.max_stale_seconds' => 0]);
+        $down = $this->fakeOpenWeatherThatCanFail();
+        $service = app(OpenWeatherService::class);
+        $service->current();
+
+        $this->travel(11)->minutes();
+        $down->failing = true;
+
+        $this->expectException(OpenWeatherException::class);
+        $service->current();
+    }
+
+    #[Test]
+    public function a_panel_shows_the_last_reading_while_openweather_is_down_and_dashes_afterwards(): void
+    {
+        $registry = app(PreviewSourceRegistry::class);
+        $at = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
+        $down = $this->fakeOpenWeatherThatCanFail();
+        $this->assertSame('21C', $registry->resolve('weather.temperature', '{value}C', $at));
+
+        $this->travel(11)->minutes();
+        $down->failing = true;
+        $this->assertSame('21C', $registry->resolve('weather.temperature', '{value}C', $at));
+
+        $this->travel(50)->minutes();
+        $this->assertSame('--', $registry->resolve('weather.temperature', '{value}C', $at));
+    }
+
+    #[Test]
     public function weather_preview_sources_read_openweather_and_apply_formats(): void
     {
         Http::fake([
@@ -193,6 +255,26 @@ class WeatherModuleOpenWeatherTest extends TestCase
         $this->assertSame('--', $registry->resolve('weather.wind', '{value}KMH', $at));
 
         Http::assertNothingSent();
+    }
+
+    /**
+     * OpenWeather answering a rainy 21.4 °C until `failing` is switched on, then refusing with a quota error.
+     */
+    private function fakeOpenWeatherThatCanFail(): \stdClass
+    {
+        $state = new \stdClass;
+        $state->failing = false;
+
+        Http::fake(['api.openweathermap.org/*' => fn () => $state->failing
+            ? Http::response(['message' => 'Quota exceeded'], 429)
+            : Http::response([
+                'name' => 'Troyes',
+                'main' => ['temp' => 21.4, 'humidity' => 55],
+                'weather' => [['main' => 'Rain']],
+                'wind' => ['speed' => 5],
+            ])]);
+
+        return $state;
     }
 
     /**

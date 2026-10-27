@@ -221,7 +221,7 @@ Ces variables donnent les **valeurs par défaut** ; les réglages marqués dans 
 | `REVERB_SERVER_HOST` / `REVERB_SERVER_PORT` | Écoute du serveur Reverb (`0.0.0.0`, `8081`) |
 | `REVERB_CLIENT_HOST` / `REVERB_CLIENT_PORT` / `REVERB_CLIENT_SCHEME` | Où le navigateur se connecte (hôte vide = celui de la page ; `8081`/`http` en développement, `443`/`https` en production) |
 | `APP_DISPLAY_TIMEZONE` | Fuseau des horloges et du mode nuit (`Europe/Paris`) |
-| `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`, `OPENWEATHER_TIMEOUT_SECONDS` | Météo (modules météo) : résultat gardé 10 min, délai d'attente de 3 s par appel. Un échec (clé invalide, quota, réseau) est mémorisé **60 s** : OpenWeather n'est pas rappelé à chaque rendu, car un appel bloquant gèlerait le serveur WebSocket de tous les panneaux |
+| `OPENWEATHER_API_KEY`, `OPENWEATHER_CITY`, `OPENWEATHER_CACHE_SECONDS`, `OPENWEATHER_TIMEOUT_SECONDS`, `OPENWEATHER_MAX_STALE_SECONDS` | Météo (modules météo) : résultat gardé 10 min, délai d'attente de 3 s par appel. Un échec (clé invalide, quota, réseau) est mémorisé **60 s** : OpenWeather n'est pas rappelé à chaque rendu, car un appel bloquant gèlerait le serveur WebSocket de tous les panneaux. Pendant la panne, le panneau garde la **dernière mesure** pendant `OPENWEATHER_MAX_STALE_SECONDS` (1 h par défaut, 0 pour ne rien garder) ; au-delà, ou sans mesure, il affiche `--` |
 | `DISPLAY_EVENT_RETENTION_DAYS` | Conservation du journal des diffusions (30 jours) |
 | `DISPLAY_HISTORY_RETENTION_DAYS` | Conservation de l'historique des affichages (90 jours) |
 | `DISPLAY_IMAGE_DISK` | Disque de stockage des images du module Image (`local`) |

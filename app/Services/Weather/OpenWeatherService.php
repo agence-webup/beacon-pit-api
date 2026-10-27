@@ -38,7 +38,7 @@ final class OpenWeatherService
         $failure = Cache::get($key.':failure');
 
         if (is_string($failure)) {
-            throw OpenWeatherException::recentlyFailed($failure);
+            return $this->lastKnown($key) ?? throw OpenWeatherException::recentlyFailed($failure);
         }
 
         try {
@@ -46,12 +46,29 @@ final class OpenWeatherService
         } catch (OpenWeatherException $exception) {
             Cache::put($key.':failure', $exception->getMessage(), self::FailureCacheSeconds);
 
-            throw $exception;
+            return $this->lastKnown($key) ?? throw $exception;
         }
 
         Cache::put($key, $current->toCache(), $cacheSeconds);
 
+        $staleSeconds = (int) config('services.openweather.max_stale_seconds', 3600);
+
+        if ($staleSeconds > 0) {
+            Cache::put($key.':last', $current->toCache(), $staleSeconds);
+        }
+
         return $current;
+    }
+
+    /**
+     * The last reading OpenWeather gave, while it is recent enough (`max_stale_seconds` after it was read): a
+     * network cut or a quota of a few minutes does not blank the panels. Older than that, nothing is shown.
+     */
+    private function lastKnown(string $key): ?OpenWeatherCurrent
+    {
+        $last = Cache::get($key.':last');
+
+        return is_array($last) ? OpenWeatherCurrent::fromCache($last) : null;
     }
 
     private function fetch(string $city): OpenWeatherCurrent

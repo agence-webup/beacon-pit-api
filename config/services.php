@@ -41,6 +41,8 @@ return [
         'country' => env('OPENWEATHER_COUNTRY', 'FR'),
         'cache_seconds' => (int) env('OPENWEATHER_CACHE_SECONDS', 600),
         'timeout_seconds' => (int) env('OPENWEATHER_TIMEOUT_SECONDS', 3),
+        // While OpenWeather fails, the last reading is shown for this long after it was read (0: never).
+        'max_stale_seconds' => (int) env('OPENWEATHER_MAX_STALE_SECONDS', 3600),
     ],
 
 ];
