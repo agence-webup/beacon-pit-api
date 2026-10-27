@@ -8,6 +8,7 @@ use App\Models\Composition;
 use App\Models\PixelArt;
 use App\Rules\DisplayImage;
 use App\Support\ContentElements\FilamentFieldType;
+use App\Support\Locale;
 use App\Support\Modules\Definitions\PixelArtModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\BitmapFont;
@@ -21,6 +22,8 @@ use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
@@ -30,7 +33,10 @@ use InvalidArgumentException;
 final class ModuleParameterFields
 {
     /** Shared with the composition editor, so a color reads the same everywhere. */
-    public const ColorHelp = 'Format #RRGGBB ou #RRGGBBAA. Les deux derniers caractères règlent l’opacité : FF pleine, 80 à moitié, 00 éteinte.';
+    public static function colorHelp(): string
+    {
+        return __('Format #RRGGBB ou #RRGGBBAA. Les deux derniers caractères règlent l’opacité : FF pleine, 80 à moitié, 00 éteinte.');
+    }
 
     public function __construct(private ModuleRegistry $modules) {}
 
@@ -51,7 +57,9 @@ final class ModuleParameterFields
 
         $fields = $definition->filamentFields();
         $components = fn (array $fields): array => array_map(
-            fn (array $field): Field => $this->component($field, $rules[$field['key']] ?? []),
+            fn (array $field): Component => ($field['translatable'] ?? false)
+                ? $this->translatable($field, $rules[$field['key']] ?? [])
+                : $this->component($field, $rules[$field['key']] ?? []),
             $fields,
         );
 
@@ -72,6 +80,33 @@ final class ModuleParameterFields
     }
 
     /**
+     * A text written once per language: one tab each, the default language required and the others optional (a
+     * display in a language left empty shows the default one).
+     *
+     * @param  array<string, mixed>  $field
+     * @param  list<mixed>  $rules
+     */
+    private function translatable(array $field, array $rules): Component
+    {
+        $tabs = [];
+
+        foreach (Locale::labels() as $locale => $label) {
+            $isDefault = $locale === Locale::default();
+            $localized = [...$field, 'key' => $field['key'].'.'.$locale, 'required' => $isDefault && ($field['required'] ?? false)];
+
+            if (! $isDefault) {
+                unset($localized['default']);
+            }
+
+            $tabs[] = Tab::make($label)->schema([
+                $this->component($localized, $isDefault ? $rules : ['nullable', ...array_values(array_filter($rules, fn (mixed $rule): bool => $rule !== 'required'))]),
+            ]);
+        }
+
+        return Tabs::make((string) $field['label'])->tabs($tabs)->columnSpanFull();
+    }
+
+    /**
      * @param  array<string, mixed>  $field
      * @param  list<mixed>  $rules
      */
@@ -87,7 +122,7 @@ final class ModuleParameterFields
                 ->native(false),
             FilamentFieldType::Color => TextInput::make($name)
                 ->placeholder('#FFFFFF')
-                ->helperText(self::ColorHelp),
+                ->helperText(self::colorHelp()),
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
             FilamentFieldType::Composition => $this->composition($name),
@@ -179,7 +214,7 @@ final class ModuleParameterFields
      */
     private function composition(string $name): Select
     {
-        $create = '<a href="'.e(CompositionEditor::getUrl()).'" class="underline">Créer une composition</a>';
+        $create = '<a href="'.e(CompositionEditor::getUrl()).'" class="underline">'.__('Créer une composition').'</a>';
 
         return Select::make($name)
             ->native(false)
@@ -192,8 +227,8 @@ final class ModuleParameterFields
                 ->pluck('name', 'id')
                 ->all())
             ->getOptionLabelUsing(fn (mixed $value): ?string => Composition::find($value)?->name)
-            ->noSearchResultsMessage(new HtmlString('Aucune composition trouvée. '.$create))
-            ->helperText(new HtmlString('Une composition manque ? '.$create.'.'));
+            ->noSearchResultsMessage(new HtmlString(__('Aucune composition trouvée.').' '.$create))
+            ->helperText(new HtmlString(__('Une composition manque ?').' '.$create.'.'));
     }
 
     /**
@@ -201,18 +236,18 @@ final class ModuleParameterFields
      */
     private function pixelArt(string $name): Select
     {
-        $create = '<a href="'.e(PixelArtResource::getUrl('create')).'" class="underline">Dessiner un pixel art</a>';
+        $create = '<a href="'.e(PixelArtResource::getUrl('create')).'" class="underline">'.__('Dessiner un pixel art').'</a>';
 
         return Select::make($name)
             ->native(false)
-            ->options(fn (): array => [PixelArtModuleDefinition::Latest => 'Dernier dessin du site']
+            ->options(fn (): array => [PixelArtModuleDefinition::Latest => __('Dernier dessin du site')]
                 + PixelArt::query()
                     ->where('source', PixelArt::SourceAdmin)
                     ->orderBy('name')
                     ->limit(200)
                     ->pluck('name', 'id')
                     ->all())
-            ->helperText(new HtmlString('Un dessin manque ? '.$create.'.'));
+            ->helperText(new HtmlString(__('Un dessin manque ?').' '.$create.'.'));
     }
 
     /**

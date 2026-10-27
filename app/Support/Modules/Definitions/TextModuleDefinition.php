@@ -5,6 +5,7 @@ namespace App\Support\Modules\Definitions;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
+use App\Support\Modules\Contracts\HasTranslatableParameters;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\ModuleElementBlueprint;
 use App\Support\Modules\PanelWrappedText;
@@ -12,8 +13,16 @@ use App\Support\Preview\Panel;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
-final class TextModuleDefinition implements ModuleDefinition
+final class TextModuleDefinition implements HasTranslatableParameters, ModuleDefinition
 {
+    /**
+     * @return list<string>
+     */
+    public function translatableParameters(): array
+    {
+        return ['message'];
+    }
+
     public function key(): string
     {
         return 'text';
@@ -21,12 +30,12 @@ final class TextModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Texte';
+        return __('Texte');
     }
 
     public function description(): string
     {
-        return 'Affiche un texte. La taille et les retours à la ligne s’adaptent au message.';
+        return __('Affiche un texte. La taille et les retours à la ligne s’adaptent au message.');
     }
 
     public function contentType(): string
@@ -67,30 +76,31 @@ final class TextModuleDefinition implements ModuleDefinition
             [
                 'key' => 'message',
                 'drawn' => true,
+                'translatable' => true,
                 'component' => FilamentFieldType::Textarea,
-                'label' => 'Texte',
+                'label' => __('Texte'),
                 'required' => true,
                 'default' => 'BONJOUR',
                 'rows' => 4,
                 'columnSpan' => 'full',
-                'helperText' => 'Jusqu’à 40 caractères. Le texte revient à la ligne, et la taille diminue s’il est long.',
+                'helperText' => __('Jusqu’à 40 caractères. Le texte revient à la ligne, et la taille diminue s’il est long.'),
             ],
             [
                 'key' => 'layout',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Disposition',
+                'label' => __('Disposition'),
                 'required' => true,
                 'default' => 'center',
                 'options' => [
-                    'center' => 'Centré',
-                    'top' => 'Haut',
-                    'bottom' => 'Bas',
+                    'center' => __('Centré'),
+                    'top' => __('Haut'),
+                    'bottom' => __('Bas'),
                 ],
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],

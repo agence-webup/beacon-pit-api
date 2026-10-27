@@ -40,6 +40,7 @@ interface ModuleDefinition
      *     label: string,
      *     required?: bool,
      *     drawn?: bool,
+     *     translatable?: bool,
      *     default?: mixed,
      *     options?: array<string, string>,
      *     min?: int|float,

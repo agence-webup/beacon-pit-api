@@ -2,6 +2,7 @@
 
 namespace App\Support\Preview\Sources;
 
+use App\Support\Locale;
 use App\Support\Preview\Contracts\PreviewSource;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -22,6 +23,6 @@ final class ClockPreviewSource implements PreviewSource
     {
         return Carbon::parse($at)
             ->timezone((string) config('app.display_timezone'))
-            ->format($format ?: $this->defaultFormat);
+            ->format(Locale::localizeDate($format ?: $this->defaultFormat));
     }
 }

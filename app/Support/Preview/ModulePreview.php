@@ -30,7 +30,7 @@ final class ModulePreview
         $resolved = array_replace($definition->defaultParameters(), $parameters);
         $elements = array_map(
             fn (ModuleElementBlueprint $blueprint): ContentElement => new ContentElement($blueprint->toAttributes()),
-            $definition->elements($resolved),
+            $definition->elements($this->modules->parametersForLocale($module, $resolved, app()->getLocale())),
         );
 
         return $this->preview->renderModuleElements($elements, $module, $resolved, $at);
