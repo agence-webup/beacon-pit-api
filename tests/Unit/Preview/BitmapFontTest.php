@@ -69,6 +69,51 @@ class BitmapFontTest extends TestCase
     }
 
     #[Test]
+    public function the_signs_of_everyday_texts_have_their_own_glyph(): void
+    {
+        $font = new BitmapFont;
+        $blank = $font->rows(' ');
+        $seen = [];
+
+        foreach (['"', '_', ';', '<', '>', '&', '@', '#', '*', '=', '[', ']'] as $sign) {
+            $rows = $font->rows($sign);
+
+            $this->assertNotSame($blank, $rows, "Missing glyph {$sign}");
+            $this->assertNotContains($rows, $seen, "{$sign} looks like another sign");
+            $this->assertCount(BitmapFont::Height, $rows);
+
+            foreach ($rows as $row) {
+                $this->assertMatchesRegularExpression('/^[01]{'.BitmapFont::Width.'}$/', $row);
+            }
+
+            $seen[] = $rows;
+        }
+    }
+
+    #[Test]
+    public function french_quotation_marks_are_drawn(): void
+    {
+        $font = new BitmapFont;
+
+        $this->assertSame('<< Incendie ! >>', $font->normalize('« Incendie ! »'));
+        $this->assertSame([], $font->undrawable('« Incendie ! »'));
+    }
+
+    #[Test]
+    public function it_lists_once_each_character_that_would_be_a_blank(): void
+    {
+        $font = new BitmapFont;
+
+        $this->assertSame(['{', '}', '|'], $font->undrawable("Café {a} {b} |\n"));
+    }
+
+    #[Test]
+    public function a_letter_with_an_accent_is_drawn_so_it_is_not_reported(): void
+    {
+        $this->assertSame([], (new BitmapFont)->undrawable('Été à Noël, ça va ? ñ ü ß'));
+    }
+
+    #[Test]
     public function lowercase_letters_share_the_baseline_of_the_capitals(): void
     {
         $font = new BitmapFont;

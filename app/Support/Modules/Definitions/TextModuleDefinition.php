@@ -66,6 +66,7 @@ final class TextModuleDefinition implements ModuleDefinition
         return [
             [
                 'key' => 'message',
+                'drawn' => true,
                 'component' => FilamentFieldType::Textarea,
                 'label' => 'Texte',
                 'required' => true,

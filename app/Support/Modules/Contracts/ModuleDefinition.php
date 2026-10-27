@@ -39,6 +39,7 @@ interface ModuleDefinition
      *     component: string,
      *     label: string,
      *     required?: bool,
+     *     drawn?: bool,
      *     default?: mixed,
      *     options?: array<string, string>,
      *     min?: int|float,

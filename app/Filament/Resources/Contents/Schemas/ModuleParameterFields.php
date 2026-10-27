@@ -10,6 +10,7 @@ use App\Rules\DisplayImage;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\Definitions\PixelArtModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
+use App\Support\Preview\BitmapFont;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -126,7 +127,11 @@ final class ModuleParameterFields
             $component->default($field['default']);
         }
 
-        if (isset($field['helperText'])) {
+        if ($field['drawn'] ?? false) {
+            $helper = $field['helperText'] ?? null;
+
+            $component->helperText(fn (?string $state): HtmlString|string|null => $this->withUndrawableWarning($helper, $state));
+        } elseif (isset($field['helperText'])) {
             $component->helperText($field['helperText']);
         }
 
@@ -149,6 +154,23 @@ final class ModuleParameterFields
         }
 
         return $component;
+    }
+
+    /**
+     * The helper text of a field drawn on the panel, followed by the characters typed in it that the panel cannot
+     * draw, so the author knows before sending it.
+     */
+    private function withUndrawableWarning(?string $helper, ?string $text): HtmlString|string|null
+    {
+        $undrawable = app(BitmapFont::class)->undrawable((string) $text);
+
+        if ($undrawable === []) {
+            return $helper;
+        }
+
+        $warning = 'Ces caractères ne s’affichent pas sur le panneau : '.implode(' ', $undrawable).'.';
+
+        return new HtmlString(($helper === null ? '' : e($helper).'<br>').'<span class="text-warning-600 dark:text-warning-400">'.e($warning).'</span>');
     }
 
     /**

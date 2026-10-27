@@ -67,6 +67,7 @@ final class AlertModuleDefinition implements ModuleDefinition
         return [
             [
                 'key' => 'message',
+                'drawn' => true,
                 'component' => FilamentFieldType::Textarea,
                 'label' => 'Message',
                 'required' => true,
