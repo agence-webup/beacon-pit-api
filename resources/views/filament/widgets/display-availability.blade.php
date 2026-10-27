@@ -8,22 +8,22 @@
     };
 
     $state = fn (?float $ratio): string => match (true) {
-        $ratio === null => 'Pas de données',
-        $ratio >= 0.99 => 'Connecté',
-        $ratio <= 0.01 => 'Hors ligne',
-        default => 'Partiellement connecté',
+        $ratio === null => __('Pas de données'),
+        $ratio >= 0.99 => __('Connecté'),
+        $ratio <= 0.01 => __('Hors ligne'),
+        default => __('Partiellement connecté'),
     };
 
     $legend = [
-        [0.5, 'Partiellement connecté'],
-        [1.0, 'Connecté'],
-        [0.0, 'Hors ligne'],
-        [null, 'Pas de données'],
+        [0.5, __('Partiellement connecté')],
+        [1.0, __('Connecté')],
+        [0.0, __('Hors ligne')],
+        [null, __('Pas de données')],
     ];
 @endphp
 
 <x-filament-widgets::widget wire:poll.60s>
-    <x-filament::section heading="Disponibilité des panneaux" :description="'Chaque barre = '.$step.', depuis le '.$from">
+    <x-filament::section :heading="__('Disponibilité des panneaux')" :description="__('Chaque barre = :step, depuis le :from', ['step' => $step, 'from' => $from])">
         <x-slot name="afterHeader">
             <x-filament::input.wrapper>
                 <x-filament::input.select wire:model.live="period">
@@ -46,7 +46,7 @@
                             style="flex: 1; height: 100%; border-radius: 2px; background-color: {{ $color($bucket['ratio']) }}"
                             x-data
                             x-tooltip="{
-                                content: @js($bucket['label'].' · '.$state($bucket['ratio']).($bucket['ratio'] === null ? '' : ' ('.round($bucket['ratio'] * 100).' % du temps)')),
+                                content: @js($bucket['label'].' · '.$state($bucket['ratio']).($bucket['ratio'] === null ? '' : ' ('.__(':percent % du temps', ['percent' => round($bucket['ratio'] * 100)]).')')),
                                 theme: $store.theme,
                             }"
                         ></div>
@@ -67,7 +67,7 @@
                 </div>
             @endif
         @empty
-            <p class="text-sm text-gray-500 dark:text-gray-400">Aucun panneau configuré.</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Aucun panneau configuré.') }}</p>
         @endforelse
     </x-filament::section>
 </x-filament-widgets::widget>

@@ -13,12 +13,18 @@ use Illuminate\Contracts\Support\Htmlable;
  */
 class Dashboard extends BaseDashboard
 {
-    protected static ?string $navigationLabel = 'Tableau de bord';
+    public static function getNavigationLabel(): string
+    {
+        return __('Tableau de bord');
+    }
 
-    protected static ?string $title = 'Tableau de bord';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Tableau de bord');
+    }
 
     public function getSubheading(): string|Htmlable|null
     {
-        return 'Supervision des panneaux LED';
+        return __('Supervision des panneaux LED');
     }
 }

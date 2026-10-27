@@ -20,6 +20,10 @@ enum BeaconPitNavigationGroup: string implements HasLabel
 
     public function getLabel(): string
     {
-        return $this->value;
+        return match ($this) {
+            self::Diffusion => __('Diffusion'),
+            self::Donnees => __('Données'),
+            self::Systeme => __('Système'),
+        };
     }
 }

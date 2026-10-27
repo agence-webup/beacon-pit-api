@@ -20,8 +20,8 @@ final class ConsumptionMetric
     public static function labels(): array
     {
         return [
-            self::Instant => 'Instantané (puissance, débit)',
-            self::Index => 'Index de compteur (cumul)',
+            self::Instant => __('Instantané (puissance, débit)'),
+            self::Index => __('Index de compteur (cumul)'),
         ];
     }
 

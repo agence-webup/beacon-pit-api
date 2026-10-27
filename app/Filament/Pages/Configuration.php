@@ -25,10 +25,6 @@ use UnitEnum;
  */
 class Configuration extends Page
 {
-    protected static ?string $navigationLabel = 'Configuration';
-
-    protected static ?string $title = 'Configuration';
-
     protected static ?string $slug = 'configuration';
 
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
@@ -41,6 +37,16 @@ class Configuration extends Page
 
     /** @var array<string, mixed> */
     public ?array $data = [];
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Configuration');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Configuration');
+    }
 
     public static function canAccess(): bool
     {
@@ -57,63 +63,63 @@ class Configuration extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Transition par défaut')
-                    ->description('Jouée quand l’affichage fixe d’un panneau change. Modifiable par panneau.')
+                Section::make(__('Transition par défaut'))
+                    ->description(__('Jouée quand l’affichage fixe d’un panneau change. Modifiable par panneau.'))
                     ->schema([
                         Select::make('transition_type')
-                            ->label('Transition')
-                            ->options(['fade' => 'Fondu', 'slide' => 'Glissement', 'none' => 'Aucune (changement d’un coup)'])
+                            ->label(__('Transition'))
+                            ->options(['fade' => __('Fondu'), 'slide' => __('Glissement'), 'none' => __('Aucune (changement d’un coup)')])
                             ->required()
                             ->native(false)
                             ->live(),
                         Select::make('transition_direction')
-                            ->label('Direction')
+                            ->label(__('Direction'))
                             ->options(PlaylistDirection::labels())
                             ->required()
                             ->native(false)
                             ->visible(fn (Get $get): bool => $get('transition_type') === 'slide'),
                         TextInput::make('transition_duration_ms')
-                            ->label('Durée')
+                            ->label(__('Durée'))
                             ->numeric()->integer()->minValue(100)->maxValue(3000)->suffix('ms')
                             ->required()
                             ->visible(fn (Get $get): bool => $get('transition_type') !== 'none'),
                     ])
                     ->columns(3),
-                Section::make('Clignotement des alertes')
-                    ->description('Message visible, puis écran noir, en alternance.')
+                Section::make(__('Clignotement des alertes'))
+                    ->description(__('Message visible, puis écran noir, en alternance.'))
                     ->schema([
-                        TextInput::make('blink_on_ms')->label('Allumé')->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
-                        TextInput::make('blink_off_ms')->label('Éteint')->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
+                        TextInput::make('blink_on_ms')->label(__('Allumé'))->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
+                        TextInput::make('blink_off_ms')->label(__('Éteint'))->numeric()->integer()->minValue(100)->maxValue(5000)->suffix('ms')->required(),
                     ])
                     ->columns(2),
-                Section::make('Modules en direct')
+                Section::make(__('Modules en direct'))
                     ->schema([
                         TextInput::make('domotics_fresh_minutes')
-                            ->label('Validité d’une mesure domotique')
-                            ->helperText('Au-delà, le panneau affiche « -- ».')
+                            ->label(__('Validité d’une mesure domotique'))
+                            ->helperText(__('Au-delà, le panneau affiche « -- ».'))
                             ->numeric()->integer()->minValue(1)->maxValue(1440)->suffix('min')->required(),
                         TextInput::make('live_modules_refresh_seconds')
-                            ->label('Rafraîchissement des modules Commandes et Domotique')
+                            ->label(__('Rafraîchissement des modules Commandes et Domotique'))
                             ->numeric()->integer()->minValue(5)->maxValue(3600)->suffix('s')->required(),
                     ])
                     ->columns(2),
-                Section::make('Conservation des données')
-                    ->description('Les données plus anciennes sont supprimées chaque nuit.')
+                Section::make(__('Conservation des données'))
+                    ->description(__('Les données plus anciennes sont supprimées chaque nuit.'))
                     ->schema([
                         TextInput::make('history_retention_days')
-                            ->label('Historique des affichages')
-                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                            ->label(__('Historique des affichages'))
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix(__('jours'))->required(),
                         TextInput::make('events_retention_days')
-                            ->label('Journal des diffusions')
-                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                            ->label(__('Journal des diffusions'))
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix(__('jours'))->required(),
                         TextInput::make('orders_retention_days')
-                            ->label('Commandes reçues')
-                            ->helperText('Le panneau ne compte que les commandes récentes.')
-                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                            ->label(__('Commandes reçues'))
+                            ->helperText(__('Le panneau ne compte que les commandes récentes.'))
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix(__('jours'))->required(),
                         TextInput::make('alerts_retention_days')
-                            ->label('Alertes résolues')
-                            ->helperText('Une alerte active n’est jamais supprimée.')
-                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix('jours')->required(),
+                            ->label(__('Alertes résolues'))
+                            ->helperText(__('Une alerte active n’est jamais supprimée.'))
+                            ->numeric()->integer()->minValue(1)->maxValue(3650)->suffix(__('jours'))->required(),
                     ])
                     ->columns(2),
             ]);
@@ -126,7 +132,7 @@ class Configuration extends Page
                 ->id('configuration-form')
                 ->livewireSubmitHandler('save')
                 ->footer([
-                    Action::make('save')->label('Enregistrer')->submit('save'),
+                    Action::make('save')->label(__('Enregistrer'))->submit('save'),
                 ]),
         ]);
     }
@@ -135,10 +141,10 @@ class Configuration extends Page
     {
         return [
             Action::make('reset')
-                ->label('Rétablir les valeurs par défaut')
+                ->label(__('Rétablir les valeurs par défaut'))
                 ->color('gray')
                 ->requiresConfirmation()
-                ->modalDescription('Tous les réglages reviennent aux valeurs du fichier .env.')
+                ->modalDescription(__('Tous les réglages reviennent aux valeurs du fichier .env.'))
                 ->action(fn () => $this->resetToDefaults()),
         ];
     }
@@ -161,7 +167,7 @@ class Configuration extends Page
             'alerts.retention_days' => (int) $data['alerts_retention_days'],
         ]);
 
-        Notification::make()->title('Configuration enregistrée')->body('Elle s’applique sans redémarrage, en quelques secondes.')->success()->send();
+        Notification::make()->title(__('Configuration enregistrée'))->body(__('Elle s’applique sans redémarrage, en quelques secondes.'))->success()->send();
     }
 
     public function resetToDefaults(): void
@@ -169,7 +175,7 @@ class Configuration extends Page
         Settings::reset();
         $this->form->fill($this->current());
 
-        Notification::make()->title('Valeurs par défaut rétablies')->success()->send();
+        Notification::make()->title(__('Valeurs par défaut rétablies'))->success()->send();
     }
 
     /**

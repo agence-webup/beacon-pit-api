@@ -36,7 +36,7 @@ class Login extends BaseLogin
             }
 
             throw ValidationException::withMessages([
-                'data.email' => 'Trop de tentatives de connexion échouées pour ce compte. Réessayez dans '.ceil(RateLimiter::availableIn($key) / 60).' minute(s) ou utilisez « Mot de passe oublié ».',
+                'data.email' => __('Trop de tentatives de connexion échouées pour ce compte. Réessayez dans :minutes minute(s) ou utilisez « Mot de passe oublié ».', ['minutes' => ceil(RateLimiter::availableIn($key) / 60)]),
             ]);
         }
 

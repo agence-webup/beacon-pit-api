@@ -4,6 +4,7 @@ namespace App\Filament\Resources\PixelArts\Tables;
 
 use App\Filament\Resources\PixelArts\PixelArtResource;
 use App\Models\PixelArt;
+use App\Support\Locale;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Support\Icons\Heroicon;
@@ -19,27 +20,27 @@ class PixelArtsTable
         return $table
             ->columns([
                 ViewColumn::make('thumbnail')
-                    ->label('Aperçu')
+                    ->label(__('Aperçu'))
                     ->view('filament.pixel-arts.thumbnail'),
                 TextColumn::make('name')
-                    ->label('Nom')
+                    ->label(__('Nom'))
                     ->placeholder('—')
                     ->searchable(),
                 TextColumn::make('source')->visibleFrom('sm')
-                    ->label('Origine')
+                    ->label(__('Origine'))
                     ->badge()
                     ->formatStateUsing(fn (PixelArt $record): string => $record->sourceLabel())
                     ->color(fn (PixelArt $record): string => $record->isDrawnInAdmin() ? 'primary' : 'gray')
                     ->sortable(),
-                TextColumn::make('user.name')->visibleFrom('sm')->label('Auteur')->placeholder('—'),
-                TextColumn::make('updated_at')->visibleFrom('sm')->label('Modifié le')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('user.name')->visibleFrom('sm')->label(__('Auteur'))->placeholder('—'),
+                TextColumn::make('updated_at')->visibleFrom('sm')->label(__('Modifié le'))->dateTime(Locale::localizeDate('d/m/Y H:i'))->sortable(),
             ])
             ->filters([
                 SelectFilter::make('source')
-                    ->label('Origine')
+                    ->label(__('Origine'))
                     ->options([
-                        PixelArt::SourceWebsite => 'Site',
-                        PixelArt::SourceAdmin => 'Admin',
+                        PixelArt::SourceWebsite => __('Site'),
+                        PixelArt::SourceAdmin => __('Admin'),
                     ])
                     ->default(PixelArt::SourceAdmin),
             ])
@@ -47,7 +48,7 @@ class PixelArtsTable
             ->recordUrl(fn (PixelArt $record): string => PixelArtResource::getUrl('view', ['record' => $record]))
             ->recordActions([
                 Action::make('edit')
-                    ->label('Modifier')
+                    ->label(__('Modifier'))
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->iconButton()
                     ->visible(fn (PixelArt $record): bool => auth()->user()->can('update', $record))
@@ -62,7 +63,7 @@ class PixelArtsTable
     public static function duplicateAction(): Action
     {
         return Action::make('duplicate')
-            ->label('Dupliquer pour modifier')
+            ->label(__('Dupliquer pour modifier'))
             ->icon(Heroicon::OutlinedDocumentDuplicate)
             ->visible(fn (): bool => auth()->user()->can('create', PixelArt::class))
             ->url(fn (PixelArt $record): string => PixelArtResource::getUrl('create', ['duplicate' => $record->id]));
@@ -76,11 +77,11 @@ class PixelArtsTable
         $names = $pixelArt->contentNamesUsing();
 
         if ($names === []) {
-            return 'Aucun contenu ne l’utilise. Cette action est définitive.';
+            return __('Aucun contenu ne l’utilise. Cette action est définitive.');
         }
 
         return count($names) === 1
-            ? '1 contenu affiche ce dessin : '.$names[0].'. Il sera vide tant qu’un autre dessin n’est pas choisi. Cette action est définitive.'
-            : count($names).' contenus affichent ce dessin : '.implode(', ', $names).'. Ils seront vides tant qu’un autre dessin n’est pas choisi. Cette action est définitive.';
+            ? __('1 contenu affiche ce dessin : :names. Il sera vide tant qu’un autre dessin n’est pas choisi. Cette action est définitive.', ['names' => $names[0]])
+            : __(':count contenus affichent ce dessin : :names. Ils seront vides tant qu’un autre dessin n’est pas choisi. Cette action est définitive.', ['count' => count($names), 'names' => implode(', ', $names)]);
     }
 }

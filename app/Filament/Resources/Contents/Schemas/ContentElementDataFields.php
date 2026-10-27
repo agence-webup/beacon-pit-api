@@ -59,8 +59,8 @@ final class ContentElementDataFields
             FilamentFieldType::Number => $this->number($name, $field),
             FilamentFieldType::Toggle => Toggle::make($name),
             FilamentFieldType::KeyValue => KeyValue::make($name)
-                ->keyLabel('Clé')
-                ->valueLabel('Valeur')
+                ->keyLabel(__('Clé'))
+                ->valueLabel(__('Valeur'))
                 ->columnSpanFull(),
             FilamentFieldType::Repeater => $this->repeater($name, $field, $rules),
             default => throw new InvalidArgumentException("Unknown content element field component [{$field['component']}]."),
@@ -133,7 +133,7 @@ final class ContentElementDataFields
                 fn (array $item): Field => $this->component($item, $rules, [], nested: true),
                 $schema,
             ))
-            ->addActionLabel('Ajouter un élément')
+            ->addActionLabel(__('Ajouter un élément'))
             ->columnSpanFull();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Displays\RelationManagers;
 
+use App\Support\Locale;
 use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -22,9 +23,12 @@ class DisplayPlaylistsRelationManager extends RelationManager
 {
     protected static string $relationship = 'displayPlaylists';
 
-    protected static ?string $title = 'Playlists';
-
     protected static string|BackedEnum|null $icon = Heroicon::OutlinedQueueList;
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Playlists');
+    }
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {
@@ -36,29 +40,29 @@ class DisplayPlaylistsRelationManager extends RelationManager
         return $schema
             ->components([
                 Select::make('playlist_id')
-                    ->label('Playlist')
+                    ->label(__('Playlist'))
                     ->relationship('playlist', 'name')
                     ->searchable()
                     ->preload()
                     ->required(),
                 DateTimePicker::make('starts_at')
-                    ->label('Début')
+                    ->label(__('Début'))
                     ->seconds(false)
                     ->nullable(),
                 DateTimePicker::make('ends_at')
-                    ->label('Fin')
+                    ->label(__('Fin'))
                     ->seconds(false)
                     ->nullable()
                     ->after('starts_at'),
                 TextInput::make('priority')
-                    ->label('Priorité')
+                    ->label(__('Priorité'))
                     ->required()
                     ->numeric()
                     ->integer()
                     ->default(0)
-                    ->helperText('Plus la valeur est élevée, plus la playlist est prioritaire.'),
+                    ->helperText(__('Plus la valeur est élevée, plus la playlist est prioritaire.')),
                 Toggle::make('enabled')
-                    ->label('Activée')
+                    ->label(__('Activée'))
                     ->default(true),
             ])
             ->columns(2);
@@ -71,24 +75,24 @@ class DisplayPlaylistsRelationManager extends RelationManager
             ->defaultSort('priority', 'desc')
             ->columns([
                 TextColumn::make('playlist.name')
-                    ->label('Playlist')
+                    ->label(__('Playlist'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('starts_at')
-                    ->label('Début')
-                    ->dateTime('d/m/Y H:i')
+                    ->label(__('Début'))
+                    ->dateTime(Locale::localizeDate('d/m/Y H:i'))
                     ->placeholder('—')
                     ->sortable(),
                 TextColumn::make('ends_at')
-                    ->label('Fin')
-                    ->dateTime('d/m/Y H:i')
+                    ->label(__('Fin'))
+                    ->dateTime(Locale::localizeDate('d/m/Y H:i'))
                     ->placeholder('—')
                     ->sortable(),
                 TextColumn::make('priority')
-                    ->label('Priorité')
+                    ->label(__('Priorité'))
                     ->sortable(),
                 IconColumn::make('enabled')
-                    ->label('Activée')
+                    ->label(__('Activée'))
                     ->boolean(),
             ])
             ->headerActions([
@@ -98,12 +102,12 @@ class DisplayPlaylistsRelationManager extends RelationManager
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()
-                    ->tooltip('Modifier')
+                    ->tooltip(__('Modifier'))
                     ->extraModalFooterActions([
                         DeleteAction::make(),
                     ]),
             ])
-            ->emptyStateHeading('Aucune playlist')
-            ->emptyStateDescription('Associez une ou plusieurs playlists à ce panneau.');
+            ->emptyStateHeading(__('Aucune playlist'))
+            ->emptyStateDescription(__('Associez une ou plusieurs playlists à ce panneau.'));
     }
 }

@@ -44,13 +44,13 @@ final class LineElementDefinition extends AbstractContentElementDefinition
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'default' => '#FFFFFF',
             ],
             [
                 'key' => 'thickness',
                 'component' => FilamentFieldType::Number,
-                'label' => 'Épaisseur',
+                'label' => __('Épaisseur'),
                 'default' => 1,
                 'min' => 1,
                 'max' => 32,

@@ -19,12 +19,18 @@ final class DisplayImage implements ValidationRule
     /** @var list<int> */
     private const Types = [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_GIF, IMAGETYPE_WEBP];
 
-    public const Message = 'PNG, JPEG, GIF ou WebP, 2 Mo et %d pixels de côté maximum.';
+    /**
+     * The refusal text, in the language of the user.
+     */
+    public static function message(): string
+    {
+        return __('PNG, JPEG, GIF ou WebP, 2 Mo et :max pixels de côté maximum.', ['max' => ImageRasterizer::MaxSide]);
+    }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! self::accepts($value)) {
-            $fail(sprintf(self::Message, ImageRasterizer::MaxSide));
+            $fail(self::message());
         }
     }
 

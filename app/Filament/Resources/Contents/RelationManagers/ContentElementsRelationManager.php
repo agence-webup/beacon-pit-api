@@ -27,9 +27,12 @@ class ContentElementsRelationManager extends RelationManager
 {
     protected static string $relationship = 'elements';
 
-    protected static ?string $title = 'Éléments';
-
     protected static string|BackedEnum|null $icon = Heroicon::OutlinedSquaresPlus;
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Éléments');
+    }
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
@@ -53,7 +56,7 @@ class ContentElementsRelationManager extends RelationManager
         return $schema
             ->components([
                 Select::make('element_type')
-                    ->label('Type d’élément')
+                    ->label(__('Type d’élément'))
                     ->options($registry->labels())
                     ->required()
                     ->native(false)
@@ -72,37 +75,37 @@ class ContentElementsRelationManager extends RelationManager
                         $set('data', $registry->defaultDataFor($state));
                     }),
                 TextInput::make('position_x')
-                    ->label('Position X')
+                    ->label(__('Position X'))
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(0)
                     ->default(0),
                 TextInput::make('position_y')
-                    ->label('Position Y')
+                    ->label(__('Position Y'))
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(0)
                     ->default(0),
                 TextInput::make('width')
-                    ->label('Largeur')
+                    ->label(__('Largeur'))
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1),
                 TextInput::make('height')
-                    ->label('Hauteur')
+                    ->label(__('Hauteur'))
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1),
                 TextInput::make('color')
-                    ->label('Couleur')
+                    ->label(__('Couleur'))
                     ->maxLength(32)
                     ->placeholder('#FFAA00'),
                 TextInput::make('sort_order')
-                    ->label('Ordre')
+                    ->label(__('Ordre'))
                     ->required()
                     ->numeric()
                     ->integer()
@@ -125,10 +128,10 @@ class ContentElementsRelationManager extends RelationManager
             ->reorderable('sort_order')
             ->columns([
                 TextColumn::make('sort_order')
-                    ->label('Ordre')
+                    ->label(__('Ordre'))
                     ->sortable(),
                 TextColumn::make('element_type')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->formatStateUsing(fn (string $state): string => ContentElementType::label($state))
                     ->badge(),
                 TextColumn::make('position_x')
@@ -138,16 +141,16 @@ class ContentElementsRelationManager extends RelationManager
                     ->label('Y')
                     ->sortable(),
                 TextColumn::make('width')
-                    ->label('L')
+                    ->label(__('L'))
                     ->sortable(),
                 TextColumn::make('height')
-                    ->label('H')
+                    ->label(__('H'))
                     ->sortable(),
                 TextColumn::make('color')
-                    ->label('Couleur')
+                    ->label(__('Couleur'))
                     ->placeholder('—'),
                 TextColumn::make('data')
-                    ->label('Données')
+                    ->label(__('Données'))
                     ->formatStateUsing(function (mixed $state): string {
                         if (is_string($state)) {
                             $decoded = json_decode($state, true);
@@ -169,12 +172,12 @@ class ContentElementsRelationManager extends RelationManager
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()
-                    ->tooltip('Modifier')
+                    ->tooltip(__('Modifier'))
                     ->extraModalFooterActions([
                         DeleteAction::make(),
                     ]),
             ])
-            ->emptyStateHeading('Aucun élément')
-            ->emptyStateDescription('Ajoutez les objets graphiques qui composent ce contenu.');
+            ->emptyStateHeading(__('Aucun élément'))
+            ->emptyStateDescription(__('Ajoutez les objets graphiques qui composent ce contenu.'));
     }
 }

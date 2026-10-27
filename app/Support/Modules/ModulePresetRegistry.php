@@ -62,20 +62,20 @@ final class ModulePresetRegistry
     private function defaultPresets(): array
     {
         return [
-            new ModulePreset('clock', 'Horloge', 'Heure seule, centrée.', ContentType::Datetime, [
+            new ModulePreset('clock', __('Horloge'), __('Heure seule, centrée.'), ContentType::Datetime, [
                 'display' => 'time',
             ]),
-            new ModulePreset('datetime', 'Date et heure', 'Heure et date centrées.', ContentType::Datetime, []),
-            new ModulePreset('weather', 'Météo', 'Température, conditions et ville. L’humidité et le vent ajoutent le détail.', ContentType::Weather, []),
-            new ModulePreset('events', 'Prochains événements du calendrier', 'Deux événements avec leur heure.', ContentType::Event, []),
-            new ModulePreset('orders-today', 'Commandes', 'Nombre ou montant des commandes, sur la période choisie (jour, semaine, mois).', ContentType::Stats, []),
-            new ModulePreset('domotics', 'Domotique', 'Température, humidité et consommation électrique : valeur instantanée ou moyenne, minimum, maximum du jour, de la semaine, du mois.', ContentType::Domotics, []),
-            new ModulePreset('alert', 'Alerte', 'Message d’avertissement fixe.', ContentType::Alert, []),
-            new ModulePreset('welcome', 'Texte', 'Un texte centré. Les retours à la ligne suivent la longueur du message.', 'text', []),
-            new ModulePreset('picture', 'Image', 'Une image téléversée, convertie pour le panneau.', 'image', []),
-            new ModulePreset('latest-pixel-art', 'Pixel art', 'Le dernier dessin envoyé par le site, ou un dessin réalisé dans l’admin.', 'pixel-art', []),
-            new ModulePreset('composition', 'Composition', 'Une composition personnalisée créée dans l’éditeur.', 'composition', []),
-            new ModulePreset('clock-weather', 'Horloge et météo', 'Heure, température et ville.', 'clock-weather', []),
+            new ModulePreset('datetime', __('Date et heure'), __('Heure et date centrées.'), ContentType::Datetime, []),
+            new ModulePreset('weather', __('Météo'), __('Température, conditions et ville. L’humidité et le vent ajoutent le détail.'), ContentType::Weather, []),
+            new ModulePreset('events', __('Prochains événements du calendrier'), __('Deux événements avec leur heure.'), ContentType::Event, []),
+            new ModulePreset('orders-today', __('Commandes'), __('Nombre ou montant des commandes, sur la période choisie (jour, semaine, mois).'), ContentType::Stats, []),
+            new ModulePreset('domotics', __('Domotique'), __('Température, humidité et consommation électrique : valeur instantanée ou moyenne, minimum, maximum du jour, de la semaine, du mois.'), ContentType::Domotics, []),
+            new ModulePreset('alert', __('Alerte'), __('Message d’avertissement fixe.'), ContentType::Alert, []),
+            new ModulePreset('welcome', __('Texte'), __('Un texte centré. Les retours à la ligne suivent la longueur du message.'), 'text', []),
+            new ModulePreset('picture', __('Image'), __('Une image téléversée, convertie pour le panneau.'), 'image', []),
+            new ModulePreset('latest-pixel-art', __('Pixel art'), __('Le dernier dessin envoyé par le site, ou un dessin réalisé dans l’admin.'), 'pixel-art', []),
+            new ModulePreset('composition', __('Composition'), __('Une composition personnalisée créée dans l’éditeur.'), 'composition', []),
+            new ModulePreset('clock-weather', __('Horloge et météo'), __('Heure, température et ville.'), 'clock-weather', []),
         ];
     }
 }

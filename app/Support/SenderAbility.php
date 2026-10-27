@@ -25,11 +25,11 @@ final class SenderAbility
     public static function labels(): array
     {
         return [
-            self::Orders => 'Commandes',
-            self::Alerts => 'Alertes',
-            self::Consumption => 'Consommation',
-            self::Domotics => 'Domotique',
-            self::PixelArt => 'Pixel art',
+            self::Orders => __('Commandes'),
+            self::Alerts => __('Alertes'),
+            self::Consumption => __('Consommation'),
+            self::Domotics => __('Domotique'),
+            self::PixelArt => __('Pixel art'),
         ];
     }
 

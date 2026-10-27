@@ -28,9 +28,9 @@ final class PlaylistDisplayMode
     public static function labels(): array
     {
         return [
-            self::Static => 'Statique',
-            self::Fade => 'Fondu',
-            self::Slide => 'Glissement',
+            self::Static => __('Statique'),
+            self::Fade => __('Fondu'),
+            self::Slide => __('Glissement'),
         ];
     }
 

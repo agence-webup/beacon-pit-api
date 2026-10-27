@@ -13,7 +13,7 @@ class ListPixelArts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Nouveau dessin'),
+            CreateAction::make()->label(__('Nouveau dessin')),
         ];
     }
 }

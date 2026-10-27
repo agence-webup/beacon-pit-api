@@ -31,10 +31,10 @@ final class PlaylistDirection
     public static function labels(): array
     {
         return [
-            self::Left => 'Gauche',
-            self::Right => 'Droite',
-            self::Up => 'Haut',
-            self::Down => 'Bas',
+            self::Left => __('Gauche'),
+            self::Right => __('Droite'),
+            self::Up => __('Haut'),
+            self::Down => __('Bas'),
         ];
     }
 

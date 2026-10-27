@@ -39,12 +39,12 @@ class EnergyStatsOverview extends StatsOverviewWidget
         return [
             $this->power($measures->consumption(now())),
             $this->today(),
-            Stat::make('Température moyenne', $temperature === null ? '—' : number_format($temperature, 1, ',', ' ').' °C')
-                ->description($temperature === null ? 'Aucune mesure récente' : 'Moyenne des lieux actifs')
+            Stat::make(__('Température moyenne'), $temperature === null ? '—' : number_format($temperature, 1, ',', ' ').' °C')
+                ->description($temperature === null ? __('Aucune mesure récente') : __('Moyenne des lieux actifs'))
                 ->descriptionIcon('heroicon-m-sun')
                 ->color($temperature === null ? 'gray' : 'primary'),
-            Stat::make('Humidité moyenne', $humidity === null ? '—' : number_format($humidity, 0, ',', ' ').' %')
-                ->description($humidity === null ? 'Aucune mesure récente' : 'Moyenne des lieux actifs')
+            Stat::make(__('Humidité moyenne'), $humidity === null ? '—' : number_format($humidity, 0, ',', ' ').' %')
+                ->description($humidity === null ? __('Aucune mesure récente') : __('Moyenne des lieux actifs'))
                 ->descriptionIcon('heroicon-m-cloud')
                 ->color($humidity === null ? 'gray' : 'primary'),
         ];
@@ -54,8 +54,8 @@ class EnergyStatsOverview extends StatsOverviewWidget
     {
         $hourly = ConsumptionSeries::ending(now(), 24, 24)->total();
 
-        return Stat::make('Puissance actuelle', $watts === null ? '—' : self::formatPower($watts))
-            ->description($watts === null ? 'Aucune mesure récente' : 'Somme des lieux (24 h en courbe)')
+        return Stat::make(__('Puissance actuelle'), $watts === null ? '—' : self::formatPower($watts))
+            ->description($watts === null ? __('Aucune mesure récente') : __('Somme des lieux (24 h en courbe)'))
             ->descriptionIcon('heroicon-m-bolt')
             ->chart(array_map(fn (?float $kw): float => $kw ?? 0.0, $hourly))
             ->color($watts === null ? 'gray' : 'warning');
@@ -75,8 +75,8 @@ class EnergyStatsOverview extends StatsOverviewWidget
             }
         }
 
-        return Stat::make('Consommation aujourd’hui', $total === null ? '—' : number_format($total, 1, ',', ' ').' kWh')
-            ->description($total === null ? 'Aucune mesure aujourd’hui' : 'Depuis minuit, tous lieux')
+        return Stat::make(__('Consommation aujourd’hui'), $total === null ? '—' : number_format($total, 1, ',', ' ').' kWh')
+            ->description($total === null ? __('Aucune mesure aujourd’hui') : __('Depuis minuit, tous lieux'))
             ->descriptionIcon('heroicon-m-chart-bar')
             ->color($total === null ? 'gray' : 'primary');
     }

@@ -22,17 +22,26 @@ class AlertResource extends Resource
 
     protected static ?string $model = Alert::class;
 
-    protected static ?string $modelLabel = 'alerte';
-
-    protected static ?string $pluralModelLabel = 'alertes';
-
-    protected static ?string $navigationLabel = 'Alertes';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 40;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBell;
+
+    public static function getModelLabel(): string
+    {
+        return __('alerte');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('alertes');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Alertes');
+    }
 
     public static function canCreate(): bool
     {

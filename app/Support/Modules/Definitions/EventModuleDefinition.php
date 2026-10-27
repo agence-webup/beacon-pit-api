@@ -28,12 +28,12 @@ final class EventModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Calendrier d’événements';
+        return __('Calendrier d’événements');
     }
 
     public function description(): string
     {
-        return 'Affiche les prochains événements d’une source, sans calendrier externe pour l’instant.';
+        return __('Affiche les prochains événements d’une source, sans calendrier externe pour l’instant.');
     }
 
     public function contentType(): string
@@ -76,19 +76,19 @@ final class EventModuleDefinition implements ModuleDefinition
             [
                 'key' => 'source',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Source',
+                'label' => __('Source'),
                 'required' => true,
                 'default' => 'calendar',
                 'options' => [
-                    'calendar' => 'Calendrier',
-                    'manual' => 'Saisie manuelle',
+                    'calendar' => __('Calendrier'),
+                    'manual' => __('Saisie manuelle'),
                 ],
-                'helperText' => 'Identifiant de la future source. L’aperçu utilise des événements d’exemple.',
+                'helperText' => __('Identifiant de la future source. L’aperçu utilise des événements d’exemple.'),
             ],
             [
                 'key' => 'count',
                 'component' => FilamentFieldType::Number,
-                'label' => 'Nombre d’événements',
+                'label' => __('Nombre d’événements'),
                 'required' => true,
                 'default' => 2,
                 'min' => 1,
@@ -97,18 +97,18 @@ final class EventModuleDefinition implements ModuleDefinition
             [
                 'key' => 'format',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Format',
+                'label' => __('Format'),
                 'required' => true,
                 'default' => 'time_title',
                 'options' => [
-                    'title' => 'Titre',
-                    'time_title' => 'Heure et titre',
+                    'title' => __('Titre'),
+                    'time_title' => __('Heure et titre'),
                 ],
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],

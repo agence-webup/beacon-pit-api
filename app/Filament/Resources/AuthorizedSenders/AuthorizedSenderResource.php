@@ -23,12 +23,6 @@ class AuthorizedSenderResource extends Resource
 
     protected static ?string $model = AuthorizedSender::class;
 
-    protected static ?string $modelLabel = 'émetteur';
-
-    protected static ?string $pluralModelLabel = 'émetteurs';
-
-    protected static ?string $navigationLabel = 'Émetteurs';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
 
     protected static ?int $navigationSort = 15;
@@ -40,6 +34,21 @@ class AuthorizedSenderResource extends Resource
     /**
      * Sender keys are secrets that decide what can be pushed to the panels: administrators only.
      */
+    public static function getModelLabel(): string
+    {
+        return __('émetteur');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('émetteurs');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Émetteurs');
+    }
+
     public static function canAccess(): bool
     {
         return auth()->user()?->isAdmin() === true;

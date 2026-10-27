@@ -22,12 +22,12 @@ final class WeatherModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Météo';
+        return __('Météo');
     }
 
     public function description(): string
     {
-        return 'Affiche la ville, la température et les conditions. Humidité et vent (km/h) détaillent l’écran.';
+        return __('Affiche la ville, la température et les conditions. Humidité et vent (km/h) détaillent l’écran.');
     }
 
     public function contentType(): string
@@ -76,15 +76,15 @@ final class WeatherModuleDefinition implements ModuleDefinition
             [
                 'key' => 'city',
                 'component' => FilamentFieldType::Text,
-                'label' => 'Ville',
+                'label' => __('Ville'),
                 'required' => true,
                 'default' => 'TROYES',
-                'helperText' => 'Libellé affiché et ville interrogée chez OpenWeather (ex. TROYES → Troyes,FR).',
+                'helperText' => __('Libellé affiché et ville interrogée chez OpenWeather (ex. TROYES → Troyes,FR).'),
             ],
             [
                 'key' => 'temperature_format',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Format de température',
+                'label' => __('Format de température'),
                 'required' => true,
                 'default' => '{value}C',
                 'options' => [
@@ -95,31 +95,31 @@ final class WeatherModuleDefinition implements ModuleDefinition
             [
                 'key' => 'show_temperature',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Température',
+                'label' => __('Température'),
                 'default' => true,
             ],
             [
                 'key' => 'show_conditions',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Conditions',
+                'label' => __('Conditions'),
                 'default' => true,
             ],
             [
                 'key' => 'show_humidity',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Humidité',
+                'label' => __('Humidité'),
                 'default' => false,
             ],
             [
                 'key' => 'show_wind',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Vent (km/h)',
+                'label' => __('Vent (km/h)'),
                 'default' => false,
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],

@@ -49,17 +49,17 @@ final class PixelArtElementDefinition extends AbstractContentElementDefinition
             [
                 'key' => 'source',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Source',
+                'label' => __('Source'),
                 'default' => self::SourceLatest,
                 'options' => [
-                    self::SourceLatest => 'Dernier dessin reçu',
-                    self::SourceDrawing => 'Dessin de l’admin',
+                    self::SourceLatest => __('Dernier dessin reçu'),
+                    self::SourceDrawing => __('Dessin de l’admin'),
                 ],
             ],
             [
                 'key' => 'pixel_art_id',
                 'component' => FilamentFieldType::Number,
-                'label' => 'Numéro du dessin de l’admin',
+                'label' => __('Numéro du dessin de l’admin'),
                 'default' => null,
             ],
         ];

@@ -24,17 +24,26 @@ class AuditLogResource extends Resource
 
     protected static ?string $model = AuditLog::class;
 
-    protected static ?string $modelLabel = 'entrée du journal des actions';
-
-    protected static ?string $pluralModelLabel = 'journal des actions';
-
-    protected static ?string $navigationLabel = 'Journal des actions';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
 
     protected static ?int $navigationSort = 30;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+
+    public static function getModelLabel(): string
+    {
+        return __('entrée du journal des actions');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('journal des actions');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Journal des actions');
+    }
 
     public static function canCreate(): bool
     {

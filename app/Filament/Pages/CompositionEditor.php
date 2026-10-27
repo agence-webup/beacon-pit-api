@@ -10,7 +10,6 @@ use App\Support\Composition\DisplaySizes;
 use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
-use App\Support\Preview\ImageRasterizer;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -31,11 +30,14 @@ class CompositionEditor extends Page
     /** Temporary holder of a picture being uploaded from the editor. */
     public mixed $imageUpload = null;
 
-    protected static ?string $title = 'Éditeur de composition';
-
     protected static ?string $slug = 'composition';
 
     protected string $view = 'filament.pages.composition-editor';
+
+    public function getTitle(): string
+    {
+        return __('Éditeur de composition');
+    }
 
     /**
      * Reached from the compositions list, not from the menu.
@@ -83,7 +85,7 @@ class CompositionEditor extends Page
 
         if ($validator->fails()) {
             $this->imageUpload = null;
-            Notification::make()->title('Image refusée')->body(sprintf(DisplayImage::Message, ImageRasterizer::MaxSide))->danger()->send();
+            Notification::make()->title(__('Image refusée'))->body(DisplayImage::message())->danger()->send();
 
             return null;
         }
@@ -104,7 +106,7 @@ class CompositionEditor extends Page
     public function save(?int $id, string $name, int $width, int $height, array $widgets): int
     {
         $attributes = [
-            'name' => trim($name) !== '' ? mb_substr(trim($name), 0, 100) : 'Sans titre',
+            'name' => trim($name) !== '' ? mb_substr(trim($name), 0, 100) : __('Sans titre'),
             'ref_width' => max(1, min(256, $width)),
             'ref_height' => max(1, min(256, $height)),
             'widgets' => app(CompositionRenderer::class)->normalize($widgets),
@@ -121,7 +123,7 @@ class CompositionEditor extends Page
         // The header actions (delete) now know which composition is open.
         $this->compositionId = $composition->id;
 
-        Notification::make()->title('Composition enregistrée')->success()->send();
+        Notification::make()->title(__('Composition enregistrée'))->success()->send();
 
         return $composition->id;
     }
@@ -129,17 +131,17 @@ class CompositionEditor extends Page
     public function deleteAction(): Action
     {
         return Action::make('delete')
-            ->label('Supprimer')
+            ->label(__('Supprimer'))
             ->color('danger')
             ->requiresConfirmation()
-            ->modalHeading('Supprimer cette composition ?')
+            ->modalHeading(__('Supprimer cette composition ?'))
             ->modalDescription(fn (): string => $this->deletionWarning())
-            ->modalSubmitActionLabel('Supprimer')
+            ->modalSubmitActionLabel(__('Supprimer'))
             ->visible(fn (): bool => $this->currentComposition() !== null)
             ->action(function (): void {
                 $this->ownCompositions()->findOrFail($this->compositionId)->delete();
 
-                Notification::make()->title('Composition supprimée')->success()->send();
+                Notification::make()->title(__('Composition supprimée'))->success()->send();
 
                 $this->redirect(static::getUrl());
             });
@@ -164,16 +166,16 @@ class CompositionEditor extends Page
         $names = $composition === null ? [] : $this->contentNamesUsing($composition);
 
         if ($names === []) {
-            return 'Aucun contenu ne l’utilise. Cette action est définitive.';
+            return __('Aucun contenu ne l’utilise. Cette action est définitive.');
         }
 
         $list = implode(', ', $names);
 
         if (count($names) === 1) {
-            return "1 contenu utilise cette composition : {$list}. Il garde son dernier affichage, mais ne suivra plus vos modifications et deviendra vide s’il est modifié. Cette action est définitive.";
+            return __(':count contenu utilise cette composition : :list. Il garde son dernier affichage, mais ne suivra plus vos modifications et deviendra vide s’il est modifié. Cette action est définitive.', ['count' => 1, 'list' => $list]);
         }
 
-        return count($names)." contenus utilisent cette composition : {$list}. Ils gardent leur dernier affichage, mais ne suivront plus vos modifications et deviendront vides s’ils sont modifiés. Cette action est définitive.";
+        return __(':count contenus utilisent cette composition : :list. Ils gardent leur dernier affichage, mais ne suivront plus vos modifications et deviendront vides s’ils sont modifiés. Cette action est définitive.', ['count' => count($names), 'list' => $list]);
     }
 
     /**
@@ -207,7 +209,7 @@ class CompositionEditor extends Page
         return [
             'editorState' => [
                 'id' => $current?->id,
-                'name' => $current->name ?? 'Nouvelle composition',
+                'name' => $current->name ?? __('Nouvelle composition'),
                 'refWidth' => $current->ref_width ?? 64,
                 'refHeight' => $current->ref_height ?? 32,
                 'widgets' => $current->widgets ?? [],

@@ -20,11 +20,11 @@ final class UserActions
     public static function delete(): DeleteAction
     {
         return DeleteAction::make()
-            ->modalDescription('Le compte est supprimé définitivement ; les panneaux qu’il a créés restent. Pour seulement bloquer la connexion, désactivez-le plutôt.')
+            ->modalDescription(__('Le compte est supprimé définitivement ; les panneaux qu’il a créés restent. Pour seulement bloquer la connexion, désactivez-le plutôt.'))
             ->hidden(fn (User $record): bool => $record->is(auth()->user()))
             ->before(function (DeleteAction $action, User $record): void {
                 if ($record->isActiveAdmin() && ! $record->otherActiveAdminExists()) {
-                    Notification::make()->title('Suppression impossible')->body((new LastAdminException)->getMessage())->danger()->send();
+                    Notification::make()->title(__('Suppression impossible'))->body((new LastAdminException)->getMessage())->danger()->send();
 
                     $action->cancel();
                 }
@@ -38,17 +38,17 @@ final class UserActions
     public static function resetTwoFactor(): Action
     {
         return Action::make('resetTwoFactor')
-            ->label('Réinitialiser la 2FA')
+            ->label(__('Réinitialiser la 2FA'))
             ->icon('heroicon-o-shield-exclamation')
             ->color('warning')
             ->requiresConfirmation()
-            ->modalHeading('Réinitialiser la double authentification ?')
-            ->modalDescription('L’application d’authentification et les codes de secours du compte sont supprimés. La personne devra en configurer une nouvelle à sa prochaine connexion.')
+            ->modalHeading(__('Réinitialiser la double authentification ?'))
+            ->modalDescription(__('L’application d’authentification et les codes de secours du compte sont supprimés. La personne devra en configurer une nouvelle à sa prochaine connexion.'))
             ->visible(fn (User $record): bool => config('auth.admin_mfa_enabled') === true && $record->hasTwoFactorEnabled() && ! $record->is(auth()->user()) && auth()->user()?->isAdmin() === true)
             ->action(function (User $record): void {
                 $record->resetTwoFactor();
 
-                Notification::make()->title('Double authentification réinitialisée')->success()->send();
+                Notification::make()->title(__('Double authentification réinitialisée'))->success()->send();
             });
     }
 }

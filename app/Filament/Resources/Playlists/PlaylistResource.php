@@ -28,12 +28,6 @@ class PlaylistResource extends Resource
 
     protected static ?string $model = Playlist::class;
 
-    protected static ?string $modelLabel = 'playlist';
-
-    protected static ?string $pluralModelLabel = 'playlists';
-
-    protected static ?string $navigationLabel = 'Playlists';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 30;
@@ -59,6 +53,21 @@ class PlaylistResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return PlaylistInfolist::configure($schema);
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('playlist');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('playlists');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Playlists');
     }
 
     public static function table(Table $table): Table

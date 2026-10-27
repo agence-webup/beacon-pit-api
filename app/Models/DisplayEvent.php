@@ -108,15 +108,15 @@ class DisplayEvent extends Model
     public static function label(string $type): string
     {
         return match ($type) {
-            self::Shown => 'Diffusion',
-            self::Restored => 'Retour au contenu',
-            self::Ended => 'Fin de diffusion',
-            self::Stopped => 'Panneau effacé',
-            self::Removed => 'Contenu retiré',
-            self::Alert => 'Alerte',
-            self::Connected => 'Panneau connecté',
-            self::Disconnected => 'Panneau déconnecté',
-            self::Error => 'Erreur',
+            self::Shown => __('Diffusion'),
+            self::Restored => __('Retour au contenu'),
+            self::Ended => __('Fin de diffusion'),
+            self::Stopped => __('Panneau effacé'),
+            self::Removed => __('Contenu retiré'),
+            self::Alert => __('Alerte'),
+            self::Connected => __('Panneau connecté'),
+            self::Disconnected => __('Panneau déconnecté'),
+            self::Error => __('Erreur'),
             default => $type,
         };
     }

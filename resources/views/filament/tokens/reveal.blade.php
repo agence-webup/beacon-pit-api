@@ -41,7 +41,7 @@
         </x-slot>
 
         <x-slot name="description">
-            Copiez cette clé maintenant : elle ne sera plus jamais affichée.
+            {{ __('Copiez cette clé maintenant : elle ne sera plus jamais affichée.') }}
         </x-slot>
 
         <div class="flex w-full flex-col items-center gap-4">
@@ -52,14 +52,14 @@
             ></code>
 
             <x-filament::button type="button" icon="heroicon-o-clipboard-document" x-on:click="copy()">
-                <span x-text="copied ? 'Clé copiée !' : 'Copier la clé'"></span>
+                <span x-text="copied ? @js(__('Clé copiée !')) : @js(__('Copier la clé'))"></span>
             </x-filament::button>
         </div>
 
         <x-slot name="footer">
             <div class="flex w-full justify-center">
                 <x-filament::button type="button" color="gray" x-on:click="token = ''; $dispatch('close-modal', { id: 'token-reveal' })">
-                    J’ai copié la clé, fermer
+                    {{ __('J’ai copié la clé, fermer') }}
                 </x-filament::button>
             </div>
         </x-slot>

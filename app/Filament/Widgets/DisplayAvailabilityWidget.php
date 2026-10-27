@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Display;
 use App\Support\Display\DisplayAvailability;
+use App\Support\Locale;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
 
@@ -35,8 +36,8 @@ class DisplayAvailabilityWidget extends Widget
     public function periods(): array
     {
         return [
-            '24h' => ['label' => '24 h', 'hours' => 24, 'buckets' => 24, 'step' => '1 h'],
-            '7d' => ['label' => '7 j', 'hours' => 168, 'buckets' => 28, 'step' => '6 h'],
+            '24h' => ['label' => __('24 h'), 'hours' => 24, 'buckets' => 24, 'step' => __('1 h')],
+            '7d' => ['label' => __('7 j'), 'hours' => 168, 'buckets' => 28, 'step' => __('6 h')],
         ];
     }
 
@@ -60,11 +61,11 @@ class DisplayAvailabilityWidget extends Widget
                 'uptime' => $result['uptime'],
                 'buckets' => collect($result['buckets'])->map(fn (?float $ratio, int $index): array => [
                     'ratio' => $ratio,
-                    'label' => $from->copy()->addSeconds((int) ($index * $width))->timezone($timezone)->format('d/m H:i'),
+                    'label' => $from->copy()->addSeconds((int) ($index * $width))->timezone($timezone)->format(Locale::localizeDate('d/m H:i')),
                 ])->all(),
             ];
         });
 
-        return ['rows' => $rows, 'step' => $period['step'], 'from' => $from->timezone($timezone)->format('d/m H:i')];
+        return ['rows' => $rows, 'step' => $period['step'], 'from' => $from->timezone($timezone)->format(Locale::localizeDate('d/m H:i'))];
     }
 }

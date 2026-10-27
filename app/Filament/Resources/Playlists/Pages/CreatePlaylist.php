@@ -15,7 +15,7 @@ class CreatePlaylist extends CreateRecord
         $this->authorizeAccess();
 
         $playlist = Playlist::query()->create([
-            'name' => 'Nouvelle playlist',
+            'name' => __('Nouvelle playlist'),
             'enabled' => true,
         ]);
 

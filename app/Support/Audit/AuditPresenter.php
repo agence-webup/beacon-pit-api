@@ -4,6 +4,7 @@ namespace App\Support\Audit;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Locale;
 use App\Support\PlaylistDirection;
 use App\Support\SenderAbility;
 use App\Support\SenderType;
@@ -22,72 +23,78 @@ final class AuditPresenter
     /**
      * Labels of the fields, per subject type, as in the forms.
      *
-     * @var array<string, array<string, string>>
+     * @return array<string, array<string, string>>
      */
-    private const Fields = [
-        'user' => [
-            'name' => 'Nom',
-            'email' => 'E-mail',
-            'password' => 'Mot de passe',
-            'is_admin' => 'Administrateur',
-            'is_active' => 'Compte actif',
-            'email_verified_at' => 'E-mail vérifié le',
-            'app_authentication_secret' => 'Double authentification',
-            'app_authentication_recovery_codes' => 'Codes de secours',
-        ],
-        'sender' => [
-            'name' => 'Nom',
-            'identifier' => 'Identifiant',
-            'type' => 'Type',
-            'abilities' => 'Droits',
-            'allowed_ips' => 'Adresses IP autorisées',
-            'enabled' => 'Activé',
-            'token_hash' => 'Clé',
-            'previous_token_hash' => 'Clé précédente',
-            'token_expires_at' => 'Expiration de la clé',
-        ],
-        'display' => [
-            'user_id' => 'Créé par',
-            'name' => 'Nom',
-            'identifier' => 'Identifiant',
-            'width' => 'Largeur',
-            'height' => 'Hauteur',
-            'brightness' => 'Luminosité',
-            'night_mode_enabled' => 'Mode nuit',
-            'night_starts_at' => 'Début de la nuit',
-            'night_ends_at' => 'Fin de la nuit',
-            'night_brightness' => 'Luminosité la nuit',
-            'transition_type' => 'Transition',
-            'transition_direction' => 'Direction de la transition',
-            'transition_duration_ms' => 'Durée de la transition',
-            'token_hash' => 'Clé du Raspberry',
-            'token_expires_at' => 'Expiration de la clé',
-            'enabled' => 'Activé',
-        ],
-        'setting' => [
-            'key' => 'Réglage',
-            'value' => 'Valeur',
-        ],
-    ];
+    private static function fields(): array
+    {
+        return [
+            'user' => [
+                'name' => __('Nom'),
+                'email' => __('E-mail'),
+                'password' => __('Mot de passe'),
+                'is_admin' => __('Administrateur'),
+                'is_active' => __('Compte actif'),
+                'email_verified_at' => __('E-mail vérifié le'),
+                'app_authentication_secret' => __('Double authentification'),
+                'app_authentication_recovery_codes' => __('Codes de secours'),
+            ],
+            'sender' => [
+                'name' => __('Nom'),
+                'identifier' => __('Identifiant'),
+                'type' => __('Type'),
+                'abilities' => __('Droits'),
+                'allowed_ips' => __('Adresses IP autorisées'),
+                'enabled' => __('Activé'),
+                'token_hash' => __('Clé'),
+                'previous_token_hash' => __('Clé précédente'),
+                'token_expires_at' => __('Expiration de la clé'),
+            ],
+            'display' => [
+                'user_id' => __('Créé par'),
+                'name' => __('Nom'),
+                'identifier' => __('Identifiant'),
+                'width' => __('Largeur'),
+                'height' => __('Hauteur'),
+                'brightness' => __('Luminosité'),
+                'night_mode_enabled' => __('Mode nuit'),
+                'night_starts_at' => __('Début de la nuit'),
+                'night_ends_at' => __('Fin de la nuit'),
+                'night_brightness' => __('Luminosité la nuit'),
+                'transition_type' => __('Transition'),
+                'transition_direction' => __('Direction de la transition'),
+                'transition_duration_ms' => __('Durée de la transition'),
+                'token_hash' => __('Clé du Raspberry'),
+                'token_expires_at' => __('Expiration de la clé'),
+                'enabled' => __('Activé'),
+            ],
+            'setting' => [
+                'key' => __('Réglage'),
+                'value' => __('Valeur'),
+            ],
+        ];
+    }
 
     /**
      * Labels of the settings, as on the Configuration page.
      *
-     * @var array<string, string>
+     * @return array<string, string>
      */
-    private const Settings = [
-        'transition.type' => 'Transition par défaut',
-        'transition.direction' => 'Direction de la transition par défaut',
-        'transition.duration_ms' => 'Durée de la transition par défaut',
-        'blink.on_ms' => 'Clignotement des alertes : allumé',
-        'blink.off_ms' => 'Clignotement des alertes : éteint',
-        'domotics.fresh_minutes' => 'Validité d’une mesure domotique',
-        'live_modules.refresh_seconds' => 'Rafraîchissement des modules Commandes et Domotique',
-        'history.retention_days' => 'Conservation de l’historique des affichages',
-        'events.retention_days' => 'Conservation du journal des diffusions',
-        'orders.retention_days' => 'Conservation des commandes reçues',
-        'alerts.retention_days' => 'Conservation des alertes résolues',
-    ];
+    private static function settings(): array
+    {
+        return [
+            'transition.type' => __('Transition par défaut'),
+            'transition.direction' => __('Direction de la transition par défaut'),
+            'transition.duration_ms' => __('Durée de la transition par défaut'),
+            'blink.on_ms' => __('Clignotement des alertes : allumé'),
+            'blink.off_ms' => __('Clignotement des alertes : éteint'),
+            'domotics.fresh_minutes' => __('Validité d’une mesure domotique'),
+            'live_modules.refresh_seconds' => __('Rafraîchissement des modules Commandes et Domotique'),
+            'history.retention_days' => __('Conservation de l’historique des affichages'),
+            'events.retention_days' => __('Conservation du journal des diffusions'),
+            'orders.retention_days' => __('Conservation des commandes reçues'),
+            'alerts.retention_days' => __('Conservation des alertes résolues'),
+        ];
+    }
 
     /** Fields holding a yes or no. */
     private const Booleans = ['is_admin', 'is_active', 'enabled', 'night_mode_enabled'];
@@ -103,7 +110,7 @@ final class AuditPresenter
         if ($log->subject_type === 'setting' || $log->event === 'settings.reset') {
             return collect(explode(', ', (string) $log->subject_label))
                 ->filter()
-                ->map(fn (string $key): string => self::Settings[$key] ?? $key)
+                ->map(fn (string $key): string => self::settings()[$key] ?? $key)
                 ->implode(', ');
         }
 
@@ -113,10 +120,10 @@ final class AuditPresenter
     public static function field(AuditLog $log, string $field): string
     {
         if ($log->event === 'settings.reset') {
-            return self::Settings[$field] ?? $field;
+            return self::settings()[$field] ?? $field;
         }
 
-        return self::Fields[$log->subject_type][$field] ?? Str::ucfirst(str_replace('_', ' ', $field));
+        return self::fields()[$log->subject_type][$field] ?? Str::ucfirst(str_replace('_', ' ', $field));
     }
 
     /**
@@ -132,7 +139,7 @@ final class AuditPresenter
     public static function value(AuditLog $log, string $field, mixed $value): string
     {
         if ($value === AuditLogger::Redacted || in_array($field, self::Secrets, true)) {
-            return $value === null ? '—' : 'modifié (valeur secrète, jamais enregistrée)';
+            return $value === null ? '—' : __('modifié (valeur secrète, jamais enregistrée)');
         }
 
         if ($value === null || $value === '' || $value === []) {
@@ -151,15 +158,15 @@ final class AuditPresenter
         }
 
         if ($field === 'key' && $log->subject_type === 'setting') {
-            return self::Settings[$value] ?? (string) $value;
+            return self::settings()[$value] ?? (string) $value;
         }
 
         if (in_array($field, self::Booleans, true) || is_bool($value)) {
-            return $value ? 'Oui' : 'Non';
+            return $value ? __('Oui') : __('Non');
         }
 
         return match ($field) {
-            'user_id' => User::query()->find($value)?->name ?? "Utilisateur n° {$value}",
+            'user_id' => User::query()->find($value)?->name ?? __('Utilisateur n° :id', ['id' => $value]),
             'type' => SenderType::labels()[$value] ?? (string) $value,
             'abilities' => implode(', ', array_map(fn (mixed $ability): string => SenderAbility::labels()[$ability] ?? (string) $ability, (array) $value)),
             'transition_type' => self::transition((string) $value),
@@ -198,7 +205,7 @@ final class AuditPresenter
         };
 
         return match (true) {
-            $browser !== null && $system !== null => "{$browser} sur {$system}",
+            $browser !== null && $system !== null => __(':browser sur :system', ['browser' => $browser, 'system' => $system]),
             default => $browser ?? $system,
         };
     }
@@ -211,7 +218,7 @@ final class AuditPresenter
             str_ends_with($key, '_ms') => "{$value} ms",
             str_ends_with($key, '_seconds') => "{$value} s",
             str_ends_with($key, '_minutes') => "{$value} min",
-            str_ends_with($key, '_days') => "{$value} jours",
+            str_ends_with($key, '_days') => __(':value jours', ['value' => $value]),
             default => self::plain($value),
         };
     }
@@ -219,9 +226,9 @@ final class AuditPresenter
     private static function transition(string $type): string
     {
         return match ($type) {
-            'fade' => 'Fondu',
-            'slide' => 'Glissement',
-            'none' => 'Aucune',
+            'fade' => __('Fondu'),
+            'slide' => __('Glissement'),
+            'none' => __('Aucune'),
             default => $type,
         };
     }
@@ -237,7 +244,7 @@ final class AuditPresenter
 
         if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/', $value)) {
             try {
-                return Carbon::parse($value)->timezone(config('app.display_timezone'))->format('d/m/Y H:i');
+                return Carbon::parse($value)->timezone(config('app.display_timezone'))->format(Locale::localizeDate('d/m/Y H:i'));
             } catch (Throwable) {
                 return $value;
             }

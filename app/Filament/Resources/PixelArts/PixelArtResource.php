@@ -31,12 +31,6 @@ class PixelArtResource extends Resource
 
     protected static ?string $slug = 'pixel-arts';
 
-    protected static ?string $modelLabel = 'pixel art';
-
-    protected static ?string $pluralModelLabel = 'pixel arts';
-
-    protected static ?string $navigationLabel = 'Pixel arts';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 36;
@@ -53,7 +47,7 @@ class PixelArtResource extends Resource
 
     public static function getRecordTitle(mixed $record): string
     {
-        return $record->name ?? 'Dessin du site n° '.$record->id;
+        return $record->name ?? __('Dessin du site n° :id', ['id' => $record->id]);
     }
 
     public static function form(Schema $schema): Schema
@@ -64,6 +58,21 @@ class PixelArtResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return PixelArtInfolist::configure($schema);
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('pixel art');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('pixel arts');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Pixel arts');
     }
 
     public static function table(Table $table): Table

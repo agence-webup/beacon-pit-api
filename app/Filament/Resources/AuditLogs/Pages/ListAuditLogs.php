@@ -11,6 +11,6 @@ class ListAuditLogs extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Qui a fait quoi dans l’administration : comptes, émetteurs, panneaux, clés, configuration, connexions. Les valeurs secrètes ne sont jamais enregistrées. Lecture seule.';
+        return __('Qui a fait quoi dans l’administration : comptes, émetteurs, panneaux, clés, configuration, connexions. Les valeurs secrètes ne sont jamais enregistrées. Lecture seule.');
     }
 }

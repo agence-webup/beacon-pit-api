@@ -35,18 +35,18 @@ final class SenderActions
     private static function regenerateAction(Closure $action): Action
     {
         return Action::make('regenerateToken')
-            ->label('Régénérer la clé')
+            ->label(__('Régénérer la clé'))
             ->icon(Heroicon::OutlinedKey)
             ->color('warning')
             ->requiresConfirmation()
-            ->modalHeading('Régénérer la clé ?')
-            ->modalDescription('Sauf si vous la gardez valable, l’ancienne clé cessera immédiatement de fonctionner : l’émetteur devra être reconfiguré avec la nouvelle.')
+            ->modalHeading(__('Régénérer la clé ?'))
+            ->modalDescription(__('Sauf si vous la gardez valable, l’ancienne clé cessera immédiatement de fonctionner : l’émetteur devra être reconfiguré avec la nouvelle.'))
             ->schema([
                 Toggle::make('keep_previous')
-                    ->label('Garder l’ancienne clé valable pendant la transition')
-                    ->helperText(fn (): string => 'Les deux clés fonctionnent pendant '.self::graceLabel().', le temps de reconfigurer l’émetteur, puis l’ancienne s’arrête.'),
+                    ->label(__('Garder l’ancienne clé valable pendant la transition'))
+                    ->helperText(fn (): string => __('Les deux clés fonctionnent pendant :duration, le temps de reconfigurer l’émetteur, puis l’ancienne s’arrête.', ['duration' => self::graceLabel()])),
             ])
-            ->modalSubmitActionLabel('Régénérer')
+            ->modalSubmitActionLabel(__('Régénérer'))
             ->action($action);
     }
 
@@ -67,6 +67,6 @@ final class SenderActions
 
     public static function revealTitle(AuthorizedSender $sender): string
     {
-        return "Clé de « {$sender->name} »";
+        return __('Clé de « :name »', ['name' => $sender->name]);
     }
 }

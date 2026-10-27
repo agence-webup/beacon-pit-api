@@ -24,12 +24,12 @@ final class PixelArtModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Pixel art';
+        return __('Pixel art');
     }
 
     public function description(): string
     {
-        return 'Affiche le dernier dessin envoyé par le site de pixel art, qui se met à jour dès qu’un nouveau dessin arrive, ou un dessin réalisé dans l’admin.';
+        return __('Affiche le dernier dessin envoyé par le site de pixel art, qui se met à jour dès qu’un nouveau dessin arrive, ou un dessin réalisé dans l’admin.');
     }
 
     public function contentType(): string
@@ -66,7 +66,7 @@ final class PixelArtModuleDefinition implements ModuleDefinition
             [
                 'key' => 'source',
                 'component' => FilamentFieldType::PixelArt,
-                'label' => 'Dessin',
+                'label' => __('Dessin'),
                 'default' => self::Latest,
             ],
         ];

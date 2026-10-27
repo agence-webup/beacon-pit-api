@@ -17,8 +17,8 @@ class PixelArtForm
                 ->required()
                 ->rules(['string', 'max:100'])
                 ->validationMessages([
-                    'required' => 'Donnez un nom au dessin.',
-                    'max' => 'Le nom ne dépasse pas 100 caractères.',
+                    'required' => __('Donnez un nom au dessin.'),
+                    'max' => __('Le nom ne dépasse pas 100 caractères.'),
                 ]),
             ViewField::make('pixels')
                 ->hiddenLabel()
@@ -28,7 +28,7 @@ class PixelArtForm
                 ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                     foreach ($value as $cell) {
                         if (! is_array($cell) || count($cell) !== 3) {
-                            $fail('Le dessin est invalide.');
+                            $fail(__('Le dessin est invalide.'));
 
                             return;
                         }

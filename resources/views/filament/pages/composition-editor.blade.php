@@ -235,7 +235,7 @@
                 label(widget) {
                     if (widget.kind === 'module') return (this.modules.find(m => m.key === widget.module) || {})
                         .label || widget.module;
-                    return widget.kind === 'text' ? (widget.text || 'Texte') : 'Rectangle';
+                    return widget.kind === 'text' ? (widget.text || @js(__('Texte'))) : @js(__('Rectangle'));
                 },
 
                 async add(kind, module = null) {
@@ -459,11 +459,11 @@
         {{-- What is being edited, apart from the tools --}}
         <div class="ce-card ce-span">
             <div class="ce-meta">
-                <label class="ce-field">Nom
+                <label class="ce-field">{{ __('Nom') }}
                     <x-filament::input.wrapper><x-filament::input type="text"
                             x-model="name" /></x-filament::input.wrapper>
                 </label>
-                <label class="ce-field">Taille d’affichage
+                <label class="ce-field">{{ __('Taille d’affichage') }}
                     <x-filament::input.wrapper>
                         <x-filament::input.select x-model.number="target">
                             <template x-for="(s, i) in sizes" :key="i">
@@ -477,12 +477,12 @@
 
         {{-- Top: what can be added, on one line from the start --}}
         <div class="ce-card ce-top">
-            <span class="ce-title">Éléments</span>
+            <span class="ce-title">{{ __('Éléments') }}</span>
             <div class="ce-list ce-chips">
-                <button type="button" x-on:click="add('text')">Texte libre</button>
-                <button type="button" x-on:click="add('rectangle')">Rectangle</button>
+                <button type="button" x-on:click="add('text')">{{ __('Texte libre') }}</button>
+                <button type="button" x-on:click="add('rectangle')">{{ __('Rectangle') }}</button>
             </div>
-            <span class="ce-title">Modules</span>
+            <span class="ce-title">{{ __('Modules') }}</span>
             <div class="ce-list ce-chips">
                 <template x-for="m in modules" :key="m.key">
                     <button type="button" x-on:click="add('module', m.key)" x-text="m.label"></button>
@@ -497,18 +497,18 @@
             <div class="ce-actions ce-toolbar">
                 <x-filament::button icon="heroicon-o-check" x-on:click="save()" x-bind:disabled="saving"
                     wire:loading.attr="data-loading">
-                    <span x-text="saving ? 'Enregistrement…' : 'Enregistrer'">Enregistrer</span>
+                    <span x-text="saving ? @js(__('Enregistrement…')) : @js(__('Enregistrer'))">{{ __('Enregistrer') }}</span>
                 </x-filament::button>
                 <x-filament::button color="gray" icon="heroicon-o-arrow-uturn-left" x-on:click="undo()" wire:loading.attr="data-loading"
-                    x-bind:disabled="!history.length" title="Annuler (Ctrl/⌘ + Z)">Annuler</x-filament::button>
+                    x-bind:disabled="!history.length" title="{{ __('Annuler (Ctrl/⌘ + Z)') }}">{{ __('Annuler') }}</x-filament::button>
                 <x-filament::button color="gray" icon="heroicon-o-arrow-uturn-right" x-on:click="redo()" wire:loading.attr="data-loading"
-                    x-bind:disabled="!future.length" title="Rétablir (Ctrl/⌘ + Maj + Z)">Rétablir</x-filament::button>
+                    x-bind:disabled="!future.length" title="{{ __('Rétablir (Ctrl/⌘ + Maj + Z)') }}">{{ __('Rétablir') }}</x-filament::button>
                 <span class="ce-status" role="status">
-                    <span class="ce-status-dirty" x-show="dirty">Modifications non enregistrées</span>
-                    <span x-show="!dirty && id">Enregistré</span>
+                    <span class="ce-status-dirty" x-show="dirty">{{ __('Modifications non enregistrées') }}</span>
+                    <span x-show="!dirty && id">{{ __('Enregistré') }}</span>
                 </span>
                 <label class="ce-inline ce-push"><input type="checkbox" class="fi-checkbox-input"
-                        x-model="showGrid"> Grille de pixels</label>
+                        x-model="showGrid"> {{ __('Grille de pixels') }}</label>
             </div>
 
             <div class="ce-stage" x-ref="stage"
@@ -533,25 +533,22 @@
                         </template>
                     </div>
                 </template>
-                <p class="ce-empty" x-show="widgets.length === 0">Ajoutez un élément ou un module depuis la barre
-                    du haut.</p>
+                <p class="ce-empty" x-show="widgets.length === 0">{{ __('Ajoutez un élément ou un module depuis la barre du haut.') }}</p>
             </div>
 
-            <p class="ce-hint">Glissez les éléments, tirez les poignées pour redimensionner.
-                <span class="ce-keys">Clavier : Tab pour passer d’un élément à l’autre, flèches pour décaler d’un pixel
-                    (Maj : 8 pixels), Suppr pour retirer, Échap pour désélectionner, Ctrl/⌘ + Z pour annuler,
-                    Ctrl/⌘ + S pour enregistrer.</span>
-                Les positions sont relatives : changez la taille d’affichage pour voir la composition s’adapter.</p>
-            <p class="ce-hint">Pour diffuser une composition sur un panneau,
-                <a class="underline" href="{{ \App\Filament\Resources\Contents\ContentResource::getUrl('create') }}">créez
-                    un contenu</a> de type « Composition » qui l’utilise.</p>
+            <p class="ce-hint">{{ __('Glissez les éléments, tirez les poignées pour redimensionner.') }}
+                <span class="ce-keys">{{ __('Clavier : Tab pour passer d’un élément à l’autre, flèches pour décaler d’un pixel (Maj : 8 pixels), Suppr pour retirer, Échap pour désélectionner, Ctrl/⌘ + Z pour annuler, Ctrl/⌘ + S pour enregistrer.') }}</span>
+                {{ __('Les positions sont relatives : changez la taille d’affichage pour voir la composition s’adapter.') }}</p>
+            <p class="ce-hint">{!! __('Pour diffuser une composition sur un panneau, :link de type « Composition » qui l’utilise.', [
+                'link' => '<a class="underline" href="'.e(\App\Filament\Resources\Contents\ContentResource::getUrl('create')).'">'.e(__('créez un contenu')).'</a>',
+            ]) !!}</p>
         </div>
 
         <div class="ce-side">
             {{-- Layers: the only way to reach an element hidden under another one --}}
             <div class="ce-card">
-                <span class="ce-title">Calques</span>
-                <p class="ce-hint" x-show="widgets.length === 0">Aucun élément.</p>
+                <span class="ce-title">{{ __('Calques') }}</span>
+                <p class="ce-hint" x-show="widgets.length === 0">{{ __('Aucun élément.') }}</p>
                 <div class="ce-list">
                     <template x-for="w in layers" :key="w.id">
                         <button type="button" :class="{ on: w.id === selected }" :aria-pressed="w.id === selected"
@@ -562,34 +559,34 @@
 
             {{-- Right: properties --}}
             <div class="ce-card">
-                <span class="ce-title">Propriétés</span>
-                <p class="ce-hint" x-show="!sel">Sélectionnez un élément sur le canevas ou dans les calques.</p>
+                <span class="ce-title">{{ __('Propriétés') }}</span>
+                <p class="ce-hint" x-show="!sel">{{ __('Sélectionnez un élément sur le canevas ou dans les calques.') }}</p>
                 <template x-if="sel">
                     <div class="ce-stack">
                         <template x-if="sel.kind === 'text'">
                             <div class="ce-stack">
-                                <label class="ce-field">Texte
+                                <label class="ce-field">{{ __('Texte') }}
                                     <x-filament::input.wrapper><x-filament::input type="text" maxlength="60"
                                             x-bind:value="sel.text"
                                             x-on:input="field('text', $event.target.value)" /></x-filament::input.wrapper>
                                 </label>
-                                <label class="ce-field">Taille
+                                <label class="ce-field">{{ __('Taille') }}
                                     <x-filament::input.wrapper>
                                         <x-filament::input.select x-bind:value="sel.size"
                                             x-on:change="field('size', parseInt($event.target.value, 10))">
-                                            <option value="8">Normal</option>
+                                            <option value="8">{{ __('Normal') }}</option>
                                             <option value="16">× 2</option>
                                             <option value="24">× 3</option>
                                         </x-filament::input.select>
                                     </x-filament::input.wrapper>
                                 </label>
-                                <label class="ce-field">Alignement
+                                <label class="ce-field">{{ __('Alignement') }}
                                     <x-filament::input.wrapper>
                                         <x-filament::input.select x-bind:value="sel.align"
                                             x-on:change="field('align', $event.target.value)">
-                                            <option value="left">Gauche</option>
-                                            <option value="center">Centré</option>
-                                            <option value="right">Droite</option>
+                                            <option value="left">{{ __('Gauche') }}</option>
+                                            <option value="center">{{ __('Centré') }}</option>
+                                            <option value="right">{{ __('Droite') }}</option>
                                         </x-filament::input.select>
                                     </x-filament::input.wrapper>
                                 </label>
@@ -600,21 +597,21 @@
                             <div class="ce-actions">
                                 <input type="color" x-bind:value="sel.color.slice(0, 7)"
                                     x-on:input="field('color', $event.target.value + sel.color.slice(7))"
-                                    class="ce-swatch" aria-label="Choisir la couleur">
+                                    class="ce-swatch" aria-label="{{ __('Choisir la couleur') }}">
                                 <x-filament::input.wrapper class="ce-grow"><x-filament::input type="text"
-                                        placeholder="#RRGGBB ou #RRGGBBAA" maxlength="9" aria-label="Code couleur"
+                                        placeholder="{{ __('#RRGGBB ou #RRGGBBAA') }}" maxlength="9" aria-label="{{ __('Code couleur') }}"
                                         x-bind:value="sel.color.toUpperCase()"
                                         x-on:change="/^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/.test($event.target.value.trim())
                                         ? field('color', $event.target.value.trim())
                                         : $event.target.value = sel.color.toUpperCase()" /></x-filament::input.wrapper>
                             </div>
-                            <span class="ce-hint">Format #RRGGBB ou #RRGGBBAA.</span>
+                            <span class="ce-hint">{{ __('Format #RRGGBB ou #RRGGBBAA.') }}</span>
                         </div>
 
                         <template x-if="sel.kind === 'module'">
                             <div class="ce-stack">
-                                <span class="ce-title">Réglages du module</span>
-                                <p class="ce-hint" x-show="fieldsOf(sel).length === 0">Ce module n’a pas de réglage.</p>
+                                <span class="ce-title">{{ __('Réglages du module') }}</span>
+                                <p class="ce-hint" x-show="fieldsOf(sel).length === 0">{{ __('Ce module n’a pas de réglage.') }}</p>
                                 <template x-for="f in fieldsOf(sel)" :key="sel.id + f.key">
                                     <div class="ce-field">
                                         <span x-text="f.label" x-show="f.component !== 'toggle'"></span>
@@ -669,7 +666,7 @@
 
                                         <template x-if="f.component === 'color'">
                                             <div class="ce-actions">
-                                                <input type="color" class="ce-swatch" aria-label="Choisir la couleur"
+                                                <input type="color" class="ce-swatch" aria-label="{{ __('Choisir la couleur') }}"
                                                     :value="String(sel.params[f.key] || '#FFFFFF').slice(0, 7)"
                                                     x-on:change="setParam(f.key, $event.target.value.toUpperCase() + String(sel.params[f.key] || '').slice(7))">
                                                 <x-filament::input.wrapper class="ce-grow"><x-filament::input
@@ -687,25 +684,25 @@
                                                 <button type="button" class="ce-upload"
                                                     x-on:click.prevent="$el.nextElementSibling.click()">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>
-                                                    <span x-text="sel.params[f.key] ? 'Changer l’image' : 'Choisir une image'"></span>
+                                                    <span x-text="sel.params[f.key] ? @js(__('Changer l’image')) : @js(__('Choisir une image'))"></span>
                                                 </button>
                                                 <input type="file" hidden accept="image/png,image/jpeg,image/gif,image/webp"
                                                     x-on:change="uploadFile(f.key, $event)">
-                                                <span class="ce-hint" x-show="uploading">Téléversement…</span>
+                                                <span class="ce-hint" x-show="uploading">{{ __('Téléversement…') }}</span>
                                                 <button type="button" class="ce-input" x-show="sel.params[f.key]"
-                                                    x-on:click.prevent="setParam(f.key, null)">Retirer l’image</button>
+                                                    x-on:click.prevent="setParam(f.key, null)">{{ __('Retirer l’image') }}</button>
                                             </div>
                                         </template>
 
                                         <template x-if="f.component === 'rotation'">
                                             <div class="ce-actions">
-                                                <button type="button" class="ce-input ce-icon-button" title="Pivoter vers la gauche"
-                                                    aria-label="Pivoter vers la gauche"
+                                                <button type="button" class="ce-input ce-icon-button" title="{{ __('Pivoter vers la gauche') }}"
+                                                    aria-label="{{ __('Pivoter vers la gauche') }}"
                                                     x-on:click.prevent="setParam(f.key, ((Number(sel.params[f.key]) || 0) + 270) % 360)">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="11" width="10" height="9" rx="1.5" /><path d="M12 7H8a4 4 0 0 0-4 4" /><path d="M7 4 4 7l3 3" /></svg>
                                                 </button>
-                                                <button type="button" class="ce-input ce-icon-button" title="Pivoter vers la droite"
-                                                    aria-label="Pivoter vers la droite"
+                                                <button type="button" class="ce-input ce-icon-button" title="{{ __('Pivoter vers la droite') }}"
+                                                    aria-label="{{ __('Pivoter vers la droite') }}"
                                                     x-on:click.prevent="setParam(f.key, ((Number(sel.params[f.key]) || 0) + 90) % 360)">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="10" height="9" rx="1.5" /><path d="M12 7h4a4 4 0 0 1 4 4" /><path d="m17 4 3 3-3 3" /></svg>
                                                 </button>
@@ -726,11 +723,11 @@
                             </div>
                         </template>
 
-                        <span class="ce-title">Position et taille (pixels)</span>
+                        <span class="ce-title">{{ __('Position et taille (pixels)') }}</span>
                         <div class="ce-row">
                             <template x-for="k in ['x','y','w','h']" :key="k">
                                 <label class="ce-field">
-                                    <span x-text="{x:'X',y:'Y',w:'Largeur',h:'Hauteur'}[k]"></span>
+                                    <span x-text="{x:'X',y:'Y',w:@js(__('Largeur')),h:@js(__('Hauteur'))}[k]"></span>
                                     <x-filament::input.wrapper><x-filament::input type="number" min="0"
                                             x-bind:value="px(sel)[k]"
                                             x-on:change="numeric(k, $event.target.value)" /></x-filament::input.wrapper>
@@ -740,13 +737,13 @@
 
                         <div class="ce-row">
                             <x-filament::button size="sm" color="gray"
-                                x-on:click="layer(1)">Avancer</x-filament::button>
+                                x-on:click="layer(1)">{{ __('Avancer') }}</x-filament::button>
                             <x-filament::button size="sm" color="gray"
-                                x-on:click="layer(-1)">Reculer</x-filament::button>
+                                x-on:click="layer(-1)">{{ __('Reculer') }}</x-filament::button>
                             <x-filament::button size="sm" color="gray"
-                                x-on:click="duplicate()">Dupliquer</x-filament::button>
+                                x-on:click="duplicate()">{{ __('Dupliquer') }}</x-filament::button>
                             <x-filament::button size="sm" color="danger"
-                                x-on:click="remove()">Retirer</x-filament::button>
+                                x-on:click="remove()">{{ __('Retirer') }}</x-filament::button>
                         </div>
                     </div>
                 </template>

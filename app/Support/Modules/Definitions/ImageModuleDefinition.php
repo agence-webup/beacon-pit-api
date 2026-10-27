@@ -19,12 +19,12 @@ final class ImageModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Image';
+        return __('Image');
     }
 
     public function description(): string
     {
-        return 'Affiche une image téléversée, convertie en pixels pour le panneau 64×32. Sans fichier, un cadre marque la place de l’image.';
+        return __('Affiche une image téléversée, convertie en pixels pour le panneau 64×32. Sans fichier, un cadre marque la place de l’image.');
     }
 
     public function contentType(): string
@@ -67,37 +67,37 @@ final class ImageModuleDefinition implements ModuleDefinition
             [
                 'key' => 'path',
                 'component' => FilamentFieldType::File,
-                'label' => 'Image',
+                'label' => __('Image'),
                 'column' => 'left',
-                'helperText' => 'PNG, JPEG, GIF ou WebP, 2 Mo maximum. Elle est réduite au format du panneau.',
+                'helperText' => __('PNG, JPEG, GIF ou WebP, 2 Mo maximum. Elle est réduite au format du panneau.'),
             ],
             [
                 'key' => 'rotation',
                 'column' => 'right',
                 'component' => FilamentFieldType::Rotation,
-                'label' => 'Rotation',
+                'label' => __('Rotation'),
                 'default' => 0,
             ],
             [
                 'key' => 'fit',
                 'column' => 'right',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Ajustement',
+                'label' => __('Ajustement'),
                 'required' => true,
                 'default' => 'contain',
                 'options' => [
-                    'contain' => 'Contenir (image entière)',
-                    'cover' => 'Couvrir (rogner pour remplir)',
-                    'fill' => 'Remplir (étirer)',
-                    'none' => 'Taille réelle (centrée)',
+                    'contain' => __('Contenir (image entière)'),
+                    'cover' => __('Couvrir (rogner pour remplir)'),
+                    'fill' => __('Remplir (étirer)'),
+                    'none' => __('Taille réelle (centrée)'),
                 ],
             ],
             [
                 'key' => 'color',
                 'column' => 'right',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur du cadre',
-                'helperText' => 'Utilisée seulement tant qu’aucune image n’est choisie.',
+                'label' => __('Couleur du cadre'),
+                'helperText' => __('Utilisée seulement tant qu’aucune image n’est choisie.'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],

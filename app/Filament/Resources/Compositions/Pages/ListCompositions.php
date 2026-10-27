@@ -15,7 +15,7 @@ class ListCompositions extends ListRecords
     {
         return [
             Action::make('new')
-                ->label('Nouvelle composition')
+                ->label(__('Nouvelle composition'))
                 ->url(CompositionEditor::getUrl()),
         ];
     }

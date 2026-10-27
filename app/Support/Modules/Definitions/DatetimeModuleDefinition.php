@@ -26,12 +26,12 @@ final class DatetimeModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Date / heure';
+        return __('Date / heure');
     }
 
     public function description(): string
     {
-        return 'Affiche l’heure, la date, ou les deux, selon une disposition prédéfinie.';
+        return __('Affiche l’heure, la date, ou les deux, selon une disposition prédéfinie.');
     }
 
     public function contentType(): string
@@ -76,19 +76,19 @@ final class DatetimeModuleDefinition implements ModuleDefinition
             [
                 'key' => 'display',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Affichage',
+                'label' => __('Affichage'),
                 'required' => true,
                 'default' => 'both',
                 'options' => [
-                    'time' => 'Heure',
-                    'date' => 'Date',
-                    'both' => 'Date et heure',
+                    'time' => __('Heure'),
+                    'date' => __('Date'),
+                    'both' => __('Date et heure'),
                 ],
             ],
             [
                 'key' => 'time_format',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Format de l’heure',
+                'label' => __('Format de l’heure'),
                 'required' => true,
                 'default' => 'H:i',
                 'options' => [
@@ -99,7 +99,7 @@ final class DatetimeModuleDefinition implements ModuleDefinition
             [
                 'key' => 'date_format',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Format de la date',
+                'label' => __('Format de la date'),
                 'required' => true,
                 'default' => 'd/m/Y',
                 'options' => [
@@ -110,20 +110,20 @@ final class DatetimeModuleDefinition implements ModuleDefinition
             [
                 'key' => 'layout',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Disposition',
+                'label' => __('Disposition'),
                 'required' => true,
                 'default' => 'center',
                 'options' => [
-                    'center' => 'Centré',
-                    'top' => 'Haut',
-                    'bottom' => 'Bas',
-                    'split' => 'Côte à côte',
+                    'center' => __('Centré'),
+                    'top' => __('Haut'),
+                    'bottom' => __('Bas'),
+                    'split' => __('Côte à côte'),
                 ],
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],
