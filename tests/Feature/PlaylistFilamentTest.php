@@ -216,6 +216,8 @@ class PlaylistFilamentTest extends TestCase
     #[Test]
     public function authenticated_user_can_add_a_module_content_and_see_its_preview(): void
     {
+        $this->fakeOpenWeather();
+
         $user = User::factory()->create();
         $playlist = Playlist::factory()->create();
         $weather = Content::factory()->create(['name' => 'Météo']);

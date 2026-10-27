@@ -137,6 +137,8 @@ class DisplayModulesTest extends TestCase
     #[Test]
     public function weather_preview_draws_the_sample_temperature_and_the_cloud(): void
     {
+        $this->fakeOpenWeather();
+
         config(['app.display_timezone' => 'Europe/Paris']);
         $definition = new WeatherModuleDefinition;
         $preview = app(PanelPreview::class)->render(

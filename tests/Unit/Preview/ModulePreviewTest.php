@@ -21,6 +21,8 @@ class ModulePreviewTest extends TestCase
     #[Test]
     public function preview_rasterizes_a_module_from_its_parameters(): void
     {
+        $this->fakeOpenWeather();
+
         $preview = app(ModulePreview::class)->render(ContentType::Weather, []);
 
         $this->assertSame(Panel::Width, $preview->width);

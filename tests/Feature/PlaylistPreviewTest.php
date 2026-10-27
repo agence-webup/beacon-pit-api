@@ -30,6 +30,8 @@ class PlaylistPreviewTest extends TestCase
     #[Test]
     public function playlist_preview_renders_module_contents_in_item_order(): void
     {
+        $this->fakeOpenWeather();
+
         $moment = Carbon::parse('2026-09-29 14:30:00', 'Europe/Paris');
         $weather = Content::factory()->create(['name' => 'Météo']);
         $clock = Content::factory()->create(['name' => 'Horloge']);

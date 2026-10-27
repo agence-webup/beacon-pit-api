@@ -96,7 +96,7 @@ class PanelPreviewTest extends TestCase
         $preview = $this->preview()->render([
             $this->text([
                 'text' => '1',
-                'source' => 'weather.temperature',
+                'source' => 'unknown.source',
                 'size' => 8,
                 'align' => 'left',
                 'color' => '#FFFFFF',

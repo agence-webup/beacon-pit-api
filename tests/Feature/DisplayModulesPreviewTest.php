@@ -29,6 +29,8 @@ class DisplayModulesPreviewTest extends TestCase
     #[Test]
     public function synced_weather_content_previews_the_sample_scene(): void
     {
+        $this->fakeOpenWeather();
+
         $content = Content::factory()->create([
             'content_type' => ContentType::Datetime,
         ]);

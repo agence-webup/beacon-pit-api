@@ -495,6 +495,8 @@ class ContentFilamentTest extends TestCase
     #[Test]
     public function content_view_shows_the_panel_for_a_module(): void
     {
+        $this->fakeOpenWeather();
+
         $user = User::factory()->create();
         $content = Content::factory()->create(['name' => 'Météo du jour']);
         app(ContentModuleSync::class)->sync($content, ContentType::Weather, [
