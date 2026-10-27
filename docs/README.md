@@ -16,5 +16,6 @@
 ## Règles
 
 - Le **code fait foi** : `app/Http/Requests/*` pour l'API, `app/Support/Display/DisplayPayload.php` pour le protocole du panneau. En cas de désaccord, corriger le document.
+- Un texte de l'admin s'écrit en français dans `__('…')` et se traduit dans `lang/{en,es,de,it}.json` (voir « Langues » dans le `README.md` du dépôt) ; les documents d'ici sont en français.
 - Un changement de route, de champ ou de message s'accompagne de la mise à jour de `api-reference.md`, de `openapi.yaml` ou de `websocket-protocol.md`.
 - Un changement du protocole du panneau touche aussi le dépôt `beaconpit-node` (son client) : modifier les deux, puis relancer `scripts/e2e-node-client.sh`.

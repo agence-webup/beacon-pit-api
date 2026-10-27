@@ -71,6 +71,8 @@ Le panneau passe « en ligne » dans l'admin. Laravel envoie ensuite l'état cou
 
 ### `display` (Laravel → Pi)
 
+Le message ne porte **aucune langue** : les textes sont déjà dessinés en pixels, dans la langue du panneau (réglage `locale` du display côté Laravel). Le client n'a rien à connaître ni à traduire ; `name` est le nom du contenu tel qu'il est saisi dans l'admin.
+
 ```json
 {
   "type": "display",

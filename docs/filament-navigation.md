@@ -22,12 +22,24 @@ use Filament\Support\Icons\Heroicon;
 
 protected static string | UnitEnum | null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
-protected static ?string $navigationLabel = 'Panneaux';
 
 protected static ?int $navigationSort = 10;
 
 protected static string | BackedEnum | null $navigationIcon = Heroicon::OutlinedComputerDesktop;
+
+public static function getNavigationLabel(): string
+{
+    return __('Panneaux');
+}
 ```
+
+## Langues
+
+Les libellés ci-dessous sont les **textes français**, qui servent aussi de clés de traduction (`lang/{en,es,de,it}.json`) : le menu s'affiche dans la langue de l'utilisateur connecté. Pour cela :
+
+- un libellé est une **méthode** (`getNavigationLabel()`, `getModelLabel()`, `getPluralModelLabel()`, `getTitle()`) qui appelle `__()`, jamais une propriété statique : celle-ci serait évaluée au démarrage, avant que la langue de l'utilisateur soit connue ;
+- les groupes sont enregistrés par `AdminPanelProvider` avec un libellé évalué à l'affichage (`NavigationGroup::make()->label(fn () => …)`) et non par `navigationGroups(BeaconPitNavigationGroup::class)`, qui lit les libellés au démarrage ;
+- `AdminLanguagesTest` vérifie le titre de chaque groupe dans les cinq langues.
 
 ### Diffusion
 
