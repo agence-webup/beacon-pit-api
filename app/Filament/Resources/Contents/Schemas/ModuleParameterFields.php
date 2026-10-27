@@ -92,7 +92,7 @@ final class ModuleParameterFields
 
         foreach (Locale::labels() as $locale => $label) {
             $isDefault = $locale === Locale::default();
-            $localized = [...$field, 'key' => $field['key'].'.'.$locale, 'required' => $isDefault && ($field['required'] ?? false)];
+            $localized = [...$field, 'key' => $field['key'].'.'.$locale, 'locale' => $locale, 'required' => $isDefault && ($field['required'] ?? false)];
 
             if (! $isDefault) {
                 unset($localized['default']);
@@ -164,8 +164,9 @@ final class ModuleParameterFields
 
         if ($field['drawn'] ?? false) {
             $helper = $field['helperText'] ?? null;
+            $locale = $field['locale'] ?? null;
 
-            $component->helperText(fn (?string $state): HtmlString|string|null => $this->withUndrawableWarning($helper, $state));
+            $component->helperText(fn (?string $state): HtmlString|string|null => $this->withUndrawableWarning($helper, $state, $locale));
         } elseif (isset($field['helperText'])) {
             $component->helperText($field['helperText']);
         }
@@ -195,15 +196,16 @@ final class ModuleParameterFields
      * The helper text of a field drawn on the panel, followed by the characters typed in it that the panel cannot
      * draw, so the author knows before sending it.
      */
-    private function withUndrawableWarning(?string $helper, ?string $text): HtmlString|string|null
+    private function withUndrawableWarning(?string $helper, ?string $text, ?string $locale): HtmlString|string|null
     {
-        $undrawable = app(BitmapFont::class)->undrawable((string) $text);
+        // A tab is drawn in its own language: German spells ü as ue, which the font can draw.
+        $undrawable = Locale::using($locale ?? app()->getLocale(), fn (): array => app(BitmapFont::class)->undrawable((string) $text));
 
         if ($undrawable === []) {
             return $helper;
         }
 
-        $warning = 'Ces caractères ne s’affichent pas sur le panneau : '.implode(' ', $undrawable).'.';
+        $warning = __('Ces caractères ne s’affichent pas sur le panneau : :characters.', ['characters' => implode(' ', $undrawable)]);
 
         return new HtmlString(($helper === null ? '' : e($helper).'<br>').'<span class="text-warning-600 dark:text-warning-400">'.e($warning).'</span>');
     }

@@ -723,5 +723,6 @@
     "éteint": "off",
     "événement de diffusion": "broadcast event",
     "—": "—",
-    "CMD": "ORD"
+    "CMD": "ORD",
+    "Ces caractères ne s’affichent pas sur le panneau : :characters.": "These characters are not shown on the display: :characters."
 }

@@ -723,5 +723,6 @@
     "éteint": "apagado",
     "événement de diffusion": "evento de difusión",
     "—": "—",
-    "CMD": "PED"
+    "CMD": "PED",
+    "Ces caractères ne s’affichent pas sur le panneau : :characters.": "Estos caracteres no se muestran en el panel: :characters."
 }

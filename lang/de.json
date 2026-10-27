@@ -723,5 +723,6 @@
     "éteint": "aus",
     "événement de diffusion": "Übertragungsereignis",
     "—": "—",
-    "CMD": "BEST"
+    "CMD": "BEST",
+    "Ces caractères ne s’affichent pas sur le panneau : :characters.": "Diese Zeichen werden auf dem Display nicht angezeigt: :characters."
 }
