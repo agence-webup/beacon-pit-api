@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'builder' => [
+        'block_picker' => [
+            'no_search_results_message' => 'Aucun bloc ne correspond à votre recherche.',
+            'search_prompt' => 'Rechercher un bloc',
+        ],
+        'reordering' => [
+            'item' => 'Bloc',
+            'position' => ':label, position :position sur :count',
+            'moved' => ':label déplacé en position :position sur :count',
+        ],
+    ],
+    'checkbox_list' => [
+        'required_description' => 'Sélectionnez au moins une option.',
+    ],
     'color_picker' => [
         'panel_label' => 'Sélecteur de couleur',
     ],
@@ -33,8 +47,20 @@ return [
         'editor' => [
             'label' => 'Éditeur d’image',
         ],
+        'placeholder' => 'Aucun fichier envoyé',
+    ],
+    'js_field' => [
+        'failed_to_load' => 'Ce champ n’a pas pu être chargé. Rechargez la page pour réessayer.',
     ],
     'key_value' => [
+        'actions' => [
+            'move_down' => [
+                'label' => 'Descendre',
+            ],
+            'move_up' => [
+                'label' => 'Monter',
+            ],
+        ],
         'columns' => [
             'actions' => [
                 'label' => 'Actions',
@@ -42,6 +68,11 @@ return [
             'reorder' => [
                 'label' => 'Réordonner',
             ],
+        ],
+        'reordering' => [
+            'row' => 'Ligne',
+            'position' => ':label, position :position sur :count',
+            'moved' => ':label déplacée en position :position sur :count',
         ],
     ],
     'repeater' => [
@@ -53,8 +84,31 @@ return [
                 'label' => 'Réordonner',
             ],
         ],
+        'reordering' => [
+            'item' => 'Élément',
+            'position' => ':label, position :position sur :count',
+            'moved' => ':label déplacé en position :position sur :count',
+        ],
     ],
     'rich_editor' => [
+        'actions' => [
+            'close_panel' => [
+                'label' => 'Fermer le panneau',
+            ],
+        ],
+        'custom_blocks' => [
+            'actions' => [
+                'delete' => [
+                    'label' => 'Supprimer le bloc',
+                ],
+                'edit' => [
+                    'label' => 'Modifier le bloc',
+                ],
+            ],
+            'no_search_results_message' => 'Aucun bloc ne correspond à votre recherche.',
+            'search_label' => 'Rechercher un bloc',
+            'search_prompt' => 'Rechercher un bloc',
+        ],
         'toolbar' => [
             'label' => 'Barre d’outils de l’éditeur',
         ],
@@ -69,10 +123,15 @@ return [
                 'label' => 'Retirer :label',
             ],
         ],
+        'error_message' => 'Les options n’ont pas pu être chargées. Veuillez réessayer.',
+        'required_description' => 'Sélectionnez une option.',
         'search_label' => 'Rechercher',
     ],
     'tags_input' => [
         'tag_added' => 'Ajouté : :tag',
         'tag_removed' => 'Retiré : :tag',
+    ],
+    'toggle_buttons' => [
+        'required_description' => 'Sélectionnez au moins une option.',
     ],
 ];
