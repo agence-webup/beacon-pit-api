@@ -4,6 +4,48 @@ API et backend Laravel destinés à piloter et administrer un panneau LED connec
 
 Le projet est fonctionnel de bout en bout : administration Filament, serveur WebSocket, playlists, contenus dynamiques, alertes et API d'ingestion pour les systèmes externes. Chaque affichage est gardé dans un historique et peut être rejoué.
 
+## CI/CD : choix techniques et exécution
+
+Cette section résume la chaîne d'intégration et de déploiement continus du dépôt. Le détail (diagnostic, plans de sécurité, de sauvegarde et de mises à jour, KPI) est dans la documentation CI/CD remise avec le projet.
+
+### Chaîne
+
+| Fichier | Rôle |
+|---|---|
+| `.github/workflows/ci.yml` | À chaque push sur `main`, chaque pull request et chaque lundi à 6 h : job `test` (MySQL 8.4, PHP 8.5, build des assets, `pint --test`, `php artisan test`) et job `audit` (`composer audit --locked`, `npm audit --audit-level=high`) |
+| `.github/workflows/docker-release.yml` | Sur tag `release-*` : construit l'image et la publie sur AWS ECR (étiquettes `release-N` et SHA du commit) |
+| `.github/dependabot.yml` | Mises à jour hebdomadaires de Composer, npm et des actions GitHub, regroupées par écosystème (mineures et correctifs ensemble, majeures séparées) |
+| `Dockerfile` | Image de production multi-étapes (Composer, assets Node, FrankenPHP/PHP 8.5), exécutée par `www-data` |
+| `compose.yaml` / `compose.prod.yaml` | Développement (Sail) et production durcie : deux fichiers volontairement séparés |
+
+### Choix techniques
+
+- **Job d'audit séparé du job de test** : une faille publiée ne masque pas le résultat des tests.
+- **Exécution planifiée le lundi** : détecte une faille de dépendance apparue sans changement de code.
+- **Permissions `contents: read`** : principe du moindre privilège pour les workflows.
+- **`composer audit --locked`** : audite `composer.lock` sans rien installer ; `package-lock.json` est versionné pour que l'audit npm soit reproductible.
+- **Dependabot regroupé** : évite que plusieurs pull requests modifient le même fichier de verrouillage.
+- **Image multi-étapes, sans root** : les outils de build n'arrivent pas dans l'image finale.
+- **FrankenPHP** : un seul conteneur sert l'application et le TLS (Caddy), sans Nginx, PHP-FPM ni certbot.
+- **Production durcie** : système de fichiers en lecture seule, `cap_drop: ALL`, `no-new-privileges`, healthchecks, réseau `data` interne, mots de passe obligatoires, ports 80 et 443 seulement.
+
+### Exécuter la chaîne en local
+
+```bash
+./vendor/bin/sail bin pint --test                       # style (job test)
+./vendor/bin/sail artisan test                          # tests PHPUnit
+./vendor/bin/sail composer audit --locked               # audit Composer (job audit)
+npm audit --audit-level=high                            # audit npm (job audit)
+./scripts/e2e-node-client.sh                            # test de bout en bout avec le client Node
+docker compose -f compose.prod.yaml build               # image de production
+```
+
+Pour déclencher la publication d'image : `git tag release-N && git push origin release-N` (secrets AWS requis côté dépôt).
+
+### Limites connues
+
+Pas de déploiement automatisé de l'API (porté par le DevOps), pas d'analyse statique ni de couverture de tests, pas de scan d'image ni de secrets, sauvegarde non automatisée dans ce dépôt. Ces points sont traités comme recommandations dans la documentation CI/CD.
+
 ## Stack technique
 
 Versions installées dans ce dépôt (voir `composer.lock` et `compose.yaml`) :
