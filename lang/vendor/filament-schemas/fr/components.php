@@ -9,6 +9,9 @@ return [
             'warning' => 'Attention :',
         ],
     ],
+    'js_component' => [
+        'failed_to_load' => 'Ce composant n’a pas pu être chargé. Rechargez la page pour réessayer.',
+    ],
     'section' => [
         'actions' => [
             'collapse' => [
@@ -16,6 +19,13 @@ return [
             ],
             'expand' => [
                 'label' => 'Déplier la section',
+            ],
+        ],
+    ],
+    'tabs' => [
+        'actions' => [
+            'more' => [
+                'label' => 'Plus d’onglets',
             ],
         ],
     ],
