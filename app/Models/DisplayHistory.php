@@ -107,12 +107,12 @@ class DisplayHistory extends Model
     public static function sources(): array
     {
         return [
-            self::Manual => 'Envoi manuel',
-            self::Playlist => 'Playlist',
-            self::Scheduled => 'Playlist programmée',
-            self::Restored => 'Retour au contenu',
-            self::Replay => 'Rejeu',
-            self::Alert => 'Alerte',
+            self::Manual => __('Envoi manuel'),
+            self::Playlist => __('Playlist'),
+            self::Scheduled => __('Playlist programmée'),
+            self::Restored => __('Retour au contenu'),
+            self::Replay => __('Rejeu'),
+            self::Alert => __('Alerte'),
         ];
     }
 

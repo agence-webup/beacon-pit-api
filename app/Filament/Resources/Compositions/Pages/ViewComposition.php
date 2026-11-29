@@ -17,7 +17,7 @@ class ViewComposition extends ViewRecord
     {
         return [
             Action::make('open')
-                ->label('Ouvrir dans l’éditeur')
+                ->label(__('Ouvrir dans l’éditeur'))
                 ->visible(fn (Composition $record): bool => $record->user_id === auth()->id())
                 ->url(fn (Composition $record): string => CompositionEditor::getUrl(['composition' => $record->id])),
             DeleteAction::make()

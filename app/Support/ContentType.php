@@ -75,13 +75,13 @@ final class ContentType
     public static function labels(): array
     {
         return [
-            self::Weather => 'Météo',
-            self::Datetime => 'Date / heure',
-            self::Drawing => 'Dessin',
-            self::Event => 'Calendrier d’événements',
-            self::Stats => 'Statistiques',
-            self::Domotics => 'Domotique',
-            self::Alert => 'Alerte',
+            self::Weather => __('Météo'),
+            self::Datetime => __('Date / heure'),
+            self::Drawing => __('Dessin'),
+            self::Event => __('Calendrier d’événements'),
+            self::Stats => __('Statistiques'),
+            self::Domotics => __('Domotique'),
+            self::Alert => __('Alerte'),
         ];
     }
 

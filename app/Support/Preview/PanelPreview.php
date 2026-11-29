@@ -10,7 +10,11 @@ use App\Services\Weather\OpenWeatherCityQuery;
 use App\Support\ContentElements\Definitions\PixelArtElementDefinition;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
+use App\Support\Locale;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
+use App\Support\Modules\ModuleElementBlueprint;
+use App\Support\Modules\ModuleRegistry;
+use App\Support\Modules\ModuleSettings;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -28,6 +32,7 @@ final class PanelPreview
         private BitmapFont $font,
         private BitmapIcon $icons,
         private ImageRasterizer $images,
+        private ModuleRegistry $modules,
     ) {}
 
     /**
@@ -51,10 +56,36 @@ final class PanelPreview
         $settings = $content->moduleSettings();
 
         return $this->renderModuleElements(
-            $content->elements,
+            $this->elementsInCurrentLocale($content, $settings),
             $settings?->module,
             $settings->parameters ?? [],
             $at,
+        );
+    }
+
+    /**
+     * The elements stored on a content are those of the default language. In another one, a module is drawn again
+     * from its parameters, so that its own texts and the ones the module adds (units, labels) follow the language.
+     *
+     * @return iterable<ContentElement>
+     */
+    private function elementsInCurrentLocale(Content $content, ?ModuleSettings $settings): iterable
+    {
+        $locale = app()->getLocale();
+
+        if ($settings === null || $locale === Locale::default() || ! $this->modules->has($settings->module)) {
+            return $content->elements;
+        }
+
+        $parameters = $this->modules->parametersForLocale(
+            $settings->module,
+            array_replace($this->modules->defaultParametersFor($settings->module), $settings->parameters),
+            $locale,
+        );
+
+        return array_map(
+            fn (ModuleElementBlueprint $blueprint): ContentElement => new ContentElement($blueprint->toAttributes()),
+            $this->modules->get($settings->module)->elements($parameters),
         );
     }
 

@@ -39,7 +39,7 @@
             @endif
         </p>
         @unless ($frame->enabled)
-            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Désactivé</p>
+            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Désactivé') }}</p>
         @endunless
     </article>
 @endif

@@ -9,6 +9,7 @@ use App\Support\Composition\CompositionRenderer;
 use App\Support\Composition\DisplaySizes;
 use App\Support\ContentElementType;
 use App\Support\ContentType;
+use App\Support\Locale;
 use App\Support\Modules\ContentModuleFormState;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Modules\ModuleRegistry;
@@ -28,31 +29,31 @@ class ContentInfolist
     {
         return $schema
             ->components([
-                Section::make('Informations générales')
+                Section::make(__('Informations générales'))
                     ->columns(2)
                     ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextEntry::make('name')
-                            ->label('Nom'),
+                            ->label(__('Nom')),
                         TextEntry::make('content_type')
-                            ->label('Type')
+                            ->label(__('Type'))
                             ->formatStateUsing(fn (string $state): string => ContentType::label($state))
                             ->badge(),
                         TextEntry::make('created_at')
-                            ->label('Créé le')
-                            ->dateTime('d/m/Y H:i'),
+                            ->label(__('Créé le'))
+                            ->dateTime(Locale::localizeDate('d/m/Y H:i')),
                         TextEntry::make('updated_at')
-                            ->label('Modifié le')
-                            ->dateTime('d/m/Y H:i'),
+                            ->label(__('Modifié le'))
+                            ->dateTime(Locale::localizeDate('d/m/Y H:i')),
                         IconEntry::make('enabled')
-                            ->label('Activé')
+                            ->label(__('Activé'))
                             ->boolean(),
                         TextEntry::make('description')
-                            ->label('Description')
+                            ->label(__('Description'))
                             ->placeholder('—')
                             ->columnSpanFull(),
                     ]),
-                Section::make('Panneau')
+                Section::make(__('Panneau'))
                     ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         ViewEntry::make('panel')
@@ -61,13 +62,13 @@ class ContentInfolist
                                 'previews' => self::previews($record),
                             ]),
                     ]),
-                Section::make('Réglages du module')
+                Section::make(__('Réglages du module'))
                     ->columnSpanFull()
                     ->columns(1)
                     ->visible(fn (Content $record): bool => $record->moduleSettings() !== null)
                     ->schema([
                         TextEntry::make('settings.module')
-                            ->label('Module')
+                            ->label(__('Module'))
                             ->formatStateUsing(function (?string $state): string {
                                 if (! is_string($state) || $state === '') {
                                     return '—';
@@ -78,7 +79,7 @@ class ContentInfolist
                                 return $modules->has($state) ? $modules->get($state)->label() : $state;
                             }),
                         TextEntry::make('module_parameters')
-                            ->label('Paramètres')
+                            ->label(__('Paramètres'))
                             ->state(function (Content $record): array {
                                 $settings = $record->moduleSettings();
 
@@ -91,19 +92,19 @@ class ContentInfolist
                             ->listWithLineBreaks()
                             ->placeholder('—'),
                     ]),
-                Section::make('Éléments graphiques')
+                Section::make(__('Éléments graphiques'))
                     ->columnSpanFull()
                     ->visible(fn (Content $record): bool => ContentModuleFormState::OffersFreeElements && $record->moduleSettings() === null)
                     ->schema([
                         RepeatableEntry::make('elements')
                             ->hiddenLabel()
-                            ->placeholder('Aucun élément pour ce contenu.')
+                            ->placeholder(__('Aucun élément pour ce contenu.'))
                             ->table([
-                                TableColumn::make('Ordre'),
-                                TableColumn::make('Type'),
-                                TableColumn::make('Position'),
-                                TableColumn::make('Dimensions'),
-                                TableColumn::make('Données'),
+                                TableColumn::make(__('Ordre')),
+                                TableColumn::make(__('Type')),
+                                TableColumn::make(__('Position')),
+                                TableColumn::make(__('Dimensions')),
+                                TableColumn::make(__('Données')),
                             ])
                             ->schema([
                                 TextEntry::make('sort_order')
@@ -146,7 +147,7 @@ class ContentInfolist
         if ($composition === null) {
             return [[
                 'svg' => app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
-                'caption' => 'Aperçu au format '.Panel::Width.'×'.Panel::Height.'.',
+                'caption' => __('Aperçu au format :dimensions.', ['dimensions' => Panel::Width.'×'.Panel::Height]),
                 'width' => Panel::Width * 4,
                 'height' => Panel::Height * 4,
             ]];
@@ -154,7 +155,7 @@ class ContentInfolist
 
         return array_map(fn (array $size): array => [
             'svg' => app(CompositionRenderer::class)->render($composition->widgets, $size['width'], $size['height'])->toSvg(),
-            'caption' => "Aperçu du panneau {$size['label']}.",
+            'caption' => __('Aperçu du panneau :panel.', ['panel' => $size['label']]),
             'width' => $size['width'],
             'height' => $size['height'],
         ], app(DisplaySizes::class)->available());

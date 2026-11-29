@@ -8,6 +8,7 @@ use App\Models\DisplayEvent;
 use App\Models\DisplayHistory;
 use App\Support\AlertLevel;
 use App\Support\ContentType;
+use App\Support\Locale;
 use App\Support\Preview\ModulePreview;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -95,7 +96,9 @@ final class DisplayAlertOverlay
 
         $display->forceFill(['alert_id' => $alert->id, 'alert_signature' => $signature])->save();
         $entry = $this->push($display, $alert);
-        $this->events->record($display->id, DisplayEvent::Alert, $alert->title, AlertLevel::labels()[$alert->level] ?? $alert->level, $entry);
+        // The journal keeps one language whoever triggers the push (an admin in English, the scheduler, the API).
+        $level = Locale::using(Locale::default(), fn (): string => AlertLevel::labels()[$alert->level] ?? $alert->level);
+        $this->events->record($display->id, DisplayEvent::Alert, $alert->title, $level, $entry);
 
         return 1;
     }
@@ -114,13 +117,13 @@ final class DisplayAlertOverlay
 
     private function push(Display $display, Alert $alert): ?DisplayHistory
     {
-        $payload = DisplayPayload::make(
+        $payload = Locale::using($display->effectiveLocale(), fn (): array => DisplayPayload::make(
             $this->modules->render(ContentType::Alert, ['message' => $alert->title, 'level' => $alert->level]),
             DisplayPayload::Alert,
             DisplayPayload::InfiniteDuration,
             name: $alert->title,
             blink: DisplayBlink::forAlert($alert),
-        );
+        ));
 
         $this->queue->push($display->id, $payload, replacePending: true, alertOverlay: true);
 

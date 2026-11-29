@@ -28,12 +28,6 @@ class ContentResource extends Resource
 
     protected static ?string $model = Content::class;
 
-    protected static ?string $modelLabel = 'contenu';
-
-    protected static ?string $pluralModelLabel = 'contenus';
-
-    protected static ?string $navigationLabel = 'Contenus';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 20;
@@ -41,6 +35,21 @@ class ContentResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('contenu');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('contenus');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Contenus');
+    }
 
     /**
      * @return Builder<Content>

@@ -4,7 +4,10 @@ namespace App\Support\Modules;
 
 use App\Models\Content;
 use App\Support\ContentElements\ContentElementRegistry;
+use App\Support\Locale;
 use App\Support\Modules\Contracts\ModuleDefinition;
+use App\Support\Translatable;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -34,9 +37,11 @@ final class ContentModuleSync
 
         $definition = $this->modules->get($module);
         $parameters = array_replace($definition->defaultParameters(), $parameters);
+        $parameters = $this->normalizeTranslatable($module, $parameters);
         $this->validateParameters($definition, $parameters);
 
-        $blueprints = $definition->elements($parameters);
+        // The stored elements are the ones of the default language; a display in another language draws its own.
+        $blueprints = $definition->elements($this->modules->parametersForLocale($module, $parameters, Locale::default()));
 
         foreach ($blueprints as $blueprint) {
             $this->assertBlueprint($definition, $blueprint);
@@ -60,14 +65,58 @@ final class ContentModuleSync
 
     /**
      * @param  array<string, mixed>  $parameters
+     * @return array<string, mixed>
+     */
+    private function normalizeTranslatable(string $module, array $parameters): array
+    {
+        foreach ($this->modules->translatableParametersFor($module) as $parameter) {
+            if (array_key_exists($parameter, $parameters) && (is_array($parameters[$parameter]) || is_string($parameters[$parameter]))) {
+                $parameters[$parameter] = Translatable::normalize($parameters[$parameter]);
+            }
+        }
+
+        return $parameters;
+    }
+
+    /**
+     * The rules of a text written in several languages: the default language is required like the text was, the
+     * others are optional and follow the same limits.
+     *
+     * @param  array<string, list<ValidationRule|string>>  $rules
+     * @param  array<string, mixed>  $parameters
+     * @return array<string, list<ValidationRule|string>>
+     */
+    private function translatableRules(string $module, array $rules, array $parameters): array
+    {
+        foreach ($this->modules->translatableParametersFor($module) as $parameter) {
+            if (! is_array($parameters[$parameter] ?? null)) {
+                continue;
+            }
+
+            $optional = ['nullable', ...array_values(array_filter($rules[$parameter], fn (mixed $rule): bool => $rule !== 'required'))];
+
+            $rules[$parameter.'.'.Locale::default()] = $rules[$parameter];
+            unset($rules[$parameter]);
+
+            foreach (array_diff(Locale::all(), [Locale::default()]) as $locale) {
+                $rules[$parameter.'.'.$locale] = $optional;
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
      */
     private function validateParameters(ModuleDefinition $definition, array $parameters): void
     {
-        $rules = $definition->parameterValidationRules();
+        $declared = $definition->parameterValidationRules();
+        $rules = $this->translatableRules($definition->key(), $declared, $parameters);
         $validator = Validator::make($parameters, $rules);
         $validator->fails();
 
-        foreach (array_diff(array_keys($parameters), array_keys($rules)) as $key) {
+        foreach (array_diff(array_keys($parameters), array_keys($declared)) as $key) {
             $validator->errors()->add((string) $key, "Unexpected module parameter [{$key}].");
         }
 

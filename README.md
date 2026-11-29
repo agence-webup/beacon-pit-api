@@ -203,6 +203,35 @@ Deux rôles. Un **administrateur** gère les comptes (Système → Utilisateurs)
 - **Connexion :** limitée en nombre d'essais par minute (protection intégrée de Filament).
 - **Commandes :** `sail artisan user:create <nom> <email> [--admin]` crée un compte ; `sail artisan user:admin <email> [--revoke]` donne ou retire le rôle d'administrateur. Lors de la mise à jour, le tout premier compte existant devient administrateur.
 
+### Langues
+
+L'admin et les panneaux parlent **français (par défaut), anglais, espagnol, allemand et italien** (`App\Support\Locale`). Le français est aussi la langue de repli : un texte ou une traduction qui manque s'affiche en français.
+
+- **Langue de l'admin** : propre à chaque utilisateur (`users.locale`). Elle se change depuis le **menu de l'avatar** (une entrée par langue, un clic, retour sur la page où l'on était) ou depuis le profil ; un administrateur peut aussi la fixer sur la fiche d'un utilisateur. Elle s'applique à l'interface, aux dates (l'allemand écrit `jj.mm.aaaa`, les autres `jj/mm/aaaa`) et aux e-mails envoyés à l'utilisateur. La page de connexion, où personne n'est encore identifié, reste en français.
+- **Langue d'un panneau** : propre à chaque display (`displays.locale`, champ « Langue des textes du panneau », rappelée sur sa fiche). Laravel dessine tout lui-même : le Raspberry ne reçoit que des pixels, donc **le protocole WebSocket ne change pas** et le client Node n'a rien à savoir de la langue. Un contenu diffusé (à la main, par une playlist ou en alerte) est dessiné dans la langue du panneau qui le reçoit ; l'historique garde l'image réellement envoyée.
+- **Textes écrits par langue** : le module **Texte** a un onglet par langue. Le français est obligatoire ; les autres sont facultatifs, avec la même limite (40 caractères), et un panneau dont la langue est laissée vide affiche le français. Dans `settings.parameters`, le texte est stocké `{"fr": "…", "en": "…"}`, ou en simple chaîne tant que seul le français est écrit : les contenus existants n'ont pas changé.
+- **Ce qui suit la langue du panneau** : les éléments enregistrés d'un contenu restent ceux du français ; dans une autre langue, le module est redessiné à l'envoi. D'où les conditions météo traduites (`lang/{fr,en,es,de,it}/weather.php`, en majuscules sans accent, 10 lettres au plus), l'unité du module Commandes (`CMD`, `ORD`, `PED`, `BEST`) et le format de la date.
+- **Police** : elle n'a pas d'accents. L'allemand écrit ä, ö, ü et ß en `AE`, `OE`, `UE` et `SS` ; les autres langues perdent l'accent (`ñ` devient `N`). Elle dessine aussi `" _ ; < > & @ # * = [ ]` (les guillemets « » deviennent `<<` et `>>`). Sous les champs de texte du panneau (modules Texte et Alerte), un message nomme les caractères saisis qu'elle ne sait pas dessiner (`{ } | \ ~ ^ $`) ; il n'empêche pas l'enregistrement.
+
+**Ajouter ou modifier un texte de l'interface** :
+
+1. Écrire le texte français dans `__('Texte français')` : **le texte français est sa propre clé**, il n'y a pas de fichier `lang/fr`. Les valeurs variables sont des paramètres (`__('Supprimer :name ?', ['name' => $nom])`), jamais une concaténation : une phrase, une clé.
+2. Ajouter la traduction dans `lang/en.json`, `lang/es.json`, `lang/de.json` et `lang/it.json`. `TranslationCoverageTest` échoue si une clé du code manque dans une langue ou y perd un paramètre `:nom`.
+3. Pas de `__()` dans une constante, une propriété statique ou un attribut PHP : ils sont évalués au démarrage, avant que la langue de l'utilisateur soit connue. Utiliser une méthode (`getNavigationLabel()`, `labels()`…).
+4. Un paramètre de module écrit par langue : implémenter `HasTranslatableParameters` et marquer le champ `'translatable' => true` dans `filamentFields()`. Un champ dessiné sur le panneau : `'drawn' => true` (il déclenche l'avertissement des caractères).
+5. Tout rendu fait pour un panneau passe par `Locale::using($langue, fn () => …)`, qui remet la langue d'avant : le serveur WebSocket et le planificateur tournent des jours, une langue oubliée contaminerait le travail suivant.
+
+**Limites connues** (voir aussi « Reste à faire ») :
+
+- Les **widgets texte des compositions** ne sont pas encore écrits par langue : seul le module Texte l'est.
+- L'**aperçu** de l'éditeur suit la langue de l'admin, pas l'onglet affiché.
+- Les **textes par défaut** (`BONJOUR`, `ALERTE`, `TROYES`) et les miniatures de choix de modules (« AUCUN DESSIN », « AUCUNE COMPO ») restent en français.
+- Les **alertes des émetteurs** s'affichent telles qu'elles sont envoyées, dans une seule langue (`title`) : l'API ne reçoit ni langue ni traductions. Ses messages d'erreur sont en français.
+- Les **détails du journal des diffusions** (« Jusqu'au prochain contenu », « Pendant 30 s »…) sont écrits en français au moment de l'événement ; seuls les libellés de la page sont traduits.
+- La **date en anglais** s'écrit `jj/mm/aaaa` : il n'y a pas d'ordre américain.
+- Le nom par défaut d'une nouvelle playlist (« Nouvelle playlist ») est traduit à sa création, puis enregistré tel quel.
+- Les **traductions** ont été faites par une IA et n'ont pas été relues par des locuteurs natifs : une erreur se corrige directement dans `lang/*.json`.
+
 ### Configuration
 
 **Système → Configuration** (administrateurs) règle sans redémarrage : la transition par défaut (fondu, glissement ou aucune, sa durée), le rythme du clignotement des alertes, la validité des mesures domotiques, le rafraîchissement des modules Commandes et Domotique, la conservation de l'historique et des alertes résolues. Tant qu'un réglage n'a pas été enregistré, la valeur du `.env` s'applique ; « Rétablir les valeurs par défaut » revient à ces valeurs. Un display peut avoir sa propre transition par défaut (page du display, section « Transition par défaut ») ; vide, il suit celle du système.
@@ -358,6 +387,8 @@ Contenu de la suite en plus des tests fonctionnels : robustesse du serveur WebSo
 
 **Test de bout en bout avec le vrai client Node** : `./scripts/e2e-node-client.sh` (le dépôt `beaconpit-node` doit être à côté, avec `npm install` fait ; `BEACONPIT_NODE_DIR` pour un autre emplacement). Il démarre, dans le conteneur Sail, un serveur WebSocket et l'API sur des ports de test et sur la base `testing`, lance le vrai client Node (matrice LED désactivée) et vérifie : connexion et authentification, rapport d'état, envoi d'un contenu et accusé de réception, alerte par l'API puis résolution, changement de luminosité, reconnexion automatique après une coupure du serveur, absence de plantage et du token dans les journaux. Il ne touche ni à votre serveur WebSocket de développement (port 8080), ni à votre panneau, ni à vos données. À relancer après toute modification du protocole ou du client.
 
+Côté langues : `TranslationCoverageTest` (chaque texte du code est traduit dans les quatre langues, paramètres `:nom` conservés), `AdminLanguagesTest` (chaque page de l'admin s'ouvre dans les cinq langues, menu traduit) et `NoFrenchInOtherLanguagesTest` (27 pages dans chaque langue : échoue si une phrase française y reste).
+
 Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais lancer `migrate:fresh` avec `--env=testing` : il n'existe pas de `.env.testing`, la commande viserait la base de développement.
 
 ### Intégration continue et dépendances
@@ -370,7 +401,8 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 - Transitions sur les alertes (elles apparaissent toujours d'un coup).
 - Choix du lieu et mesures lumière / présence du module Domotique.
 - Déploiement en production (sauvegardes, supervision) : volontairement reporté. Le TLS est prévu via [`deploy/Caddyfile`](deploy/Caddyfile).
-- Validation sur le panneau réel du rendu et des polices (côté Raspberry), dont les minuscules (police 5×7, `g j p q y` à queue d'un pixel).
+- Validation sur le panneau réel du rendu et des polices (côté Raspberry), dont les minuscules (police 5×7, `g j p q y` à queue d'un pixel), les glyphes ajoutés (`" _ ; < > & @ # * = [ ]`) et la translittération allemande (`AE OE UE SS`).
+- Langues : relecture des traductions par des locuteurs natifs, textes de composition écrits par langue, aperçu qui suit l'onglet affiché, langue de la page de connexion, et les autres limites listées dans « Langues ».
 
 ## Note pour le dev
 

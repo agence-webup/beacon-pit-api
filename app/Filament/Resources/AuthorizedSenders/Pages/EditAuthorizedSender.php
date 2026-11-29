@@ -14,7 +14,7 @@ class EditAuthorizedSender extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->modalDescription('Les commandes, alertes et relevés reçus de cet émetteur seront aussi supprimés. Pour seulement le bloquer, désactivez-le.'),
+                ->modalDescription(__('Les commandes, alertes et relevés reçus de cet émetteur seront aussi supprimés. Pour seulement le bloquer, désactivez-le.')),
         ];
     }
 }

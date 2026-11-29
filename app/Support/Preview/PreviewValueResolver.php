@@ -3,6 +3,7 @@
 namespace App\Support\Preview;
 
 use App\Models\ContentElement;
+use App\Support\Translatable;
 use Carbon\CarbonInterface;
 
 /**
@@ -29,8 +30,6 @@ final class PreviewValueResolver
             }
         }
 
-        $text = $data['text'] ?? null;
-
-        return is_string($text) ? $text : '';
+        return Translatable::resolve($data['text'] ?? null);
     }
 }

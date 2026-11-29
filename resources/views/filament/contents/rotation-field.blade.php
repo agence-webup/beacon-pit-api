@@ -11,8 +11,8 @@
     {{-- A block with an arrow curving to the left --}}
     <button
         type="button"
-        title="Pivoter vers la gauche"
-        aria-label="Pivoter vers la gauche"
+        title="{{ __('Pivoter vers la gauche') }}"
+        aria-label="{{ __('Pivoter vers la gauche') }}"
         x-on:click="rotation = (((Number(rotation) || 0) - 90) % 360 + 360) % 360"
         class="{{ $buttonClass }}"
     >
@@ -25,8 +25,8 @@
     {{-- A block with an arrow curving to the right --}}
     <button
         type="button"
-        title="Pivoter vers la droite"
-        aria-label="Pivoter vers la droite"
+        title="{{ __('Pivoter vers la droite') }}"
+        aria-label="{{ __('Pivoter vers la droite') }}"
         x-on:click="rotation = ((Number(rotation) || 0) + 90) % 360"
         class="{{ $buttonClass }}"
     >

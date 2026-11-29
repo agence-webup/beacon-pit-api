@@ -3,6 +3,7 @@
 namespace App\Support\Modules;
 
 use App\Support\ContentType;
+use App\Support\Modules\Contracts\HasTranslatableParameters;
 use App\Support\Modules\Contracts\ModuleDefinition;
 use App\Support\Modules\Definitions\AlertModuleDefinition;
 use App\Support\Modules\Definitions\ClockWeatherModuleDefinition;
@@ -15,6 +16,7 @@ use App\Support\Modules\Definitions\OrdersModuleDefinition;
 use App\Support\Modules\Definitions\PixelArtModuleDefinition;
 use App\Support\Modules\Definitions\TextModuleDefinition;
 use App\Support\Modules\Definitions\WeatherModuleDefinition;
+use App\Support\Translatable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use InvalidArgumentException;
 
@@ -139,6 +141,36 @@ final class ModuleRegistry
     public function parameterValidationRulesFor(string $key): array
     {
         return $this->get($key)->parameterValidationRules();
+    }
+
+    /**
+     * The parameters of a module that hold a text written once per language.
+     *
+     * @return list<string>
+     */
+    public function translatableParametersFor(string $key): array
+    {
+        $definition = $this->get($key);
+
+        return $definition instanceof HasTranslatableParameters ? $definition->translatableParameters() : [];
+    }
+
+    /**
+     * The parameters with each translatable text reduced to the given language (the default one when it was not
+     * written in it), which is what a definition draws.
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return array<string, mixed>
+     */
+    public function parametersForLocale(string $key, array $parameters, string $locale): array
+    {
+        foreach ($this->translatableParametersFor($key) as $parameter) {
+            if (array_key_exists($parameter, $parameters)) {
+                $parameters[$parameter] = Translatable::resolve($parameters[$parameter], $locale);
+            }
+        }
+
+        return $parameters;
     }
 
     /**

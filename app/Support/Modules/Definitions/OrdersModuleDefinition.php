@@ -21,12 +21,12 @@ final class OrdersModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Commandes';
+        return __('Commandes');
     }
 
     public function description(): string
     {
-        return 'Affiche un indicateur de commandes. D’autres statistiques pourront réutiliser ce type plus tard.';
+        return __('Affiche un indicateur de commandes. D’autres statistiques pourront réutiliser ce type plus tard.');
     }
 
     public function contentType(): string
@@ -71,53 +71,53 @@ final class OrdersModuleDefinition implements ModuleDefinition
             [
                 'key' => 'period',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Période',
+                'label' => __('Période'),
                 'required' => true,
                 'default' => 'today',
                 'options' => [
-                    'today' => 'Aujourd’hui',
-                    'week' => 'Cette semaine',
-                    'month' => 'Ce mois',
+                    'today' => __('Aujourd’hui'),
+                    'week' => __('Cette semaine'),
+                    'month' => __('Ce mois'),
                 ],
             ],
             [
                 'key' => 'metric',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Indicateur',
+                'label' => __('Indicateur'),
                 'required' => true,
                 'default' => 'count',
                 'options' => [
-                    'count' => 'Nombre de commandes',
-                    'amount' => 'Montant',
+                    'count' => __('Nombre de commandes'),
+                    'amount' => __('Montant'),
                 ],
             ],
             [
                 'key' => 'format',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Format',
+                'label' => __('Format'),
                 'required' => true,
                 'default' => 'label_value',
                 'options' => [
-                    'value' => 'Valeur seule',
-                    'label_value' => 'Valeur et libellé',
+                    'value' => __('Valeur seule'),
+                    'label_value' => __('Valeur et libellé'),
                 ],
             ],
             [
                 'key' => 'layout',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Disposition',
+                'label' => __('Disposition'),
                 'required' => true,
                 'default' => 'center',
                 'options' => [
-                    'center' => 'Centré',
-                    'top' => 'Haut',
-                    'bottom' => 'Bas',
+                    'center' => __('Centré'),
+                    'top' => __('Haut'),
+                    'bottom' => __('Bas'),
                 ],
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],
@@ -135,7 +135,7 @@ final class OrdersModuleDefinition implements ModuleDefinition
         $format = is_string($parameters['format'] ?? null) ? $parameters['format'] : 'label_value';
         $layout = is_string($parameters['layout'] ?? null) ? $parameters['layout'] : 'center';
         $color = is_string($parameters['color'] ?? null) ? $parameters['color'] : '#FFFFFF';
-        $unit = $metric === 'amount' ? '€' : 'CMD';
+        $unit = $metric === 'amount' ? '€' : __('CMD');
         $mask = $format === 'label_value' ? "{value} {$unit}" : '{value}';
 
         return $this->layout->place([

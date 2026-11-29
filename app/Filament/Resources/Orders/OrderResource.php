@@ -22,17 +22,26 @@ class OrderResource extends Resource
 
     protected static ?string $model = Order::class;
 
-    protected static ?string $modelLabel = 'commande';
-
-    protected static ?string $pluralModelLabel = 'commandes';
-
-    protected static ?string $navigationLabel = 'Commandes';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Donnees;
 
     protected static ?int $navigationSort = 20;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
+
+    public static function getModelLabel(): string
+    {
+        return __('commande');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('commandes');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Commandes');
+    }
 
     public static function canCreate(): bool
     {

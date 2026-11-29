@@ -46,14 +46,14 @@ final class IconElementDefinition extends AbstractContentElementDefinition
             [
                 'key' => 'icon',
                 'component' => FilamentFieldType::Text,
-                'label' => 'Icône',
+                'label' => __('Icône'),
                 'required' => true,
-                'helperText' => 'Nom ou identifiant d’icône rasterisée côté Laravel.',
+                'helperText' => __('Nom ou identifiant d’icône rasterisée côté Laravel.'),
             ],
             [
                 'key' => 'size',
                 'component' => FilamentFieldType::Number,
-                'label' => 'Taille',
+                'label' => __('Taille'),
                 'default' => 8,
                 'min' => 1,
                 'max' => 64,
@@ -61,7 +61,7 @@ final class IconElementDefinition extends AbstractContentElementDefinition
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'default' => '#FFFFFF',
             ],
         ];

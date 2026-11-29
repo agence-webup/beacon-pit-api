@@ -27,12 +27,6 @@ class UserResource extends Resource
 
     protected static ?string $model = User::class;
 
-    protected static ?string $modelLabel = 'utilisateur';
-
-    protected static ?string $pluralModelLabel = 'utilisateurs';
-
-    protected static ?string $navigationLabel = 'Utilisateurs';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Systeme;
 
     protected static ?int $navigationSort = 10;
@@ -40,6 +34,21 @@ class UserResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('utilisateur');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('utilisateurs');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Utilisateurs');
+    }
 
     public static function form(Schema $schema): Schema
     {

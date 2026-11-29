@@ -11,6 +11,6 @@ class ListDisplayEvents extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Ce qui s’est passé sur les panneaux : diffusions, fins, alertes, erreurs. Pour revoir ou rejouer une image exacte, voir l’Historique.';
+        return __('Ce qui s’est passé sur les panneaux : diffusions, fins, alertes, erreurs. Pour revoir ou rejouer une image exacte, voir l’Historique.');
     }
 }

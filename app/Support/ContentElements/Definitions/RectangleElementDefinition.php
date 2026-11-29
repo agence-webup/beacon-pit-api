@@ -46,23 +46,23 @@ final class RectangleElementDefinition extends AbstractContentElementDefinition
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'default' => '#FFFFFF',
             ],
             [
                 'key' => 'filled',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Rempli',
+                'label' => __('Rempli'),
                 'default' => true,
             ],
             [
                 'key' => 'thickness',
                 'component' => FilamentFieldType::Number,
-                'label' => 'Épaisseur',
+                'label' => __('Épaisseur'),
                 'default' => 1,
                 'min' => 1,
                 'max' => 32,
-                'helperText' => 'Utilisé lorsque le rectangle n’est pas rempli.',
+                'helperText' => __('Utilisé lorsque le rectangle n’est pas rempli.'),
             ],
         ];
     }

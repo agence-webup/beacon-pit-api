@@ -2,6 +2,7 @@
 
 namespace App\Support\Preview;
 
+use App\Support\Locale;
 use Illuminate\Support\Str;
 
 /**
@@ -223,6 +224,13 @@ final class BitmapFont
     public function normalize(string $text): string
     {
         $text = str_replace(['°', '€'], ['{DEG}', '{EURO}'], $text);
+        // German spells ä, ö and ü as ae, oe and ue, keeping the case (Str::ascii would turn Ü into Ue); the other
+        // languages just lose the accent (ñ → n, ß → ss).
+        if (app()->getLocale() === Locale::German) {
+            $capitals = preg_match('/\p{Ll}/u', str_replace('ß', '', $text)) === 0;
+            $text = strtr($text, ['Ä' => 'AE', 'Ö' => 'OE', 'Ü' => 'UE', 'ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ẞ' => 'SS', 'ß' => $capitals ? 'SS' : 'ss']);
+        }
+
         $text = Str::ascii($text);
 
         return str_replace(['{DEG}', '{EURO}'], ['°', '€'], $text);

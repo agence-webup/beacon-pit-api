@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Playlists\Schemas;
 
 use App\Models\Playlist;
+use App\Support\Locale;
 use App\Support\Preview\PlaylistPreview;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -16,27 +17,27 @@ class PlaylistInfolist
     {
         return $schema
             ->components([
-                Section::make('Informations générales')
+                Section::make(__('Informations générales'))
                     ->columns(2)
                     ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
                     ->schema([
                         TextEntry::make('name')
-                            ->label('Nom'),
+                            ->label(__('Nom')),
                         IconEntry::make('enabled')
-                            ->label('Activée')
+                            ->label(__('Activée'))
                             ->boolean(),
                         TextEntry::make('created_at')
-                            ->label('Créée le')
-                            ->dateTime('d/m/Y H:i'),
+                            ->label(__('Créée le'))
+                            ->dateTime(Locale::localizeDate('d/m/Y H:i')),
                         TextEntry::make('updated_at')
-                            ->label('Modifiée le')
-                            ->dateTime('d/m/Y H:i'),
+                            ->label(__('Modifiée le'))
+                            ->dateTime(Locale::localizeDate('d/m/Y H:i')),
                         TextEntry::make('description')
-                            ->label('Description')
+                            ->label(__('Description'))
                             ->placeholder('—')
                             ->columnSpanFull(),
                     ]),
-                Section::make('Aperçu de la séquence')
+                Section::make(__('Aperçu de la séquence'))
                     ->extraAttributes(['class' => 'h-full [&>section]:h-full'])
                     ->schema([
                         ViewEntry::make('sequence')

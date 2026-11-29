@@ -9,6 +9,7 @@ use App\Support\ContentElements\FilamentFieldType;
 use App\Support\Modules\Definitions\CompositionModuleDefinition;
 use App\Support\Preview\ModulePreview;
 use App\Support\Preview\Panel;
+use App\Support\Translatable;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -142,6 +143,28 @@ final class ContentModuleFormState
     }
 
     /**
+     * The parameters as the form holds them: a text written once per language is one entry per language, which is
+     * what its tabs edit.
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return array<string, mixed>
+     */
+    public function forForm(?string $module, array $parameters): array
+    {
+        if ($module === null || ! $this->modules->has($module)) {
+            return $parameters;
+        }
+
+        foreach ($this->modules->translatableParametersFor($module) as $parameter) {
+            if (array_key_exists($parameter, $parameters)) {
+                $parameters[$parameter] = Translatable::forForm($parameters[$parameter]);
+            }
+        }
+
+        return $parameters;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -162,7 +185,7 @@ final class ContentModuleFormState
         if ($preset !== null) {
             $data['preset'] = $preset;
             $data['module'] = $settings->module;
-            $data['parameters'] = $settings->parameters;
+            $data['parameters'] = $this->forForm($settings->module, $settings->parameters);
 
             return $data;
         }
@@ -170,7 +193,7 @@ final class ContentModuleFormState
         if (self::OffersCustomModules) {
             $data['preset'] = self::Custom;
             $data['module'] = $settings->module;
-            $data['parameters'] = $settings->parameters;
+            $data['parameters'] = $this->forForm($settings->module, $settings->parameters);
 
             return $data;
         }
@@ -241,8 +264,8 @@ final class ContentModuleFormState
         if (self::OffersCustomModules) {
             $choices[] = [
                 'key' => self::Custom,
-                'label' => 'Personnaliser un module',
-                'description' => 'Choisir un module et régler ses paramètres.',
+                'label' => __('Personnaliser un module'),
+                'description' => __('Choisir un module et régler ses paramètres.'),
                 'svg' => null,
             ];
         }
@@ -250,8 +273,8 @@ final class ContentModuleFormState
         if (self::OffersFreeElements) {
             $choices[] = [
                 'key' => self::Free,
-                'label' => 'Éléments libres',
-                'description' => 'Composer le contenu avec les éléments graphiques, après l’enregistrement.',
+                'label' => __('Éléments libres'),
+                'description' => __('Composer le contenu avec les éléments graphiques, après l’enregistrement.'),
                 'svg' => null,
             ];
         }
@@ -322,7 +345,7 @@ final class ContentModuleFormState
     private function displayValue(mixed $value, array $field): string
     {
         if (is_bool($value)) {
-            return $value ? 'Oui' : 'Non';
+            return $value ? __('Oui') : __('Non');
         }
 
         if (($field['component'] ?? null) === FilamentFieldType::Composition) {
@@ -330,7 +353,13 @@ final class ContentModuleFormState
         }
 
         if (($field['component'] ?? null) === FilamentFieldType::PixelArt) {
-            return is_numeric($value) ? (PixelArt::find((int) $value)?->name ?? '—') : 'Dernier dessin du site';
+            return is_numeric($value) ? (PixelArt::find((int) $value)?->name ?? '—') : __('Dernier dessin du site');
+        }
+
+        if (($field['translatable'] ?? false) && is_array($value)) {
+            return collect(Translatable::forForm($value))
+                ->map(fn (string $text, string $locale): string => strtoupper($locale).' '.$text)
+                ->implode(' / ');
         }
 
         $options = is_array($field['options'] ?? null) ? $field['options'] : [];

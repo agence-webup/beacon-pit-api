@@ -25,7 +25,7 @@ class UndrawableCharactersTest extends TestCase
         $content = app(ContentModuleSync::class)->sync(Content::factory()->create(), 'text', ['message' => 'BONJOUR']);
 
         Livewire::test(EditContent::class, ['record' => $content->getRouteKey()])
-            ->fillForm(['parameters' => ['message' => 'A{B|C']])
+            ->fillForm(['parameters' => ['message' => ['fr' => 'A{B|C']]])
             ->assertSee('Ces caractères ne s’affichent pas sur le panneau : { |.');
     }
 
@@ -36,7 +36,7 @@ class UndrawableCharactersTest extends TestCase
         $content = app(ContentModuleSync::class)->sync(Content::factory()->create(), 'text', ['message' => 'BONJOUR']);
 
         Livewire::test(EditContent::class, ['record' => $content->getRouteKey()])
-            ->fillForm(['parameters' => ['message' => '« Incendie à l’étage ! »']])
+            ->fillForm(['parameters' => ['message' => ['fr' => '« Incendie à l’étage ! »']]])
             ->assertDontSee('ne s’affichent pas sur le panneau');
     }
 }

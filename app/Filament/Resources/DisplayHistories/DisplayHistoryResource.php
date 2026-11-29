@@ -22,17 +22,26 @@ class DisplayHistoryResource extends Resource
 
     protected static ?string $model = DisplayHistory::class;
 
-    protected static ?string $modelLabel = 'affichage';
-
-    protected static ?string $pluralModelLabel = 'historique des affichages';
-
-    protected static ?string $navigationLabel = 'Historique';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Donnees;
 
     protected static ?int $navigationSort = 30;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
+
+    public static function getModelLabel(): string
+    {
+        return __('affichage');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('historique des affichages');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Historique');
+    }
 
     public static function canCreate(): bool
     {

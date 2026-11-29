@@ -1,5 +1,5 @@
 @if ($frames === [])
-    <p>Aucun contenu dans cette playlist.</p>
+    <p>{{ __('Aucun contenu dans cette playlist.') }}</p>
 @else
     <div class="flex flex-wrap items-stretch gap-4">
         @foreach ($frames as $frame)

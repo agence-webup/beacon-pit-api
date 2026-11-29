@@ -42,7 +42,7 @@ final class PixelElementDefinition extends AbstractContentElementDefinition
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'default' => '#FFFFFF',
             ],
         ];

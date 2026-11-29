@@ -21,9 +21,9 @@ final class AlertLevel
     public static function labels(): array
     {
         return [
-            self::Info => 'Information',
-            self::Warning => 'Avertissement',
-            self::Critical => 'Critique',
+            self::Info => __('Information'),
+            self::Warning => __('Avertissement'),
+            self::Critical => __('Critique'),
         ];
     }
 

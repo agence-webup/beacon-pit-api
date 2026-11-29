@@ -25,12 +25,12 @@ final class CompositionModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Composition';
+        return __('Composition');
     }
 
     public function description(): string
     {
-        return 'Affiche une composition personnalisée créée dans l’éditeur de composition.';
+        return __('Affiche une composition personnalisée créée dans l’éditeur de composition.');
     }
 
     public function contentType(): string
@@ -67,7 +67,7 @@ final class CompositionModuleDefinition implements ModuleDefinition
             [
                 'key' => 'composition_id',
                 'component' => FilamentFieldType::Composition,
-                'label' => 'Composition',
+                'label' => __('Composition'),
                 'required' => true,
             ],
         ];

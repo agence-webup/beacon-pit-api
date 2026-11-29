@@ -34,9 +34,12 @@ class PlaylistItemsRelationManager extends RelationManager
 
     protected static string $relationship = 'items';
 
-    protected static ?string $title = 'Contenus de la playlist';
-
     protected static string|BackedEnum|null $icon = Heroicon::OutlinedQueueList;
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Contenus de la playlist');
+    }
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {
@@ -48,7 +51,7 @@ class PlaylistItemsRelationManager extends RelationManager
         return $schema
             ->components([
                 Select::make('content_id')
-                    ->label('Contenu')
+                    ->label(__('Contenu'))
                     ->relationship('content', 'name')
                     ->searchable()
                     ->preload()
@@ -57,14 +60,14 @@ class PlaylistItemsRelationManager extends RelationManager
                 Hidden::make('order')
                     ->default(fn (): int => (int) $this->getOwnerRecord()->items()->max('order') + 1),
                 TextInput::make('duration_seconds')
-                    ->label('Durée (secondes)')
+                    ->label(__('Durée (secondes)'))
                     ->required()
                     ->numeric()
                     ->integer()
                     ->minValue(1)
                     ->default(10),
                 Select::make('display_mode')
-                    ->label('Mode d’affichage')
+                    ->label(__('Mode d’affichage'))
                     ->options(PlaylistDisplayMode::labels())
                     ->required()
                     ->native(false)
@@ -79,13 +82,13 @@ class PlaylistItemsRelationManager extends RelationManager
                         }
                     })
                     ->default(PlaylistDisplayMode::Static)
-                    ->helperText('Transition jouée à l’entrée du contenu. Statique : le contenu apparaît d’un coup.')
+                    ->helperText(__('Transition jouée à l’entrée du contenu. Statique : le contenu apparaît d’un coup.'))
                     ->rules([
                         Rule::in(PlaylistDisplayMode::all()),
                     ]),
                 Select::make('direction')
-                    ->label('Direction')
-                    ->helperText('Glissement : sens du mouvement (gauche par défaut).')
+                    ->label(__('Direction'))
+                    ->helperText(__('Glissement : sens du mouvement (gauche par défaut).'))
                     ->options(PlaylistDirection::labels())
                     ->nullable()
                     ->native(false)
@@ -94,8 +97,8 @@ class PlaylistItemsRelationManager extends RelationManager
                         Rule::in(PlaylistDirection::all()),
                     ]),
                 TextInput::make('transition_duration_ms')
-                    ->label('Durée de la transition')
-                    ->helperText('Entre '.DisplayTransition::MinDurationMs.' et '.DisplayTransition::MaxDurationMs.' ms. Vide : '.DisplayTransition::ItemDurationMs.' ms.')
+                    ->label(__('Durée de la transition'))
+                    ->helperText(__('Entre :min et :max ms. Vide : :default ms.', ['min' => DisplayTransition::MinDurationMs, 'max' => DisplayTransition::MaxDurationMs, 'default' => DisplayTransition::ItemDurationMs]))
                     ->numeric()
                     ->integer()
                     ->minValue(DisplayTransition::MinDurationMs)
@@ -105,7 +108,7 @@ class PlaylistItemsRelationManager extends RelationManager
                     ->nullable()
                     ->visible(fn (Get $get): bool => in_array($get('display_mode'), [PlaylistDisplayMode::Fade, PlaylistDisplayMode::Slide], true)),
                 Toggle::make('enabled')
-                    ->label('Activé')
+                    ->label(__('Activé'))
                     ->default(true),
             ])
             ->columns(2);
@@ -120,37 +123,37 @@ class PlaylistItemsRelationManager extends RelationManager
             ->reorderable('order')
             ->columns([
                 ViewColumn::make('preview')
-                    ->label('Aperçu')
+                    ->label(__('Aperçu'))
                     ->view('filament.playlists.frame', fn (PlaylistItem $record, PlaylistPreview $preview): array => [
                         'frame' => $preview->frame($record),
                         'scale' => 2,
                         'compact' => true,
                     ]),
                 TextColumn::make('order')
-                    ->label('Ordre')
+                    ->label(__('Ordre'))
                     ->sortable(),
                 TextColumn::make('content.name')
-                    ->label('Contenu')
+                    ->label(__('Contenu'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('duration_seconds')
-                    ->label('Durée')
+                    ->label(__('Durée'))
                     ->suffix(' s')
                     ->sortable(),
                 TextColumn::make('display_mode')
-                    ->label('Mode')
+                    ->label(__('Mode'))
                     ->formatStateUsing(fn (string $state): string => PlaylistDisplayMode::label($state))
                     ->badge(),
                 TextColumn::make('direction')
-                    ->label('Direction')
+                    ->label(__('Direction'))
                     ->formatStateUsing(fn (?string $state): string => PlaylistDirection::label($state))
                     ->placeholder('—'),
                 TextColumn::make('transition_duration_ms')
-                    ->label('Transition')
+                    ->label(__('Transition'))
                     ->suffix(' ms')
                     ->placeholder('—'),
                 IconColumn::make('enabled')
-                    ->label('Activé')
+                    ->label(__('Activé'))
                     ->boolean(),
             ])
             ->headerActions([
@@ -163,7 +166,7 @@ class PlaylistItemsRelationManager extends RelationManager
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()
-                    ->tooltip('Modifier')
+                    ->tooltip(__('Modifier'))
                     ->extraModalFooterActions([
                         DeleteAction::make()
                             ->cancelParentActions()
@@ -172,7 +175,7 @@ class PlaylistItemsRelationManager extends RelationManager
                             }),
                     ]),
             ])
-            ->emptyStateHeading('Aucun contenu')
-            ->emptyStateDescription('Ajoutez des contenus à afficher dans l’ordre souhaité.');
+            ->emptyStateHeading(__('Aucun contenu'))
+            ->emptyStateDescription(__('Ajoutez des contenus à afficher dans l’ordre souhaité.'));
     }
 }

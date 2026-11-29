@@ -23,17 +23,26 @@ class DisplayEventResource extends Resource
 
     protected static ?string $model = DisplayEvent::class;
 
-    protected static ?string $modelLabel = 'événement de diffusion';
-
-    protected static ?string $pluralModelLabel = 'journal des diffusions';
-
-    protected static ?string $navigationLabel = 'Journal des diffusions';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Donnees;
 
     protected static ?int $navigationSort = 10;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+
+    public static function getModelLabel(): string
+    {
+        return __('événement de diffusion');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('journal des diffusions');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Journal des diffusions');
+    }
 
     public static function canCreate(): bool
     {
@@ -57,7 +66,7 @@ class DisplayEventResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Erreurs des dernières 24 h';
+        return __('Erreurs des dernières 24 h');
     }
 
     public static function table(Table $table): Table

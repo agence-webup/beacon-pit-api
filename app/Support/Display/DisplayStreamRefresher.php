@@ -9,6 +9,7 @@ use App\Models\DisplayFrame;
 use App\Models\DisplayHistory;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
+use App\Support\Locale;
 use App\Support\Preview\PanelPreview;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -380,11 +381,15 @@ final class DisplayStreamRefresher
     private function payload(DisplayStream $stream, Content $content, Carbon $moment, ?array $transition = null): ?array
     {
         try {
-            return DisplayPayload::fromContent(
-                $content,
-                $this->preview->renderContent($content, $moment),
-                $this->payloadDuration($stream, $moment),
-                transition: $transition,
+            // The picture is drawn in the language of the panel that will show it.
+            return Locale::using(
+                Display::query()->whereKey($stream->display_id)->value('locale'),
+                fn (): array => DisplayPayload::fromContent(
+                    $content,
+                    $this->preview->renderContent($content, $moment),
+                    $this->payloadDuration($stream, $moment),
+                    transition: $transition,
+                ),
             );
         } catch (InvalidArgumentException) {
             return null;

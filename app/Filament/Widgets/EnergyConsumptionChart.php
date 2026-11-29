@@ -5,7 +5,9 @@ namespace App\Filament\Widgets;
 use App\Models\ConsumptionReading;
 use App\Support\Consumption\ConsumptionSeries;
 use App\Support\ConsumptionKind;
+use App\Support\Locale;
 use Filament\Widgets\ChartWidget;
+use Illuminate\Contracts\Support\Htmlable;
 
 /**
  * Electric power of each place over the last 24 hours, 7 days or 30 days, in kW.
@@ -16,8 +18,6 @@ class EnergyConsumptionChart extends ChartWidget
 
     protected int|string|array $columnSpan = 'full';
 
-    protected ?string $heading = 'Consommation électrique (kW)';
-
     protected ?string $pollingInterval = '60s';
 
     protected ?string $maxHeight = '300px';
@@ -26,6 +26,11 @@ class EnergyConsumptionChart extends ChartWidget
 
     /** Colors of the lines, one per place, repeated beyond that. */
     private const Colors = ['#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+
+    public function getHeading(): string|Htmlable|null
+    {
+        return __('Consommation électrique (kW)');
+    }
 
     public static function canView(): bool
     {
@@ -38,9 +43,9 @@ class EnergyConsumptionChart extends ChartWidget
     protected function getFilters(): array
     {
         return [
-            '24h' => '24 dernières heures',
-            '7d' => '7 derniers jours',
-            '30d' => '30 derniers jours',
+            '24h' => __('24 dernières heures'),
+            '7d' => __('7 derniers jours'),
+            '30d' => __('30 derniers jours'),
         ];
     }
 
@@ -55,8 +60,8 @@ class EnergyConsumptionChart extends ChartWidget
     protected function getData(): array
     {
         [$hours, $buckets, $format] = match ($this->filter) {
-            '7d' => [168, 28, 'd/m H\h'],
-            '30d' => [720, 30, 'd/m'],
+            '7d' => [168, 28, Locale::localizeDate('d/m H\h')],
+            '30d' => [720, 30, Locale::localizeDate('d/m')],
             default => [24, 24, 'H\h'],
         };
 

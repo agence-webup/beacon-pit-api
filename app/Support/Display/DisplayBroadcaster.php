@@ -9,6 +9,7 @@ use App\Models\DisplayHistory;
 use App\Models\DisplayPlaylist;
 use App\Models\DisplayStream;
 use App\Models\Playlist;
+use App\Support\Locale;
 use App\Support\Preview\PanelPreview;
 use InvalidArgumentException;
 
@@ -39,24 +40,24 @@ final class DisplayBroadcaster
     public function show(Display $display, Content $content, ?int $duration = null): array
     {
         if (! $display->enabled) {
-            throw new DisplayBroadcastException("Le panneau « {$display->name} » est désactivé.");
+            throw new DisplayBroadcastException(__('Le panneau « :name » est désactivé.', ['name' => $display->name]));
         }
 
         if (! $content->enabled) {
-            throw new DisplayBroadcastException("Le contenu « {$content->name} » est désactivé.");
+            throw new DisplayBroadcastException(__('Le contenu « :name » est désactivé.', ['name' => $content->name]));
         }
 
         if ($duration !== null && $duration < 1) {
-            throw new DisplayBroadcastException('La durée doit être un nombre entier de secondes, supérieur à zéro.');
+            throw new DisplayBroadcastException(__('La durée doit être un nombre entier de secondes, supérieur à zéro.'));
         }
 
         try {
-            $payload = DisplayPayload::fromContent(
+            $payload = Locale::using($display->effectiveLocale(), fn (): array => DisplayPayload::fromContent(
                 $content,
                 $this->preview->renderContent($content),
                 $duration ?? DisplayPayload::InfiniteDuration,
                 transition: DisplayTransition::defaultFor($display),
-            );
+            ));
         } catch (InvalidArgumentException $exception) {
             throw new DisplayBroadcastException($exception->getMessage(), previous: $exception);
         }
@@ -86,21 +87,21 @@ final class DisplayBroadcaster
     public function showPlaylist(Display $display, Playlist $playlist, ?int $duration = null, ?DisplayPlaylist $assignment = null): array
     {
         if (! $display->enabled) {
-            throw new DisplayBroadcastException("Le panneau « {$display->name} » est désactivé.");
+            throw new DisplayBroadcastException(__('Le panneau « :name » est désactivé.', ['name' => $display->name]));
         }
 
         if (! $playlist->enabled) {
-            throw new DisplayBroadcastException("La playlist « {$playlist->name} » est désactivée.");
+            throw new DisplayBroadcastException(__('La playlist « :name » est désactivée.', ['name' => $playlist->name]));
         }
 
         if ($duration !== null && $duration < 1) {
-            throw new DisplayBroadcastException('La durée doit être un nombre entier de secondes, supérieur à zéro.');
+            throw new DisplayBroadcastException(__('La durée doit être un nombre entier de secondes, supérieur à zéro.'));
         }
 
         $item = $this->playlists->first($playlist);
 
         if ($item === null) {
-            throw new DisplayBroadcastException("La playlist « {$playlist->name} » n’a aucun élément activé avec un contenu activé.");
+            throw new DisplayBroadcastException(__('La playlist « :name » n’a aucun élément activé avec un contenu activé.', ['name' => $playlist->name]));
         }
 
         try {
@@ -147,11 +148,11 @@ final class DisplayBroadcaster
     public function replay(Display $display, DisplayHistory $entry, ?int $duration = null): array
     {
         if (! $display->enabled) {
-            throw new DisplayBroadcastException("Le panneau « {$display->name} » est désactivé.");
+            throw new DisplayBroadcastException(__('Le panneau « :name » est désactivé.', ['name' => $display->name]));
         }
 
         if ($duration !== null && $duration < 1) {
-            throw new DisplayBroadcastException('La durée doit être un nombre entier de secondes, supérieur à zéro.');
+            throw new DisplayBroadcastException(__('La durée doit être un nombre entier de secondes, supérieur à zéro.'));
         }
 
         try {

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Alerts\Tables;
 
 use App\Models\Alert;
 use App\Support\AlertLevel;
+use App\Support\Locale;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -19,41 +20,41 @@ class AlertsTable
         return $table
             ->columns([
                 TextColumn::make('level')
-                    ->label('Niveau')
+                    ->label(__('Niveau'))
                     ->badge()
                     ->color(fn (string $state): string => AlertLevel::color($state))
                     ->formatStateUsing(fn (string $state): string => AlertLevel::labels()[$state] ?? $state)
                     ->sortable(),
                 TextColumn::make('title')
-                    ->label('Alerte')
+                    ->label(__('Alerte'))
                     ->description(fn (Alert $record): ?string => $record->detail)
                     ->wrap()
                     ->searchable(),
                 TextColumn::make('displays.name')->visibleFrom('sm')
-                    ->label('Panneaux')
-                    ->state(fn (Alert $record): string => $record->all_displays ? 'Tous' : $record->displays->pluck('name')->join(', '))
+                    ->label(__('Panneaux'))
+                    ->state(fn (Alert $record): string => $record->all_displays ? __('Tous') : $record->displays->pluck('name')->join(', '))
                     ->wrap(),
                 TextColumn::make('sender.name')->visibleFrom('sm')
-                    ->label('Origine')
+                    ->label(__('Origine'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('occurred_at')->visibleFrom('sm')
-                    ->label('Survenue le')
-                    ->dateTime('d/m/Y H:i', config('app.display_timezone'))
+                    ->label(__('Survenue le'))
+                    ->dateTime(Locale::localizeDate('d/m/Y H:i'), config('app.display_timezone'))
                     ->sortable(),
                 TextColumn::make('resolved_at')->visibleFrom('sm')
-                    ->label('Statut')
+                    ->label(__('Statut'))
                     ->badge()
-                    ->state(fn (Alert $record): string => $record->isActive() ? 'Active' : 'Résolue')
-                    ->color(fn (string $state): string => $state === 'Active' ? 'danger' : 'success'),
+                    ->state(fn (Alert $record): string => $record->isActive() ? __('Active') : __('Résolue'))
+                    ->color(fn (string $state): string => $state === __('Active') ? 'danger' : 'success'),
             ])
             ->defaultSort('occurred_at', 'desc')
             ->filters([
                 TernaryFilter::make('resolved')
-                    ->label('Statut')
-                    ->placeholder('Toutes')
-                    ->trueLabel('Résolues')
-                    ->falseLabel('Actives')
+                    ->label(__('Statut'))
+                    ->placeholder(__('Toutes'))
+                    ->trueLabel(__('Résolues'))
+                    ->falseLabel(__('Actives'))
                     ->queries(
                         true: fn (Builder $query) => $query->whereNotNull('resolved_at'),
                         false: fn (Builder $query) => $query->whereNull('resolved_at'),
@@ -61,16 +62,16 @@ class AlertsTable
                     )
                     ->default(false),
                 SelectFilter::make('level')
-                    ->label('Niveau')
+                    ->label(__('Niveau'))
                     ->options(AlertLevel::labels()),
                 SelectFilter::make('authorized_sender_id')
-                    ->label('Origine')
+                    ->label(__('Origine'))
                     ->relationship('sender', 'name'),
             ])
             ->recordUrl(null)
             ->recordActions([
                 Action::make('resolve')
-                    ->label('Résoudre')
+                    ->label(__('Résoudre'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->visible(fn (Alert $record): bool => $record->isActive())

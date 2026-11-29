@@ -105,7 +105,7 @@ class PixelArt extends Model
      */
     public function duplicateFormState(): array
     {
-        $name = $this->name === null ? 'Copie du dessin du site' : 'Copie de '.$this->name;
+        $name = $this->name === null ? __('Copie du dessin du site') : __('Copie de :name', ['name' => $this->name]);
 
         return ['name' => mb_substr($name, 0, 100), 'pixels' => $this->pixels];
     }

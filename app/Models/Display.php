@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Audited;
 use App\Support\Display\DisplayPayload;
+use App\Support\Locale;
 use Database\Factories\DisplayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -27,6 +28,7 @@ use Illuminate\Support\Str;
     'user_id',
     'name',
     'identifier',
+    'locale',
     'width',
     'height',
     'brightness',
@@ -170,9 +172,9 @@ class Display extends Model
     public function statusLabel(): string
     {
         return match (true) {
-            ! $this->enabled => 'Désactivé',
-            $this->isOnline() => 'En ligne',
-            default => 'Hors ligne',
+            ! $this->enabled => __('Désactivé'),
+            $this->isOnline() => __('En ligne'),
+            default => __('Hors ligne'),
         };
     }
 
@@ -183,6 +185,14 @@ class Display extends Model
             $this->isOnline() => 'success',
             default => 'danger',
         };
+    }
+
+    /**
+     * The language of the texts drawn on this panel: the chosen one, the default until then.
+     */
+    public function effectiveLocale(): string
+    {
+        return Locale::resolve($this->locale);
     }
 
     /**
@@ -220,10 +230,10 @@ class Display extends Model
     public function nightModeLabel(): string
     {
         if (! $this->night_mode_enabled || $this->night_starts_at === null || $this->night_ends_at === null) {
-            return 'Désactivé';
+            return __('Désactivé');
         }
 
-        $level = (int) $this->night_brightness === 0 ? 'éteint' : "{$this->night_brightness} %";
+        $level = (int) $this->night_brightness === 0 ? __('éteint') : "{$this->night_brightness} %";
 
         return "{$this->night_starts_at} → {$this->night_ends_at} ({$level})";
     }
@@ -244,8 +254,8 @@ class Display extends Model
 
     public function lastSeenLabel(): string
     {
-        return $this->last_seen_at?->timezone(config('app.display_timezone'))->format('d/m/Y H:i')
-            ?? 'Jamais connecté';
+        return $this->last_seen_at?->timezone(config('app.display_timezone'))->format(Locale::localizeDate('d/m/Y H:i'))
+            ?? __('Jamais connecté');
     }
 
     public function generateToken(): string

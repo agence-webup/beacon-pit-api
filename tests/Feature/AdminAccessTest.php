@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Resources\Alerts\AlertResource;
 use App\Filament\Resources\Alerts\Pages\ListAlerts;
 use App\Filament\Resources\DisplayHistories\Pages\ListDisplayHistories;
@@ -17,7 +18,6 @@ use App\Models\Order;
 use App\Models\User;
 use App\Support\Display\DisplayBroadcaster;
 use App\Support\Modules\ContentModuleSync;
-use Filament\Auth\Pages\EditProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;

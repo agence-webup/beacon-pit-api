@@ -12,10 +12,10 @@
         'clear' => $icon('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
     ];
     $tools = [
-        ['key' => 'pencil', 'label' => 'Crayon', 'shortcut' => 'P'],
-        ['key' => 'eraser', 'label' => 'Gomme', 'shortcut' => 'E'],
-        ['key' => 'fill', 'label' => 'Pot de peinture', 'shortcut' => 'F'],
-        ['key' => 'picker', 'label' => 'Pipette', 'shortcut' => 'I'],
+        ['key' => 'pencil', 'label' => __('Crayon'), 'shortcut' => 'P'],
+        ['key' => 'eraser', 'label' => __('Gomme'), 'shortcut' => 'E'],
+        ['key' => 'fill', 'label' => __('Pot de peinture'), 'shortcut' => 'F'],
+        ['key' => 'picker', 'label' => __('Pipette'), 'shortcut' => 'I'],
     ];
 @endphp
 
@@ -264,14 +264,14 @@
     x-on:keydown.window="shortcut($event)"
     class="pa"
 >
-    <div class="pa-bar" role="toolbar" aria-label="Outils de dessin">
+    <div class="pa-bar" role="toolbar" aria-label="{{ __('Outils de dessin') }}">
         <div class="pa-group pa-name">
             <input
                 type="text"
                 x-model="name"
                 maxlength="100"
-                placeholder="Nom du dessin"
-                aria-label="Nom du dessin"
+                placeholder="{{ __('Nom du dessin') }}"
+                aria-label="{{ __('Nom du dessin') }}"
                 aria-required="true"
                 class="fi-input pa-name-input"
             />
@@ -294,10 +294,10 @@
         </div>
 
         <div class="pa-group">
-            <label class="pa-color" :title="'Couleur ' + color.toUpperCase()">
-                <input type="color" x-model="color" :aria-label="'Couleur ' + color.toUpperCase()" />
+            <label class="pa-color" :title="@js(__('Couleur')) + ' ' + color.toUpperCase()">
+                <input type="color" x-model="color" :aria-label="@js(__('Couleur')) + ' ' + color.toUpperCase()" />
             </label>
-            <div class="pa-swatches" x-show="recent.length" aria-label="Couleurs récentes">
+            <div class="pa-swatches" x-show="recent.length" aria-label="{{ __('Couleurs récentes') }}">
                 <template x-for="item in recent" :key="item">
                     <button
                         type="button"
@@ -305,7 +305,7 @@
                         :style="{ backgroundColor: item }"
                         :aria-pressed="color.toUpperCase() === item"
                         :title="item"
-                        :aria-label="'Couleur ' + item"
+                        :aria-label="@js(__('Couleur')) + ' ' + item"
                         class="pa-swatch"
                     ></button>
                 </template>
@@ -313,20 +313,20 @@
         </div>
 
         <div class="pa-group">
-            <button type="button" x-on:click="undo()" :disabled="!undoStack.length" title="Annuler (Ctrl/Cmd + Z)" aria-keyshortcuts="Control+Z Meta+Z" class="pa-btn">
-                {!! $icons['undo'] !!}<span class="pa-sr">Annuler</span>
+            <button type="button" x-on:click="undo()" :disabled="!undoStack.length" title="{{ __('Annuler (Ctrl/Cmd + Z)') }}" aria-keyshortcuts="Control+Z Meta+Z" class="pa-btn">
+                {!! $icons['undo'] !!}<span class="pa-sr">{{ __('Annuler') }}</span>
             </button>
-            <button type="button" x-on:click="redo()" :disabled="!redoStack.length" title="Refaire (Ctrl/Cmd + Maj + Z)" class="pa-btn">
-                {!! $icons['redo'] !!}<span class="pa-sr">Refaire</span>
+            <button type="button" x-on:click="redo()" :disabled="!redoStack.length" title="{{ __('Refaire (Ctrl/Cmd + Maj + Z)') }}" class="pa-btn">
+                {!! $icons['redo'] !!}<span class="pa-sr">{{ __('Refaire') }}</span>
             </button>
-            <button type="button" x-on:click="clear()" :disabled="!Object.keys(grid).length" title="Effacer tout le dessin" class="pa-btn pa-danger">
-                {!! $icons['clear'] !!}<span class="pa-sr">Vider</span>
+            <button type="button" x-on:click="clear()" :disabled="!Object.keys(grid).length" title="{{ __('Effacer tout le dessin') }}" class="pa-btn pa-danger">
+                {!! $icons['clear'] !!}<span class="pa-sr">{{ __('Vider') }}</span>
             </button>
         </div>
 
         <label class="pa-toggle pa-push">
             <input type="checkbox" x-model="showGrid" class="fi-checkbox-input" />
-            Grille
+            {{ __('Grille') }}
         </label>
     </div>
 
@@ -343,13 +343,13 @@
             class="pa-canvas"
         ></canvas>
         <div class="pa-status" role="status">
-            <span x-text="hover ? 'x ' + hover.x + ' · y ' + hover.y : 'Panneau de 64 × 32 pixels'"></span>
-            <span x-text="Object.keys(grid).length + (Object.keys(grid).length > 1 ? ' pixels allumés' : ' pixel allumé')"></span>
+            <span x-text="hover ? 'x ' + hover.x + ' · y ' + hover.y : @js(__('Panneau de 64 × 32 pixels'))"></span>
+            <span x-text="Object.keys(grid).length + (Object.keys(grid).length > 1 ? @js(' '.__('pixels allumés')) : @js(' '.__('pixel allumé')))"></span>
         </div>
     </div>
 
     <p class="text-xs text-gray-500 dark:text-gray-400">
-        Raccourcis : P crayon, E gomme, F pot de peinture, I pipette, Ctrl/Cmd + Z annule (avec Maj, refait). Enregistrez pour conserver le dessin.
+        {{ __('Raccourcis : P crayon, E gomme, F pot de peinture, I pipette, Ctrl/Cmd + Z annule (avec Maj, refait). Enregistrez pour conserver le dessin.') }}
     </p>
 </div>
 </div>

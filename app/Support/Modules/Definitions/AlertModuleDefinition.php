@@ -22,12 +22,12 @@ final class AlertModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Alerte';
+        return __('Alerte');
     }
 
     public function description(): string
     {
-        return 'Affiche un message d’alerte dont la couleur suit le niveau (bleu, orange, rouge), fixe ou clignotant. La taille et les retours à la ligne s’adaptent au texte.';
+        return __('Affiche un message d’alerte dont la couleur suit le niveau (bleu, orange, rouge), fixe ou clignotant. La taille et les retours à la ligne s’adaptent au texte.');
     }
 
     public function contentType(): string
@@ -69,37 +69,37 @@ final class AlertModuleDefinition implements ModuleDefinition
                 'key' => 'message',
                 'drawn' => true,
                 'component' => FilamentFieldType::Textarea,
-                'label' => 'Message',
+                'label' => __('Message'),
                 'required' => true,
                 'default' => 'ALERTE',
                 'rows' => 4,
                 'columnSpan' => 'full',
-                'helperText' => 'Jusqu’à 40 caractères. Le texte revient à la ligne, et la taille diminue s’il est long.',
+                'helperText' => __('Jusqu’à 40 caractères. Le texte revient à la ligne, et la taille diminue s’il est long.'),
             ],
             [
                 'key' => 'level',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Niveau',
+                'label' => __('Niveau'),
                 'required' => true,
                 'default' => 'critical',
                 'options' => [
-                    'info' => 'Information',
-                    'warning' => 'Avertissement',
-                    'critical' => 'Critique',
+                    'info' => __('Information'),
+                    'warning' => __('Avertissement'),
+                    'critical' => __('Critique'),
                 ],
-                'helperText' => 'Donne la couleur du message : bleu (information), orange (avertissement) ou rouge (critique).',
+                'helperText' => __('Donne la couleur du message : bleu (information), orange (avertissement) ou rouge (critique).'),
             ],
             [
                 'key' => 'behavior',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Comportement',
+                'label' => __('Comportement'),
                 'required' => true,
                 'default' => 'static',
                 'options' => [
-                    'static' => 'Fixe',
-                    'blink' => 'Clignotement',
+                    'static' => __('Fixe'),
+                    'blink' => __('Clignotement'),
                 ],
-                'helperText' => 'Clignotement : le panneau alterne le message et un écran noir (environ une seconde). L’aperçu montre l’image fixe ; le clignotement se voit sur le panneau.',
+                'helperText' => __('Clignotement : le panneau alterne le message et un écran noir (environ une seconde). L’aperçu montre l’image fixe ; le clignotement se voit sur le panneau.'),
             ],
         ];
     }

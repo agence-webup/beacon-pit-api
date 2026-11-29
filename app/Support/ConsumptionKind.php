@@ -21,9 +21,9 @@ final class ConsumptionKind
     public static function labels(): array
     {
         return [
-            self::Electricity => 'Électricité',
-            self::Water => 'Eau',
-            self::Gas => 'Gaz',
+            self::Electricity => __('Électricité'),
+            self::Water => __('Eau'),
+            self::Gas => __('Gaz'),
         ];
     }
 

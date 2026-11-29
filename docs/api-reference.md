@@ -205,7 +205,7 @@ Droit : `alerts`. Lève une alerte. Dès qu'elle est enregistrée, elle s'affich
 | --- | --- | --- | --- |
 | `external_id` | texte | non | 100 caractères au plus. Identifie l'alerte chez vous. **Renvoyer le même `external_id` met l'alerte à jour et la rouvre** si elle était résolue. C'est aussi ce qui sert à la résoudre. |
 | `level` | texte | oui | `info` (bleu), `warning` (orange) ou `critical` (rouge). |
-| `title` | texte | oui | 120 caractères au plus. **C'est le texte affiché sur le panneau** (il passe à la ligne tout seul ; préférer court). |
+| `title` | texte | oui | 120 caractères au plus. **C'est le texte affiché sur le panneau** (il passe à la ligne tout seul ; préférer court). Il est affiché **tel quel sur tous les panneaux, quelle que soit leur langue** : l'API ne reçoit pas de traductions, écrire le texte dans la langue des panneaux visés (sans accent pour l'allemand : `ä`, `ö`, `ü` s'écrivent `AE`, `OE`, `UE`). |
 | `detail` | texte | non | 2000 caractères au plus. Information complémentaire pour l'équipe : visible dans l'admin (tableau de bord, liste des alertes), **pas sur le panneau**. |
 | `behavior` | texte | non | `static` (fixe) ou `blink` (clignotement). Par défaut : `critical` **clignote**, `info` et `warning` sont **fixes**. |
 | `displays` | tableau de textes | non | 50 identifiants de panneaux au plus, sans doublon. Absent, `null` ou `[]` : **tous** les panneaux. Un identifiant inconnu : **422**, rien n'est créé. |
@@ -590,7 +590,7 @@ Le module affiche une, deux ou trois mesures (température, humidité, consommat
 Une alerte active prend le dessus sur tout ce qu'affichent les panneaux (contenu, playlist, envoi manuel, rejeu) : elle apparaît tout de suite, **sans transition**, sur chaque panneau activé visé. Pendant ce temps, les changements faits dans l'admin sont enregistrés mais n'atteignent pas l'écran. Quand plus aucune alerte n'est active, le panneau revient à son affichage normal, en fondu.
 
 - Plusieurs alertes actives : la plus grave s'affiche (`critical`, `warning`, `info`) ; à égalité, celle dont `occurred_at` est le plus récent. À sa résolution, la suivante prend sa place.
-- Le texte affiché est le `title` (gabarit du module Alerte, taille adaptée) ; le `detail` n'est pas affiché.
+- Le texte affiché est le `title` (gabarit du module Alerte, taille adaptée) ; le `detail` n'est pas affiché. Le `title` n'est pas traduit : il s'affiche dans la langue où il a été envoyé, même sur un panneau réglé dans une autre langue.
 - La couleur suit le niveau : `info` bleu, `warning` orange, `critical` rouge. Une alerte `critical` clignote par défaut (message environ 0,6 s, écran noir 0,4 s, réglable dans Configuration) ; `behavior` force le choix pour une alerte.
 - Délai : environ une seconde. Un panneau hors ligne reprend directement son affichage normal à la reconnexion, sans repasser par une alerte résolue entre-temps.
 - Le contenu « Alerte » d'un module n'est qu'un **gabarit** pour une information importante placée dans une playlist ; les alertes des émetteurs n'ont pas besoin de contenu.

@@ -27,12 +27,6 @@ class DisplayResource extends Resource
 
     protected static ?string $model = Display::class;
 
-    protected static ?string $modelLabel = 'panneau';
-
-    protected static ?string $pluralModelLabel = 'panneaux';
-
-    protected static ?string $navigationLabel = 'Panneaux';
-
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
     protected static ?int $navigationSort = 10;
@@ -40,6 +34,21 @@ class DisplayResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedComputerDesktop;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return __('panneau');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('panneaux');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Panneaux');
+    }
 
     /**
      * @return Builder<Display>

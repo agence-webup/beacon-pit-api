@@ -9,6 +9,7 @@ use App\Models\Composition;
 use App\Support\Composition\CompositionRenderer;
 use App\Support\Filament\BeaconPitNavigationGroup;
 use App\Support\Filament\HasSentenceCaseLabels;
+use App\Support\Locale;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
@@ -29,12 +30,6 @@ class CompositionResource extends Resource
     use HasSentenceCaseLabels;
 
     protected static ?string $model = Composition::class;
-
-    protected static ?string $modelLabel = 'composition';
-
-    protected static ?string $pluralModelLabel = 'compositions';
-
-    protected static ?string $navigationLabel = 'Compositions';
 
     protected static string|UnitEnum|null $navigationGroup = BeaconPitNavigationGroup::Diffusion;
 
@@ -57,6 +52,21 @@ class CompositionResource extends Resource
         ];
     }
 
+    public static function getModelLabel(): string
+    {
+        return __('composition');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('compositions');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Compositions');
+    }
+
     public static function canCreate(): bool
     {
         return false;
@@ -70,26 +80,26 @@ class CompositionResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Informations')
+            Section::make(__('Informations'))
                 ->columns(2)
                 ->schema([
-                    TextEntry::make('name')->label('Nom'),
-                    TextEntry::make('user.name')->label('Créée par')->placeholder('—'),
+                    TextEntry::make('name')->label(__('Nom')),
+                    TextEntry::make('user.name')->label(__('Créée par'))->placeholder('—'),
                     TextEntry::make('size')
-                        ->label('Dessinée pour')
+                        ->label(__('Dessinée pour'))
                         ->state(fn (Composition $record): string => "{$record->ref_width} × {$record->ref_height}"),
                     TextEntry::make('widget_count')
-                        ->label('Éléments')
+                        ->label(__('Éléments'))
                         ->state(fn (Composition $record): int => count($record->widgets)),
-                    TextEntry::make('updated_at')->label('Modifiée le')->dateTime('d/m/Y H:i'),
+                    TextEntry::make('updated_at')->label(__('Modifiée le'))->dateTime(Locale::localizeDate('d/m/Y H:i')),
                 ]),
-            Section::make('Aperçu')
+            Section::make(__('Aperçu'))
                 ->schema([
                     ViewEntry::make('preview')
                         ->hiddenLabel()
                         ->view('filament.contents.module-preview', fn (Composition $record): array => [
                             'svg' => app(CompositionRenderer::class)->render($record->widgets, $record->ref_width, $record->ref_height)->toSvg(),
-                            'caption' => "Aperçu à la taille d’origine, {$record->ref_width} × {$record->ref_height}.",
+                            'caption' => __('Aperçu à la taille d’origine, :width × :height.', ['width' => $record->ref_width, 'height' => $record->ref_height]),
                             'width' => $record->ref_width,
                             'height' => $record->ref_height,
                         ]),
@@ -101,24 +111,24 @@ class CompositionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Nom')->searchable()->sortable(),
-                TextColumn::make('user.name')->visibleFrom('sm')->label('Créée par')->placeholder('—')->sortable(),
+                TextColumn::make('name')->label(__('Nom'))->searchable()->sortable(),
+                TextColumn::make('user.name')->visibleFrom('sm')->label(__('Créée par'))->placeholder('—')->sortable(),
                 TextColumn::make('size')->visibleFrom('sm')
-                    ->label('Taille')
+                    ->label(__('Taille'))
                     ->state(fn (Composition $record): string => "{$record->ref_width} × {$record->ref_height}"),
                 TextColumn::make('widget_count')->visibleFrom('sm')
-                    ->label('Éléments')
+                    ->label(__('Éléments'))
                     ->state(fn (Composition $record): int => count($record->widgets)),
-                TextColumn::make('updated_at')->visibleFrom('sm')->label('Modifiée le')->dateTime('d/m/Y H:i')->sortable(),
+                TextColumn::make('updated_at')->visibleFrom('sm')->label(__('Modifiée le'))->dateTime(Locale::localizeDate('d/m/Y H:i'))->sortable(),
             ])
             ->defaultSort('updated_at', 'desc')
             ->recordUrl(fn (Composition $record): string => static::getUrl('view', ['record' => $record]))
             ->recordActions([
                 Action::make('open')
-                    ->label('Modifier')
+                    ->label(__('Modifier'))
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->iconButton()
-                    ->tooltip('Ouvrir dans l’éditeur')
+                    ->tooltip(__('Ouvrir dans l’éditeur'))
                     ->visible(fn (Composition $record): bool => $record->user_id === auth()->id())
                     ->url(fn (Composition $record): string => CompositionEditor::getUrl(['composition' => $record->id])),
             ]);

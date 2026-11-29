@@ -39,29 +39,29 @@ class ContentForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Informations générales')
+                Section::make(__('Informations générales'))
                     ->schema([
                         TextInput::make('name')
-                            ->label('Nom')
+                            ->label(__('Nom'))
                             ->required()
                             ->maxLength(255)
-                            ->placeholder('Météo du jour'),
+                            ->placeholder(__('Météo du jour')),
                         Textarea::make('description')
-                            ->label('Description')
+                            ->label(__('Description'))
                             ->rows(3)
                             ->maxLength(65535)
                             ->columnSpanFull(),
                         Toggle::make('enabled')
-                            ->label('Activé')
+                            ->label(__('Activé'))
                             ->default(true),
                     ])
                     ->columns(2),
-                Section::make('Affichage')
-                    ->description('Le rectangle noir montre le contenu au format '.Panel::Width.'×'.Panel::Height.', celui des modules.')
+                Section::make(__('Affichage'))
+                    ->description(__('Le rectangle noir montre le contenu au format :dimensions, celui des modules.', ['dimensions' => Panel::Width.'×'.Panel::Height]))
                     ->schema([
                         Group::make([
                             ViewField::make('preset')
-                                ->label('Que souhaitez-vous afficher ?')
+                                ->label(__('Que souhaitez-vous afficher ?'))
                                 ->view('filament.contents.module-choice')
                                 ->viewData(fn (): array => [
                                     'choices' => $formState->choices(),
@@ -92,11 +92,11 @@ class ContentForm
 
                                     $resolved = $formState->resolve($state, null, []);
                                     $set('module', $resolved['module']);
-                                    self::fillParameters($set, $resolved['parameters']);
+                                    self::fillParameters($set, $formState->forForm($resolved['module'], $resolved['parameters']));
                                 })
                                 ->columnSpanFull(),
                             Select::make('module')
-                                ->label('Module')
+                                ->label(__('Module'))
                                 ->options($modules->labels())
                                 ->native(false)
                                 ->searchable()
@@ -123,7 +123,7 @@ class ContentForm
                                 ->columnSpanFull(),
                         ])
                             ->columnSpanFull(),
-                        Section::make('Réglages')
+                        Section::make(__('Réglages'))
                             ->schema([
                                 Flex::make([
                                     Group::make(function (Get $get) use ($formState, $parameters): array {
@@ -139,7 +139,7 @@ class ContentForm
 
                                         return [
                                             Select::make('content_type')
-                                                ->label('Type')
+                                                ->label(__('Type'))
                                                 ->options(ContentType::selectableLabels())
                                                 ->required()
                                                 ->native(false)
@@ -147,7 +147,7 @@ class ContentForm
                                                 ->rules([
                                                     Rule::in(ContentType::all()),
                                                 ])
-                                                ->helperText('Les éléments graphiques se règlent après l’enregistrement.'),
+                                                ->helperText(__('Les éléments graphiques se règlent après l’enregistrement.')),
                                         ];
                                     })
                                         ->columns(2)
@@ -228,20 +228,20 @@ class ContentForm
 
             return self::previewData(
                 $preview->svg($resolved['module'], $resolved['parameters']),
-                $label.' — aperçu au format '.Panel::Width.'×'.Panel::Height.'.',
+                __(':module — aperçu au format :dimensions.', ['module' => $label, 'dimensions' => Panel::Width.'×'.Panel::Height]),
             );
         }
 
         if ($record instanceof Content && $record->exists) {
             return self::previewData(
                 app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 4, Panel::Height * 4),
-                'Aperçu des éléments enregistrés, au format '.Panel::Width.'×'.Panel::Height.'.',
+                __('Aperçu des éléments enregistrés, au format :dimensions.', ['dimensions' => Panel::Width.'×'.Panel::Height]),
             );
         }
 
         return self::previewData(
             $preview->svg(null),
-            'Le panneau reste vide tant qu’aucun élément n’est ajouté.',
+            __('Le panneau reste vide tant qu’aucun élément n’est ajouté.'),
         );
     }
 
@@ -266,7 +266,7 @@ class ContentForm
 
         return [
             Select::make('preview_size')
-                ->label('Aperçu sur le panneau')
+                ->label(__('Aperçu sur le panneau'))
                 ->options($options)
                 ->default(array_key_first($options))
                 ->native(false)
@@ -298,8 +298,8 @@ class ContentForm
         return [
             'svg' => app(CompositionRenderer::class)->render($widgets, $chosen['width'], $chosen['height'])->toSvg(),
             'caption' => $composition === null
-                ? 'Choisissez une composition pour la voir ici.'
-                : "{$composition->name} — aperçu du panneau {$chosen['label']}.",
+                ? __('Choisissez une composition pour la voir ici.')
+                : __(':name — aperçu du panneau :panel.', ['name' => $composition->name, 'panel' => $chosen['label']]),
             'width' => $chosen['width'] * 4,
             'height' => $chosen['height'] * 4,
             'divided' => true,

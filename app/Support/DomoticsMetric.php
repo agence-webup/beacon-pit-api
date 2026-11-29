@@ -17,8 +17,8 @@ final class DomoticsMetric
     public static function labels(): array
     {
         return [
-            self::Temperature => 'Température (°C)',
-            self::Humidity => 'Humidité (%)',
+            self::Temperature => __('Température (°C)'),
+            self::Humidity => __('Humidité (%)'),
         ];
     }
 

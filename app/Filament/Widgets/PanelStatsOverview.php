@@ -40,8 +40,8 @@ class PanelStatsOverview extends StatsOverviewWidget
         $total = (clone $displays)->count();
         $online = (clone $displays)->online()->count();
 
-        return Stat::make('Panneaux connectés', "{$online} / {$total}")
-            ->description($total === 0 ? 'Aucun panneau configuré' : ($online === $total ? 'Tous en ligne' : ($total - $online).' hors ligne'))
+        return Stat::make(__('Panneaux connectés'), "{$online} / {$total}")
+            ->description($total === 0 ? __('Aucun panneau configuré') : ($online === $total ? __('Tous en ligne') : __(':count hors ligne', ['count' => $total - $online])))
             ->descriptionIcon($online === $total && $total > 0 ? 'heroicon-m-check-circle' : 'heroicon-m-exclamation-triangle')
             ->color($total === 0 ? 'gray' : ($online === $total ? 'success' : ($online === 0 ? 'danger' : 'warning')))
             ->url(DisplayResource::getUrl());
@@ -54,12 +54,12 @@ class PanelStatsOverview extends StatsOverviewWidget
             ->get();
 
         $description = match ($streams->count()) {
-            0 => 'Aucun contenu diffusé',
-            1 => (string) ($streams->first()->content->name ?? $streams->first()->history?->content_name ?? 'Contenu supprimé'),
-            default => 'Sur '.$streams->count().' panneaux',
+            0 => __('Aucun contenu diffusé'),
+            1 => (string) ($streams->first()->content->name ?? $streams->first()->history?->content_name ?? __('Contenu supprimé')),
+            default => __('Sur :count panneaux', ['count' => $streams->count()]),
         };
 
-        return Stat::make('Diffusions en cours', (string) $streams->count())
+        return Stat::make(__('Diffusions en cours'), (string) $streams->count())
             ->description($description)
             ->descriptionIcon('heroicon-m-play-circle')
             ->color($streams->isEmpty() ? 'gray' : 'primary');
@@ -71,15 +71,15 @@ class PanelStatsOverview extends StatsOverviewWidget
         $active = Content::query()->where('enabled', true)->count();
 
         if ($total === 0) {
-            return Stat::make('Contenus actifs', '0')
-                ->description('Aucun contenu : créez-en un pour diffuser')
+            return Stat::make(__('Contenus actifs'), '0')
+                ->description(__('Aucun contenu : créez-en un pour diffuser'))
                 ->descriptionIcon('heroicon-m-plus-circle')
                 ->color('warning')
                 ->url(ContentResource::getUrl('create'));
         }
 
-        return Stat::make('Contenus actifs', "{$active} / {$total}")
-            ->description($total - $active === 0 ? 'Tous activés' : ($total - $active).' désactivé(s)')
+        return Stat::make(__('Contenus actifs'), "{$active} / {$total}")
+            ->description($total - $active === 0 ? __('Tous activés') : __(':count désactivé(s)', ['count' => $total - $active]))
             ->descriptionIcon('heroicon-m-squares-2x2')
             ->url(ContentResource::getUrl());
     }
@@ -92,8 +92,8 @@ class PanelStatsOverview extends StatsOverviewWidget
         $sent = (clone $frames)->whereIn('status', [DisplayFrame::Sent, DisplayFrame::Acknowledged])->count();
         $rejected = (clone $frames)->where('status', DisplayFrame::Rejected)->count();
 
-        return Stat::make('Images envoyées (24 h)', number_format($sent, 0, ',', ' '))
-            ->description($rejected === 0 ? 'Aucune refusée par un panneau' : "{$rejected} refusée(s) par un panneau")
+        return Stat::make(__('Images envoyées (24 h)'), number_format($sent, 0, ',', ' '))
+            ->description($rejected === 0 ? __('Aucune refusée par un panneau') : __(':count refusée(s) par un panneau', ['count' => $rejected]))
             ->descriptionIcon($rejected === 0 ? 'heroicon-m-check-circle' : 'heroicon-m-x-circle')
             ->color($rejected === 0 ? 'success' : 'danger')
             ->url(DisplayEventResource::getUrl());

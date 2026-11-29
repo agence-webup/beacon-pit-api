@@ -48,14 +48,14 @@ final class ContentElementType
     public static function labels(): array
     {
         return [
-            self::Text => 'Texte',
-            self::Icon => 'Icône',
-            self::Image => 'Image',
-            self::Rectangle => 'Rectangle',
-            self::Line => 'Ligne',
-            self::Pixel => 'Pixel',
-            self::Group => 'Groupe',
-            self::PixelArt => 'Pixel art',
+            self::Text => __('Texte'),
+            self::Icon => __('Icône'),
+            self::Image => __('Image'),
+            self::Rectangle => __('Rectangle'),
+            self::Line => __('Ligne'),
+            self::Pixel => __('Pixel'),
+            self::Group => __('Groupe'),
+            self::PixelArt => __('Pixel art'),
         ];
     }
 

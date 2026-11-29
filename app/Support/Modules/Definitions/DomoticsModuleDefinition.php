@@ -21,12 +21,12 @@ final class DomoticsModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Domotique';
+        return __('Domotique');
     }
 
     public function description(): string
     {
-        return 'Affiche la température, l’humidité et la consommation électrique : valeur du moment, ou moyenne, minimum, maximum et cumul sur le jour, la semaine ou le mois.';
+        return __('Affiche la température, l’humidité et la consommation électrique : valeur du moment, ou moyenne, minimum, maximum et cumul sur le jour, la semaine ou le mois.');
     }
 
     public function contentType(): string
@@ -76,78 +76,78 @@ final class DomoticsModuleDefinition implements ModuleDefinition
             [
                 'key' => 'metrics',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Mesures affichées',
+                'label' => __('Mesures affichées'),
                 'required' => true,
                 'default' => ['temperature', 'consumption'],
                 'options' => [
-                    'temperature' => 'Température intérieure',
-                    'humidity' => 'Humidité',
-                    'consumption' => 'Consommation instantanée',
+                    'temperature' => __('Température intérieure'),
+                    'humidity' => __('Humidité'),
+                    'consumption' => __('Consommation instantanée'),
                 ],
-                'helperText' => 'Les mesures tiennent ensemble sur le panneau. « -- » s’affiche tant qu’aucune valeur récente n’a été reçue.',
+                'helperText' => __('Les mesures tiennent ensemble sur le panneau. « -- » s’affiche tant qu’aucune valeur récente n’a été reçue.'),
             ],
             [
                 'key' => 'period',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Période',
+                'label' => __('Période'),
                 'required' => true,
                 'default' => 'now',
                 'options' => [
-                    'now' => 'Instantanée',
-                    'today' => 'Aujourd’hui',
-                    'week' => 'Cette semaine',
-                    'month' => 'Ce mois',
+                    'now' => __('Instantanée'),
+                    'today' => __('Aujourd’hui'),
+                    'week' => __('Cette semaine'),
+                    'month' => __('Ce mois'),
                 ],
-                'helperText' => 'Aujourd’hui, cette semaine (depuis lundi) et ce mois se calculent depuis l’historique reçu : rien ne s’affiche (« -- ») avant le premier envoi.',
+                'helperText' => __('Aujourd’hui, cette semaine (depuis lundi) et ce mois se calculent depuis l’historique reçu : rien ne s’affiche (« -- ») avant le premier envoi.'),
             ],
             [
                 'key' => 'stat',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Statistique',
+                'label' => __('Statistique'),
                 'required' => true,
                 'default' => 'avg',
                 'options' => [
-                    'avg' => 'Moyenne',
-                    'min' => 'Minimum',
-                    'max' => 'Maximum',
-                    'total' => 'Cumul (consommation, en kWh)',
+                    'avg' => __('Moyenne'),
+                    'min' => __('Minimum'),
+                    'max' => __('Maximum'),
+                    'total' => __('Cumul (consommation, en kWh)'),
                 ],
-                'helperText' => 'Sans effet pour « Instantanée ». Le cumul ne concerne que la consommation : température et humidité affichent alors leur moyenne.',
+                'helperText' => __('Sans effet pour « Instantanée ». Le cumul ne concerne que la consommation : température et humidité affichent alors leur moyenne.'),
             ],
             [
                 'key' => 'temperature_unit',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Unité de température',
+                'label' => __('Unité de température'),
                 'required' => true,
                 'default' => 'c',
                 'options' => [
-                    'c' => 'Degrés Celsius (°C)',
-                    'f' => 'Degrés Fahrenheit (°F)',
+                    'c' => __('Degrés Celsius (°C)'),
+                    'f' => __('Degrés Fahrenheit (°F)'),
                 ],
             ],
             [
                 'key' => 'consumption_unit',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Unité de consommation',
+                'label' => __('Unité de consommation'),
                 'required' => true,
                 'default' => 'w',
                 'options' => [
-                    'w' => 'Watts (W)',
-                    'kw' => 'Kilowatts (kW)',
+                    'w' => __('Watts (W)'),
+                    'kw' => __('Kilowatts (kW)'),
                 ],
-                'helperText' => 'Pour la puissance. Le cumul sur une période est toujours en kWh.',
+                'helperText' => __('Pour la puissance. Le cumul sur une période est toujours en kWh.'),
             ],
             [
                 'key' => 'show_unit',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Afficher l’unité',
+                'label' => __('Afficher l’unité'),
                 'default' => true,
-                'helperText' => 'Désactivé, seul le nombre est affiché (plus de place sur le panneau).',
+                'helperText' => __('Désactivé, seul le nombre est affiché (plus de place sur le panneau).'),
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],

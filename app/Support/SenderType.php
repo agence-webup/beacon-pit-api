@@ -21,10 +21,10 @@ final class SenderType
     public static function labels(): array
     {
         return [
-            self::Reseller => 'Site revendeur',
-            self::Agency => 'Site de l’agence',
-            self::Home => 'Domotique',
-            self::Other => 'Autre',
+            self::Reseller => __('Site revendeur'),
+            self::Agency => __('Site de l’agence'),
+            self::Home => __('Domotique'),
+            self::Other => __('Autre'),
         ];
     }
 

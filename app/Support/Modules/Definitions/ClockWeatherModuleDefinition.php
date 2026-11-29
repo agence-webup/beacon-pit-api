@@ -21,12 +21,12 @@ final class ClockWeatherModuleDefinition implements ModuleDefinition
 
     public function label(): string
     {
-        return 'Horloge et météo';
+        return __('Horloge et météo');
     }
 
     public function description(): string
     {
-        return 'Compose l’heure, la température et la ville sur un seul écran.';
+        return __('Compose l’heure, la température et la ville sur un seul écran.');
     }
 
     public function contentType(): string
@@ -75,14 +75,14 @@ final class ClockWeatherModuleDefinition implements ModuleDefinition
             [
                 'key' => 'city',
                 'component' => FilamentFieldType::Text,
-                'label' => 'Ville',
+                'label' => __('Ville'),
                 'required' => true,
                 'default' => 'TROYES',
             ],
             [
                 'key' => 'time_format',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Format de l’heure',
+                'label' => __('Format de l’heure'),
                 'required' => true,
                 'default' => 'H:i',
                 'options' => [
@@ -93,7 +93,7 @@ final class ClockWeatherModuleDefinition implements ModuleDefinition
             [
                 'key' => 'temperature_format',
                 'component' => FilamentFieldType::Select,
-                'label' => 'Format de température',
+                'label' => __('Format de température'),
                 'required' => true,
                 'default' => '{value}C',
                 'options' => [
@@ -104,25 +104,25 @@ final class ClockWeatherModuleDefinition implements ModuleDefinition
             [
                 'key' => 'show_temperature',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Afficher la température',
+                'label' => __('Afficher la température'),
                 'default' => true,
             ],
             [
                 'key' => 'show_city',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Afficher la ville',
+                'label' => __('Afficher la ville'),
                 'default' => true,
             ],
             [
                 'key' => 'show_conditions',
                 'component' => FilamentFieldType::Toggle,
-                'label' => 'Afficher les conditions',
+                'label' => __('Afficher les conditions'),
                 'default' => false,
             ],
             [
                 'key' => 'color',
                 'component' => FilamentFieldType::Color,
-                'label' => 'Couleur',
+                'label' => __('Couleur'),
                 'required' => true,
                 'default' => '#FFFFFF',
             ],

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Playlists\RelationManagers;
 
+use App\Support\Locale;
 use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -24,9 +25,12 @@ class DisplaysRelationManager extends RelationManager
 
     protected static string $relationship = 'displayPlaylists';
 
-    protected static ?string $title = 'Panneaux';
-
     protected static string|BackedEnum|null $icon = Heroicon::OutlinedComputerDesktop;
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Panneaux');
+    }
 
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {
@@ -38,28 +42,28 @@ class DisplaysRelationManager extends RelationManager
         return $schema
             ->components([
                 Select::make('display_id')
-                    ->label('Panneau')
+                    ->label(__('Panneau'))
                     ->relationship('display', 'name')
                     ->searchable()
                     ->preload()
                     ->required(),
                 DateTimePicker::make('starts_at')
-                    ->label('Début')
+                    ->label(__('Début'))
                     ->seconds(false)
                     ->nullable(),
                 DateTimePicker::make('ends_at')
-                    ->label('Fin')
+                    ->label(__('Fin'))
                     ->seconds(false)
                     ->nullable()
                     ->after('starts_at'),
                 TextInput::make('priority')
-                    ->label('Priorité')
+                    ->label(__('Priorité'))
                     ->required()
                     ->numeric()
                     ->integer()
                     ->default(0),
                 Toggle::make('enabled')
-                    ->label('Activée')
+                    ->label(__('Activée'))
                     ->default(true),
             ])
             ->columns(2);
@@ -72,27 +76,27 @@ class DisplaysRelationManager extends RelationManager
             ->defaultSort('priority', 'desc')
             ->columns([
                 TextColumn::make('display.name')
-                    ->label('Panneau')
+                    ->label(__('Panneau'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('display.identifier')
-                    ->label('Identifiant')
+                    ->label(__('Identifiant'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('starts_at')
-                    ->label('Début')
-                    ->dateTime('d/m/Y H:i')
+                    ->label(__('Début'))
+                    ->dateTime(Locale::localizeDate('d/m/Y H:i'))
                     ->placeholder('—')
                     ->sortable(),
                 TextColumn::make('ends_at')
-                    ->label('Fin')
-                    ->dateTime('d/m/Y H:i')
+                    ->label(__('Fin'))
+                    ->dateTime(Locale::localizeDate('d/m/Y H:i'))
                     ->placeholder('—')
                     ->sortable(),
                 TextColumn::make('priority')
-                    ->label('Priorité')
+                    ->label(__('Priorité'))
                     ->sortable(),
                 IconColumn::make('enabled')
-                    ->label('Activée')
+                    ->label(__('Activée'))
                     ->boolean(),
             ])
             ->headerActions([
@@ -105,7 +109,7 @@ class DisplaysRelationManager extends RelationManager
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()
-                    ->tooltip('Modifier')
+                    ->tooltip(__('Modifier'))
                     ->extraModalFooterActions([
                         DeleteAction::make()
                             ->cancelParentActions()
@@ -114,7 +118,7 @@ class DisplaysRelationManager extends RelationManager
                             }),
                     ]),
             ])
-            ->emptyStateHeading('Aucun panneau')
-            ->emptyStateDescription('Cette playlist n’est associée à aucun panneau pour le moment.');
+            ->emptyStateHeading(__('Aucun panneau'))
+            ->emptyStateDescription(__('Cette playlist n’est associée à aucun panneau pour le moment.'));
     }
 }

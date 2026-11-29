@@ -14,19 +14,19 @@ class PlaylistForm
     {
         return $schema
             ->components([
-                Section::make('Informations générales')
+                Section::make(__('Informations générales'))
                     ->schema([
                         TextInput::make('name')
-                            ->label('Nom')
+                            ->label(__('Nom'))
                             ->required()
                             ->maxLength(255),
                         Textarea::make('description')
-                            ->label('Description')
+                            ->label(__('Description'))
                             ->rows(3)
                             ->maxLength(65535)
                             ->columnSpanFull(),
                         Toggle::make('enabled')
-                            ->label('Activée')
+                            ->label(__('Activée'))
                             ->default(true),
                     ])
                     ->columns(2),

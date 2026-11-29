@@ -22,7 +22,7 @@ final class PixelArtChoice implements ValidationRule
             && PixelArt::query()->whereKey((int) $value)->where('source', PixelArt::SourceAdmin)->exists();
 
         if (! $isAdminDrawing) {
-            $fail('Ce dessin n’existe pas.');
+            $fail(__('Ce dessin n’existe pas.'));
         }
     }
 }

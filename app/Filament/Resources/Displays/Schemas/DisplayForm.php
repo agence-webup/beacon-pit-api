@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Displays\Schemas;
 
 use App\Filament\Actions\DisplayActions;
+use App\Support\Locale;
 use App\Support\PlaylistDirection;
 use App\Support\Preview\Panel;
 use Filament\Forms\Components\DateTimePicker;
@@ -22,28 +23,35 @@ class DisplayForm
     {
         return $schema
             ->components([
-                Section::make('Informations générales')
+                Section::make(__('Informations générales'))
                     ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextInput::make('name')
-                            ->label('Nom')
+                            ->label(__('Nom'))
                             ->required()
                             ->maxLength(255)
-                            ->placeholder('Panneau accueil'),
+                            ->placeholder(__('Panneau accueil')),
                         TextInput::make('identifier')
-                            ->label('Identifiant')
+                            ->label(__('Identifiant'))
                             ->required()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true)
-                            ->helperText('Identifiant technique du Raspberry (ex. display-01).'),
+                            ->helperText(__('Identifiant technique du Raspberry (ex. display-01).')),
+                        Select::make('locale')
+                            ->label(__('Langue des textes du panneau'))
+                            ->options(Locale::labels())
+                            ->default(Locale::default())
+                            ->required()
+                            ->native(false)
+                            ->helperText(__('La langue dans laquelle les textes affichés sur ce panneau sont dessinés.')),
                     ]),
-                Section::make('Matériel')
+                Section::make(__('Matériel'))
                     // The whole rendering (modules, previews, the frame sent) is drawn at this size.
-                    ->description(Panel::Width.' × '.Panel::Height.' est le seul format géré pour l’instant : les contenus sont dessinés à cette taille.')
+                    ->description(__(':width × :height est le seul format géré pour l’instant : les contenus sont dessinés à cette taille.', ['width' => Panel::Width, 'height' => Panel::Height]))
                     ->extraAttributes(['class' => 'stretch-section'])
                     ->schema([
                         TextInput::make('width')
-                            ->label('Largeur')
+                            ->label(__('Largeur'))
                             ->required()
                             ->numeric()
                             ->integer()
@@ -52,7 +60,7 @@ class DisplayForm
                             ->readOnly()
                             ->default(Panel::Width),
                         TextInput::make('height')
-                            ->label('Hauteur')
+                            ->label(__('Hauteur'))
                             ->required()
                             ->numeric()
                             ->integer()
@@ -61,16 +69,16 @@ class DisplayForm
                             ->readOnly()
                             ->default(Panel::Height),
                         Toggle::make('enabled')
-                            ->label('Activé')
+                            ->label(__('Activé'))
                             ->default(true)
                             ->columnSpanFull(),
                     ])
                     ->columns(2)
                     ->extraAttributes(['class' => 'stretch-section']),
-                Section::make('Luminosité')
+                Section::make(__('Luminosité'))
                     ->schema([
                         TextInput::make('brightness')
-                            ->label('Luminosité')
+                            ->label(__('Luminosité'))
                             ->required()
                             ->numeric()
                             ->integer()
@@ -79,13 +87,13 @@ class DisplayForm
                             ->suffix('%')
                             ->default(100),
                         Toggle::make('night_mode_enabled')
-                            ->label('Mode nuit')
-                            ->helperText(fn (): string => 'Baisse ou éteint le panneau la nuit (heures du fuseau '.config('app.display_timezone').').')
+                            ->label(__('Mode nuit'))
+                            ->helperText(fn (): string => __('Baisse ou éteint le panneau la nuit (heures du fuseau :timezone).', ['timezone' => config('app.display_timezone')]))
                             ->live()
                             ->default(false)
                             ->columnSpanFull(),
                         TimePicker::make('night_starts_at')
-                            ->label('Début de la nuit')
+                            ->label(__('Début de la nuit'))
                             ->seconds(false)
                             ->format('H:i')
                             // The window is stored as typed: it is read in the display timezone, not converted.
@@ -93,7 +101,7 @@ class DisplayForm
                             ->required(fn (Get $get): bool => (bool) $get('night_mode_enabled'))
                             ->visible(fn (Get $get): bool => (bool) $get('night_mode_enabled')),
                         TimePicker::make('night_ends_at')
-                            ->label('Fin de la nuit')
+                            ->label(__('Fin de la nuit'))
                             ->seconds(false)
                             ->format('H:i')
                             // The window is stored as typed: it is read in the display timezone, not converted.
@@ -102,8 +110,8 @@ class DisplayForm
                             ->different('night_starts_at')
                             ->visible(fn (Get $get): bool => (bool) $get('night_mode_enabled')),
                         TextInput::make('night_brightness')
-                            ->label('Luminosité la nuit')
-                            ->helperText('0 % éteint complètement le panneau.')
+                            ->label(__('Luminosité la nuit'))
+                            ->helperText(__('0 % éteint complètement le panneau.'))
                             ->required(fn (Get $get): bool => (bool) $get('night_mode_enabled'))
                             ->numeric()
                             ->integer()
@@ -115,65 +123,65 @@ class DisplayForm
                     ])
                     ->columns(2)
                     ->extraAttributes(['class' => 'stretch-section']),
-                Section::make('Transition par défaut')
-                    ->description('Jouée quand l’affichage fixe du panneau change. Les alertes apparaissent toujours d’un coup.')
+                Section::make(__('Transition par défaut'))
+                    ->description(__('Jouée quand l’affichage fixe du panneau change. Les alertes apparaissent toujours d’un coup.'))
                     ->schema([
                         Select::make('transition_type')
-                            ->label('Transition')
+                            ->label(__('Transition'))
                             ->options([
-                                'fade' => 'Fondu',
-                                'slide' => 'Glissement',
-                                'none' => 'Aucune (changement d’un coup)',
+                                'fade' => __('Fondu'),
+                                'slide' => __('Glissement'),
+                                'none' => __('Aucune (changement d’un coup)'),
                             ])
-                            ->placeholder('Réglage système')
+                            ->placeholder(__('Réglage système'))
                             ->native(false)
                             ->live()
                             ->columnSpanFull(),
                         Select::make('transition_direction')
-                            ->label('Direction')
+                            ->label(__('Direction'))
                             ->options(PlaylistDirection::labels())
-                            ->placeholder('Réglage système')
+                            ->placeholder(__('Réglage système'))
                             ->native(false)
                             ->visible(fn (Get $get): bool => $get('transition_type') === 'slide'),
                         TextInput::make('transition_duration_ms')
-                            ->label('Durée')
+                            ->label(__('Durée'))
                             ->numeric()
                             ->integer()
                             ->minValue(100)
                             ->maxValue(3000)
                             ->suffix('ms')
-                            ->placeholder('Réglage système')
+                            ->placeholder(__('Réglage système'))
                             ->visible(fn (Get $get): bool => in_array($get('transition_type'), ['fade', 'slide'], true)),
                     ])
                     ->columns(2)
                     ->extraAttributes(['class' => 'stretch-section']),
-                Section::make('Connexion')
+                Section::make(__('Connexion'))
                     ->columnSpanFull()
                     ->schema([
                         Placeholder::make('websocket_token_notice')
                             ->hiddenLabel()
-                            ->content('La clé du Raspberry sera générée avec le panneau et affichée une seule fois.')
+                            ->content(__('La clé du Raspberry sera générée avec le panneau et affichée une seule fois.'))
                             ->visibleOn('create'),
                         TextInput::make('token_prefix')
-                            ->label('Clé actuelle')
+                            ->label(__('Clé actuelle'))
                             ->disabled()
                             ->dehydrated(false)
-                            ->formatStateUsing(fn ($record): string => $record?->maskedToken() ?? 'Aucune clé')
-                            ->helperText('Seul le début est conservé, pour reconnaître la clé. La clé complète n’est affichée qu’à sa création.')
+                            ->formatStateUsing(fn ($record): string => $record?->maskedToken() ?? __('Aucune clé'))
+                            ->helperText(__('Seul le début est conservé, pour reconnaître la clé. La clé complète n’est affichée qu’à sa création.'))
                             ->visibleOn('edit'),
                         DateTimePicker::make('token_expires_at')
-                            ->label('La clé expire le')
+                            ->label(__('La clé expire le'))
                             ->timezone(config('app.display_timezone'))
                             ->native(false)
                             ->seconds(false)
-                            ->placeholder('Jamais')
-                            ->helperText('Passé cette date, le Raspberry est refusé tant que la clé n’est pas régénérée et copiée sur le Pi. Vide : n’expire jamais.')
+                            ->placeholder(__('Jamais'))
+                            ->helperText(__('Passé cette date, le Raspberry est refusé tant que la clé n’est pas régénérée et copiée sur le Pi. Vide : n’expire jamais.'))
                             ->visibleOn('edit'),
                         TextInput::make('last_seen_at')
-                            ->label('Dernière activité')
+                            ->label(__('Dernière activité'))
                             ->disabled()
                             ->dehydrated(false)
-                            ->formatStateUsing(fn ($record): string => $record?->lastSeenLabel() ?? 'Jamais connecté')
+                            ->formatStateUsing(fn ($record): string => $record?->lastSeenLabel() ?? __('Jamais connecté'))
                             ->visibleOn('edit'),
                         Actions::make([DisplayActions::generateToken()])->key('token_actions')
                             ->visibleOn('edit'),

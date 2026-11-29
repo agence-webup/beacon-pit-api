@@ -26,14 +26,14 @@ final class BroadcastActions
     public static function showOnDisplay(): Action
     {
         return Action::make('showContent')
-            ->label('Diffuser')
+            ->label(__('Diffuser'))
             ->icon('heroicon-o-play')
-            ->modalHeading('Diffuser un contenu')
-            ->modalDescription('Le contenu reste affiché jusqu’à ce qu’un autre le remplace, sauf si une durée est indiquée.')
-            ->modalSubmitActionLabel('Diffuser')
+            ->modalHeading(__('Diffuser un contenu'))
+            ->modalDescription(__('Le contenu reste affiché jusqu’à ce qu’un autre le remplace, sauf si une durée est indiquée.'))
+            ->modalSubmitActionLabel(__('Diffuser'))
             ->schema([
                 Select::make('content_id')
-                    ->label('Contenu')
+                    ->label(__('Contenu'))
                     ->options(fn (): array => Content::query()->where('enabled', true)->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->required(),
@@ -43,7 +43,7 @@ final class BroadcastActions
                 $content = Content::query()->find($data['content_id']);
 
                 if ($content === null) {
-                    self::failed('Contenu introuvable.');
+                    self::failed(__('Contenu introuvable.'));
 
                     return;
                 }
@@ -58,15 +58,15 @@ final class BroadcastActions
     public static function showContent(): Action
     {
         return Action::make('showOnDisplays')
-            ->label('Diffuser')
+            ->label(__('Diffuser'))
             ->icon('heroicon-o-play')
-            ->modalHeading('Diffuser ce contenu')
-            ->modalDescription('Le contenu reste affiché jusqu’à ce qu’un autre le remplace, sauf si une durée est indiquée.')
-            ->modalSubmitActionLabel('Diffuser')
+            ->modalHeading(__('Diffuser ce contenu'))
+            ->modalDescription(__('Le contenu reste affiché jusqu’à ce qu’un autre le remplace, sauf si une durée est indiquée.'))
+            ->modalSubmitActionLabel(__('Diffuser'))
             ->visible(fn (Content $record): bool => $record->enabled)
             ->schema([
                 Select::make('display_ids')
-                    ->label('Panneaux')
+                    ->label(__('Panneaux'))
                     ->multiple()
                     ->options(fn (): array => self::displays()->pluck('name', 'id')->all())
                     ->default(fn (): array => self::displays()->count() === 1 ? self::displays()->pluck('id')->all() : [])
@@ -86,14 +86,14 @@ final class BroadcastActions
     public static function playPlaylistOnDisplay(): Action
     {
         return Action::make('playPlaylist')
-            ->label('Diffuser une playlist')
+            ->label(__('Diffuser une playlist'))
             ->icon('heroicon-o-queue-list')
-            ->modalHeading('Diffuser une playlist')
-            ->modalDescription('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle.')
-            ->modalSubmitActionLabel('Diffuser')
+            ->modalHeading(__('Diffuser une playlist'))
+            ->modalDescription(__('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle.'))
+            ->modalSubmitActionLabel(__('Diffuser'))
             ->schema([
                 Select::make('playlist_id')
-                    ->label('Playlist')
+                    ->label(__('Playlist'))
                     ->options(fn (): array => Playlist::query()->where('enabled', true)->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->required(),
@@ -103,7 +103,7 @@ final class BroadcastActions
                 $playlist = Playlist::query()->find($data['playlist_id']);
 
                 if ($playlist === null) {
-                    self::failed('Playlist introuvable.');
+                    self::failed(__('Playlist introuvable.'));
 
                     return;
                 }
@@ -118,15 +118,15 @@ final class BroadcastActions
     public static function playPlaylist(): Action
     {
         return Action::make('playOnDisplays')
-            ->label('Diffuser')
+            ->label(__('Diffuser'))
             ->icon('heroicon-o-play')
-            ->modalHeading('Diffuser cette playlist')
-            ->modalDescription('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle.')
-            ->modalSubmitActionLabel('Diffuser')
+            ->modalHeading(__('Diffuser cette playlist'))
+            ->modalDescription(__('Les contenus défilent dans l’ordre, chacun pendant sa durée, en boucle.'))
+            ->modalSubmitActionLabel(__('Diffuser'))
             ->visible(fn (Playlist $record): bool => $record->enabled)
             ->schema([
                 Select::make('display_ids')
-                    ->label('Panneaux')
+                    ->label(__('Panneaux'))
                     ->multiple()
                     ->options(fn (): array => self::displays()->pluck('name', 'id')->all())
                     ->default(fn (): array => self::displays()->count() === 1 ? self::displays()->pluck('id')->all() : [])
@@ -146,14 +146,14 @@ final class BroadcastActions
     public static function replay(): Action
     {
         return Action::make('replay')
-            ->label('Rejouer')
+            ->label(__('Rejouer'))
             ->icon('heroicon-o-arrow-path')
-            ->modalHeading('Rejouer cet affichage')
-            ->modalDescription('Le panneau affiche exactement la même image, comme une diffusion manuelle : elle reste affichée jusqu’à ce qu’un autre contenu la remplace, sauf si une durée est indiquée.')
-            ->modalSubmitActionLabel('Rejouer')
+            ->modalHeading(__('Rejouer cet affichage'))
+            ->modalDescription(__('Le panneau affiche exactement la même image, comme une diffusion manuelle : elle reste affichée jusqu’à ce qu’un autre contenu la remplace, sauf si une durée est indiquée.'))
+            ->modalSubmitActionLabel(__('Rejouer'))
             ->schema([
                 Select::make('display_ids')
-                    ->label('Panneaux')
+                    ->label(__('Panneaux'))
                     ->multiple()
                     ->options(fn (): array => self::displays()->pluck('name', 'id')->all())
                     ->default(fn (DisplayHistory $record): array => self::displays()->whereKey($record->display_id)->pluck('id')->all())
@@ -180,8 +180,8 @@ final class BroadcastActions
                 }
 
                 Notification::make()
-                    ->title('Affichage rejoué')
-                    ->body(implode(', ', $sent).($duration === null ? ' — jusqu’au prochain contenu.' : " — pendant {$duration} s."))
+                    ->title(__('Affichage rejoué'))
+                    ->body($duration === null ? __(':displays — jusqu’au prochain contenu.', ['displays' => implode(', ', $sent)]) : __(':displays — pendant :duration s.', ['displays' => implode(', ', $sent), 'duration' => $duration]))
                     ->success()
                     ->send();
             });
@@ -193,20 +193,20 @@ final class BroadcastActions
     public static function stop(): Action
     {
         return Action::make('stopDisplay')
-            ->label('Effacer le panneau')
+            ->label(__('Effacer le panneau'))
             ->icon('heroicon-o-stop')
             ->color('gray')
             ->requiresConfirmation()
-            ->modalHeading('Effacer le panneau')
-            ->modalDescription('Le panneau devient noir et ne réaffichera rien tant qu’un contenu n’est pas diffusé, sauf si une playlist programmée est valable : elle reprend alors.')
-            ->modalSubmitActionLabel('Effacer')
+            ->modalHeading(__('Effacer le panneau'))
+            ->modalDescription(__('Le panneau devient noir et ne réaffichera rien tant qu’un contenu n’est pas diffusé, sauf si une playlist programmée est valable : elle reprend alors.'))
+            ->modalSubmitActionLabel(__('Effacer'))
             ->action(function (Display $record): void {
                 app(DisplayBroadcaster::class)->stop($record);
 
                 $resumes = app(PlaylistAssignments::class)->activeFor($record) !== null;
 
                 Notification::make()
-                    ->title($resumes ? 'Playlist programmée reprise' : 'Panneau effacé')
+                    ->title($resumes ? __('Playlist programmée reprise') : __('Panneau effacé'))
                     ->success()
                     ->send();
             });
@@ -223,12 +223,12 @@ final class BroadcastActions
     private static function durationField(): TextInput
     {
         return TextInput::make('duration')
-            ->label('Durée (secondes)')
+            ->label(__('Durée (secondes)'))
             ->numeric()
             ->integer()
             ->minValue(1)
-            ->placeholder('Illimitée')
-            ->helperText('Laisser vide pour un affichage continu. Avec une durée, le panneau revient ensuite au contenu précédent.');
+            ->placeholder(__('Illimitée'))
+            ->helperText(__('Laisser vide pour un affichage continu. Avec une durée, le panneau revient ensuite au contenu précédent.'));
     }
 
     /**
@@ -263,8 +263,8 @@ final class BroadcastActions
         }
 
         Notification::make()
-            ->title("« {$content->name} » diffusé")
-            ->body(implode(', ', $sent).($duration === null ? ' — jusqu’au prochain contenu.' : " — pendant {$duration} s."))
+            ->title(__('« :name » diffusé', ['name' => $content->name]))
+            ->body($duration === null ? __(':displays — jusqu’au prochain contenu.', ['displays' => implode(', ', $sent)]) : __(':displays — pendant :duration s.', ['displays' => implode(', ', $sent), 'duration' => $duration]))
             ->success()
             ->send();
     }
@@ -291,14 +291,14 @@ final class BroadcastActions
         }
 
         Notification::make()
-            ->title("Playlist « {$playlist->name} » diffusée")
-            ->body(implode(', ', $sent).($duration === null ? ' — en boucle jusqu’au prochain contenu.' : " — pendant {$duration} s."))
+            ->title(__('Playlist « :name » diffusée', ['name' => $playlist->name]))
+            ->body($duration === null ? __(':displays — en boucle jusqu’au prochain contenu.', ['displays' => implode(', ', $sent)]) : __(':displays — pendant :duration s.', ['displays' => implode(', ', $sent), 'duration' => $duration]))
             ->success()
             ->send();
     }
 
     private static function failed(string $message): void
     {
-        Notification::make()->title('Diffusion impossible')->body($message)->danger()->send();
+        Notification::make()->title(__('Diffusion impossible'))->body($message)->danger()->send();
     }
 }

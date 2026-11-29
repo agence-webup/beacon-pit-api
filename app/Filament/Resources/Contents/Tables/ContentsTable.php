@@ -6,6 +6,7 @@ use App\Filament\Actions\BroadcastActions;
 use App\Filament\Resources\Contents\ContentResource;
 use App\Models\Content;
 use App\Support\ContentType;
+use App\Support\Locale;
 use App\Support\Modules\ModuleRegistry;
 use App\Support\Preview\Panel;
 use App\Support\Preview\PanelPreview;
@@ -25,29 +26,29 @@ class ContentsTable
         return $table
             ->columns([
                 ViewColumn::make('preview')
-                    ->label('Aperçu')
+                    ->label(__('Aperçu'))
                     ->view('filament.history.snapshot', fn (Content $record): array => [
                         'svg' => app(PanelPreview::class)->renderContent($record)->toSvg(Panel::Width * 2, Panel::Height * 2),
                         'width' => Panel::Width * 2,
                         'height' => Panel::Height * 2,
                     ]),
                 TextColumn::make('name')
-                    ->label('Nom')
+                    ->label(__('Nom'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('content_type')->visibleFrom('sm')
-                    ->label('Type')
+                    ->label(__('Type'))
                     ->formatStateUsing(fn (string $state): string => ContentType::label($state))
                     ->badge()
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('module')->visibleFrom('sm')
-                    ->label('Module')
+                    ->label(__('Module'))
                     ->state(function (Content $record): string {
                         $settings = $record->moduleSettings();
 
                         if ($settings === null) {
-                            return 'Éléments libres';
+                            return __('Éléments libres');
                         }
 
                         $modules = app(ModuleRegistry::class);
@@ -57,29 +58,29 @@ class ContentsTable
                             : $settings->module;
                     }),
                 IconColumn::make('enabled')
-                    ->label('Activé')
+                    ->label(__('Activé'))
                     ->boolean(),
                 TextColumn::make('elements_count')->visibleFrom('sm')
-                    ->label('Éléments')
+                    ->label(__('Éléments'))
                     ->counts('elements')
                     ->sortable(),
                 TextColumn::make('created_at')
-                    ->label('Créé le')
-                    ->dateTime('d/m/Y H:i')
+                    ->label(__('Créé le'))
+                    ->dateTime(Locale::localizeDate('d/m/Y H:i'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')->visibleFrom('sm')
-                    ->label('Modifié le')
-                    ->dateTime('d/m/Y H:i')
+                    ->label(__('Modifié le'))
+                    ->dateTime(Locale::localizeDate('d/m/Y H:i'))
                     ->sortable(),
             ])
-            ->emptyStateHeading('Aucun contenu')
-            ->emptyStateDescription('Un contenu est ce qu’un panneau affiche : horloge, météo, texte, image, composition…')
+            ->emptyStateHeading(__('Aucun contenu'))
+            ->emptyStateDescription(__('Un contenu est ce qu’un panneau affiche : horloge, météo, texte, image, composition…'))
             ->defaultSort('name')
             ->filters([
-                TernaryFilter::make('enabled')->label('Activé'),
+                TernaryFilter::make('enabled')->label(__('Activé')),
                 SelectFilter::make('module')
-                    ->label('Module')
+                    ->label(__('Module'))
                     ->options(fn (): array => app(ModuleRegistry::class)->labels())
                     ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
                         ? $query->where('settings->module', $data['value'])
@@ -90,11 +91,11 @@ class ContentsTable
                 BroadcastActions::showContent()
                     ->iconButton()
                     ->hiddenLabel()
-                    ->tooltip('Diffuser'),
+                    ->tooltip(__('Diffuser')),
                 EditAction::make()
                     ->iconButton()
                     ->hiddenLabel()
-                    ->tooltip('Modifier'),
+                    ->tooltip(__('Modifier')),
             ]);
     }
 }
