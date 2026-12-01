@@ -22,9 +22,10 @@ Cette section résume la chaîne d'intégration et de déploiement continus du d
 
 - **Job d'audit séparé du job de test** : une faille publiée ne masque pas le résultat des tests.
 - **Exécution planifiée quotidienne** : détecte une faille de dépendance apparue sans changement de code.
-- **Permissions `contents: read`** : principe du moindre privilège pour les workflows.
+- **Permissions `contents: read` par défaut** : principe du moindre privilège ; un job qui a besoin de plus le demande lui-même (`issues: write` pour l'audit, `contents` et `pull-requests: write` pour la fusion Dependabot).
 - **`composer audit --locked`** : audite `composer.lock` sans rien installer ; `package-lock.json` est versionné pour que l'audit npm soit reproductible.
-- **Dependabot regroupé** : évite que plusieurs pull requests modifient le même fichier de verrouillage.
+- **Dependabot regroupé et fusionné par la CI** : une seule PR par écosystème évite les conflits sur les fichiers de verrouillage ; les PR groupées Composer et npm sont fusionnées quand `test` est vert, les majeures et les actions GitHub restent manuelles.
+- **Audit non bloquant sur PR** : un avis publié sur un paquet tiers ne bloque que l'exécution planifiée, qui ouvre une issue `ci-audit`.
 - **Image multi-étapes, sans root** : les outils de build n'arrivent pas dans l'image finale.
 - **FrankenPHP** : un seul conteneur sert l'application et le TLS (Caddy), sans Nginx, PHP-FPM ni certbot.
 - **Production durcie** : système de fichiers en lecture seule, `cap_drop: ALL`, `no-new-privileges`, healthchecks, réseau `data` interne, mots de passe obligatoires, ports 80 et 443 seulement.
@@ -423,4 +424,4 @@ Envoyer un contenu à un panneau en ligne de commande (test) :
 
 ## Dépôt Git
 
-Dépôt **local** pour l’instant : pas de remote GitHub configuré par défaut. Ne pas versionner `.env`, `vendor/`, `node_modules/` ni autres secrets (voir `.gitignore`).
+Dépôt hébergé sur GitHub (`agence-webup/beacon-pit-api`, privé). Ne pas versionner `.env`, `vendor/`, `node_modules/` ni autres secrets (voir `.gitignore`).
