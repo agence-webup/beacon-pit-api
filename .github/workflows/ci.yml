@@ -5,8 +5,8 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Weekly: a new advisory can appear without any change in the repository.
-    - cron: '0 6 * * 1'
+    # Daily: a new advisory can appear without any change in the repository.
+    - cron: '0 6 * * *'
 
 permissions:
   contents: read
@@ -54,6 +54,12 @@ jobs:
 
   audit:
     runs-on: ubuntu-latest
+    # An advisory published on a third-party package must not turn an unrelated pull request red.
+    # It only blocks on the scheduled run, which is the one that reports it (see the issue step).
+    continue-on-error: ${{ github.event_name != 'schedule' }}
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -66,3 +72,41 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm audit --audit-level=high
+      - name: Open (or update) an issue when the scheduled audit fails
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create ci-audit --color B60205 --description "Scheduled security audit failed" --force
+          existing=$(gh issue list --label ci-audit --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Still failing on $(date -u +%F): $RUN_URL"
+          else
+            gh issue create --label ci-audit \
+              --title "Security audit failing on main" \
+              --body "The scheduled audit found an advisory. Details: $RUN_URL
+
+          Dependabot should open a fix pull request. If none appears, update the package by hand (composer update <package> --with-dependencies) and check that composer audit passes."
+          fi
+
+  # Merges Dependabot's grouped minor/patch pull requests once the tests are green.
+  # Major updates come one by one (no group) and the GitHub Actions group is left out: both stay manual.
+  dependabot-automerge:
+    needs: test
+    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ github.token }}
+      - name: Merge
+        if: startsWith(steps.metadata.outputs.dependency-group, 'composer-') || startsWith(steps.metadata.outputs.dependency-group, 'npm-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --squash "$PR_URL"

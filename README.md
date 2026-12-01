@@ -12,16 +12,16 @@ Cette section résume la chaîne d'intégration et de déploiement continus du d
 
 | Fichier | Rôle |
 |---|---|
-| `.github/workflows/ci.yml` | À chaque push sur `main`, chaque pull request et chaque lundi à 6 h : job `test` (MySQL 8.4, PHP 8.5, build des assets, `pint --test`, `php artisan test`) et job `audit` (`composer audit --locked`, `npm audit --audit-level=high`) |
+| `.github/workflows/ci.yml` | À chaque push sur `main`, chaque pull request et chaque jour à 6 h : job `test` (MySQL 8.4, PHP 8.5, build des assets, `pint --test`, `php artisan test`) et job `audit` (`composer audit --locked`, `npm audit --audit-level=high`, non bloquant sauf lors de l'exécution planifiée, qui ouvre alors une issue) et job `dependabot-automerge` (fusionne les PR groupées de Dependabot quand les tests sont verts) |
 | `.github/workflows/docker-release.yml` | Sur tag `release-*` : construit l'image et la publie sur AWS ECR (étiquettes `release-N` et SHA du commit) |
-| `.github/dependabot.yml` | Mises à jour hebdomadaires de Composer, npm et des actions GitHub, regroupées par écosystème (mineures et correctifs ensemble, majeures séparées) |
+| `.github/dependabot.yml` | Mises à jour quotidiennes de Composer et npm, hebdomadaires des actions GitHub, regroupées par écosystème (mineures et correctifs ensemble, groupe dédié aux correctifs de sécurité, majeures séparées et manuelles) |
 | `Dockerfile` | Image de production multi-étapes (Composer, assets Node, FrankenPHP/PHP 8.5), exécutée par `www-data` |
 | `compose.yaml` / `compose.prod.yaml` | Développement (Sail) et production durcie : deux fichiers volontairement séparés |
 
 ### Choix techniques
 
 - **Job d'audit séparé du job de test** : une faille publiée ne masque pas le résultat des tests.
-- **Exécution planifiée le lundi** : détecte une faille de dépendance apparue sans changement de code.
+- **Exécution planifiée quotidienne** : détecte une faille de dépendance apparue sans changement de code.
 - **Permissions `contents: read`** : principe du moindre privilège pour les workflows.
 - **`composer audit --locked`** : audite `composer.lock` sans rien installer ; `package-lock.json` est versionné pour que l'audit npm soit reproductible.
 - **Dependabot regroupé** : évite que plusieurs pull requests modifient le même fichier de verrouillage.
@@ -393,7 +393,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 
 ### Intégration continue et dépendances
 
-`.github/workflows/ci.yml` lance à chaque push et chaque pull request le style (`pint --test`) et les tests sur MySQL, puis `composer audit` et `npm audit`, et se relance chaque lundi pour détecter une nouvelle faille sans changement de code. Dependabot (`.github/dependabot.yml`) propose chaque semaine les mises à jour de Composer, npm et des actions. En local : `./vendor/bin/sail composer audit`, `npm audit`, `./vendor/bin/sail bin pint --test`. Le fichier `package-lock.json` est versionné pour que l'audit npm soit reproductible.
+`.github/workflows/ci.yml` lance à chaque push et chaque pull request le style (`pint --test`) et les tests sur MySQL, puis `composer audit` et `npm audit`, et se relance chaque jour pour détecter une nouvelle faille sans changement de code ; l'audit ne bloque alors que cette exécution planifiée, qui ouvre une issue `ci-audit`. Dependabot (`.github/dependabot.yml`) propose chaque jour les mises à jour de Composer et npm ; ses pull requests groupées (mineures, correctifs, sécurité) sont fusionnées par la CI quand les tests sont verts. En local : `./vendor/bin/sail composer audit`, `npm audit`, `./vendor/bin/sail bin pint --test`. Le fichier `package-lock.json` est versionné pour que l'audit npm soit reproductible.
 
 ## Reste à faire
 
