@@ -12,8 +12,10 @@ Cette section résume la chaîne d'intégration et de déploiement continus du d
 
 | Fichier | Rôle |
 |---|---|
-| `.github/workflows/ci.yml` | À chaque push sur `main`, chaque pull request et chaque jour à 6 h : job `test` (MySQL 8.4, PHP 8.5, build des assets, `pint --test`, `php artisan test`) et job `audit` (`composer audit --locked`, `npm audit --audit-level=high`, non bloquant sauf lors de l'exécution planifiée, qui ouvre alors une issue) et job `dependabot-automerge` (fusionne les PR groupées de Dependabot quand les tests sont verts) |
-| `.github/workflows/docker-release.yml` | Sur tag `release-*` : construit l'image et la publie sur AWS ECR (étiquettes `release-N` et SHA du commit) |
+| `.github/workflows/ci.yml` | À chaque push sur `main`, chaque pull request, chaque jour à 6 h et appelé par `docker-release.yml` : job `test` (MySQL 8.4, PHP 8.5, build des assets, `pint --test`, `php artisan test` avec couverture), job `sonar` (analyse SonarQube Cloud avec la couverture), job `dockerfile` (hadolint), job `audit` (`composer audit --locked`, `npm audit --audit-level=high`, non bloquant sauf lors de l'exécution planifiée, qui ouvre alors une issue) et job `dependabot-automerge` (fusionne les PR groupées de Dependabot quand les tests sont verts) |
+| `.github/workflows/docker-release.yml` | Sur tag `release-*` : rejoue toute la CI (`ci.yml`), construit l'image, la scanne avec Trivy (échec sur une vulnérabilité HIGH ou CRITICAL corrigeable) puis la publie sur AWS ECR (étiquettes `release-N` et SHA du commit) |
+| `.github/workflows/metrics.yml` | Chaque lundi à 7 h et à la demande : tableau de bord du pipeline et des quatre métriques DORA (`scripts/ci-metrics.py`), dans le résumé du run et en artefact |
+| `sonar-project.properties` / `.hadolint.yaml` | Réglages de l'analyse SonarQube Cloud et du lint du Dockerfile |
 | `.github/dependabot.yml` | Mises à jour quotidiennes de Composer et npm, hebdomadaires des actions GitHub, regroupées par écosystème (mineures et correctifs ensemble, groupe dédié aux correctifs de sécurité, majeures séparées et manuelles) |
 | `Dockerfile` | Image de production multi-étapes (Composer, assets Node, FrankenPHP/PHP 8.5), exécutée par `www-data` |
 | `compose.yaml` / `compose.prod.yaml` | Développement (Sail) et production durcie : deux fichiers volontairement séparés |
@@ -45,7 +47,62 @@ Pour déclencher la publication d'image : `git tag release-N && git push origin 
 
 ### Limites connues
 
-Pas de déploiement automatisé de l'API (porté par le DevOps), pas d'analyse statique ni de couverture de tests, pas de scan d'image ni de secrets, sauvegarde non automatisée dans ce dépôt. Ces points sont traités comme recommandations dans la documentation CI/CD.
+Pas de déploiement automatisé de l'API sur le serveur (porté par le DevOps : la chaîne s'arrête à l'image publiée sur ECR), pas de scan de secrets, sauvegarde non automatisée dans ce dépôt. Ces points restent des recommandations de la documentation CI/CD.
+
+## Qualité, monitoring et métriques DORA
+
+### Qualité du code : SonarQube Cloud
+
+Le job `sonar` de `ci.yml` envoie le code et la couverture des tests (`coverage.xml`, produit par le job `test` avec PCOV, et `junit.xml`) à SonarQube Cloud, gratuit pour un dépôt public. SonarQube calcule la *quality gate* : bugs, vulnérabilités, *security hotspots*, code dupliqué, *code smells* et couverture, en distinguant le **nouveau code** (celui de la pull request) de l'existant. Il commente chaque pull request avec le résultat. Choix : SonarQube plutôt que PHPStan seul, parce qu'il suit la dette dans le temps et donne un tableau de bord lisible par l'équipe ; l'analyse passe par la CI (et non par l'analyse automatique de SonarQube Cloud) pour disposer de la couverture.
+
+Activation (une fois, par un administrateur du dépôt) :
+
+1. Se connecter sur [sonarcloud.io](https://sonarcloud.io) avec GitHub, créer (ou rejoindre) l'organisation liée à `agence-webup`.
+2. **Analyze new project** : importer `beacon-pit-api`. Choisir « Previous version » comme définition du nouveau code.
+3. **Administration > Analysis Method** : désactiver **Automatic Analysis** (la CI fait l'analyse).
+4. Remplacer `CHANGE_ME_project_key` et `CHANGE_ME_organization` dans `sonar-project.properties` par les valeurs affichées dans **Administration > Project information**.
+5. **My Account > Security** : générer un jeton, puis l'ajouter au dépôt GitHub comme secret `SONAR_TOKEN` (Settings > Secrets and variables > Actions).
+6. Optionnel : rendre la quality gate obligatoire pour fusionner (règle de protection de `main`, vérification « SonarCloud Code Analysis »).
+
+Tant que le secret n'existe pas, le job `sonar` passe au vert avec une notice « analyse ignorée » ; il ne tourne pas non plus sur l'exécution planifiée, sur un tag, ni sur les pull requests de Dependabot (qui ne reçoivent pas les secrets).
+
+### Sécurité de l'image
+
+- **hadolint** (job `dockerfile` de `ci.yml`) vérifie le `Dockerfile` à chaque push : les avertissements et erreurs bloquent, `.hadolint.yaml` justifie la seule règle ignorée.
+- **Trivy** (`docker-release.yml`) scanne l'image construite avant tout envoi vers ECR : une vulnérabilité `HIGH` ou `CRITICAL` qui a un correctif bloque la publication (`ignore-unfixed` : une faille sans correctif ne bloquerait que sans solution). Corriger en reconstruisant sur une image de base à jour ou en mettant à jour le paquet, puis reposer le tag.
+- Le tag `release-*` **rejoue toute la CI** avant la construction : on ne publie jamais une image dont les tests n'ont pas tourné sur ce commit précis.
+
+### Monitoring du pipeline et métriques DORA
+
+`.github/workflows/metrics.yml` exécute chaque lundi `scripts/ci-metrics.py` (Python, bibliothèque standard uniquement, API GitHub avec le `GITHUB_TOKEN` en lecture seule). Le tableau s'affiche dans le **résumé du run** (Actions > Metrics > dernier run) ; `metrics.md` et `metrics.json` sont gardés 90 jours en artefact pour suivre la tendance d'une semaine à l'autre. Lancement manuel : Actions > Metrics > *Run workflow*, ou en local :
+
+```bash
+GH_TOKEN=$(gh auth token) python3 scripts/ci-metrics.py --repo agence-webup/beacon-pit-api --out-dir metrics
+```
+
+Les métriques DORA (DevOps Research and Assessment, Google) mesurent la performance de livraison avec deux indicateurs de **vitesse** et deux de **stabilité**. Définitions retenues ici, sur des fenêtres de 30 et 90 jours :
+
+| Métrique | Ce qu'elle mesure | Calcul dans ce dépôt |
+|---|---|---|
+| Fréquence de déploiement | Vitesse : à quel rythme on livre | Runs réussis de `docker-release.yml` (image `release-*` publiée sur ECR), par semaine |
+| Lead time for changes | Vitesse : délai entre un commit et sa mise en production | Pour chaque commit livré par une release (comparaison avec le tag précédent) : date du commit → fin du run de publication. Médiane par commit, et médiane du plus vieux commit de chaque release |
+| Change failure rate | Stabilité : part des livraisons qui causent un problème | Release dont le pipeline a échoué, ou suivie en moins de 48 h d'une autre release contenant un commit `fix`, `hotfix` ou `revert` |
+| Time to restore (MTTR) | Stabilité : temps pour revenir à un état sain | Sur `main` (push et exécution planifiée) : pour chaque job, durée entre son premier run rouge et le run suivant où il est vert de nouveau |
+
+Indicateurs du pipeline (KPI) : nombre de runs, taux de réussite (hors annulés), durée médiane et p90 d'un run vert, échecs par déclencheur (push, pull request, planifié) et **par job**, ce qui fait ressortir les échecs récurrents (un job peut échouer alors que le run reste vert : c'est le cas de l'audit hors exécution planifiée). Une section « Still red on main » liste les jobs encore en échec.
+
+Limites : le « déploiement » mesuré est la publication de l'image, pas sa mise en route sur le serveur (faite à la main par le DevOps) ; avec peu de releases, une seule release fait bouger tous les chiffres, d'où l'intérêt de la tendance plutôt que de la valeur ; la première release n'a pas de référence pour le lead time ; le change failure rate repose sur une convention de messages de commit ; le MTTR mesure le rétablissement de la CI, pas celui de la production, faute de supervision de production branchée sur GitHub.
+
+### Supervision de l'application
+
+Ce qui existe déjà, sans outil supplémentaire :
+
+- **Healthchecks Docker** (`compose.prod.yaml`) : `web` (serveur Caddy), `websocket` et `reverb` (le port accepte une connexion), `mysql` et `redis` (ping authentifié). `docker compose -f compose.prod.yaml ps` affiche l'état `healthy` / `unhealthy` de chaque service ; `restart: unless-stopped` relance un conteneur arrêté.
+- **Route `/up`** (Laravel) : répond `200` si l'application démarre, `500` sinon. C'est l'URL à donner à une sonde externe (UptimeRobot, Better Stack, ou le monitoring de l'hébergeur) sur `https://<APP_DOMAIN>/up`, avec alerte par mail : à brancher par le DevOps une fois le domaine de production connu.
+- **Journaux** : Laravel écrit dans `storage/logs/laravel-AAAA-MM-JJ.log` (`LOG_STACK=daily`, niveau `warning` en production), dans le volume `storage`. `docker compose -f compose.prod.yaml logs -f --tail=200 web websocket reverb scheduler` montre la sortie des conteneurs ; `docker compose -f compose.prod.yaml exec web sh -c 'tail -f storage/logs/laravel-$(date +%F).log'` le journal applicatif.
+- **Supervision métier des panneaux** : chaque Raspberry envoie son état toutes les minutes ; le tableau de bord de l'admin signale un panneau hors ligne, un rapport de plus de 5 minutes et la dernière erreur (voir « Suivi du Raspberry »). Le journal des actions trace les opérations des administrateurs.
+
+Étape suivante recommandée quand la production sera en place : sonde externe sur `/up` et sur `wss://<APP_DOMAIN>/ws`, centralisation des journaux (Loki/Grafana ou CloudWatch, l'image étant déjà sur AWS) et alerte sur les erreurs `ERROR` du journal.
 
 ## Stack technique
 
@@ -401,7 +458,7 @@ Les tests réinitialisent eux-mêmes leur base (`RefreshDatabase`). Ne jamais la
 - Module « Calendrier d’événements » (aucune source de calendrier branchée ; la source n'est pas encore choisie).
 - Transitions sur les alertes (elles apparaissent toujours d'un coup).
 - Choix du lieu et mesures lumière / présence du module Domotique.
-- Déploiement en production (sauvegardes, supervision) : volontairement reporté. Le TLS est prévu via [`deploy/Caddyfile`](deploy/Caddyfile).
+- Déploiement en production : à faire par le DevOps à partir de l'image ECR. Sauvegardes automatisées et sonde externe sur `/up` à brancher à ce moment-là (voir « Supervision de l'application »). Le TLS est prévu via [`deploy/Caddyfile`](deploy/Caddyfile).
 - Validation sur le panneau réel du rendu et des polices (côté Raspberry), dont les minuscules (police 5×7, `g j p q y` à queue d'un pixel), les glyphes ajoutés (`" _ ; < > & @ # * = [ ]`) et la translittération allemande (`AE OE UE SS`).
 - Langues : relecture des traductions par des locuteurs natifs, textes de composition écrits par langue, aperçu qui suit l'onglet affiché, langue de la page de connexion, et les autres limites listées dans « Langues ».
 
@@ -424,4 +481,4 @@ Envoyer un contenu à un panneau en ligne de commande (test) :
 
 ## Dépôt Git
 
-Dépôt hébergé sur GitHub (`agence-webup/beacon-pit-api`, privé). Ne pas versionner `.env`, `vendor/`, `node_modules/` ni autres secrets (voir `.gitignore`).
+Dépôt hébergé sur GitHub (`agence-webup/beacon-pit-api`, public). Ne pas versionner `.env`, `vendor/`, `node_modules/` ni autres secrets (voir `.gitignore`).
