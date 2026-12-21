@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Called by docker-release.yml: an image is only built and pushed once these checks pass on the tag.
+  workflow_call:
   schedule:
     # Daily: a new advisory can appear without any change in the repository.
     - cron: '0 6 * * *'
@@ -37,7 +39,7 @@ jobs:
         with:
           php-version: '8.5'
           extensions: mbstring, pdo_mysql, gd, intl, bcmath, zip, redis
-          coverage: none
+          coverage: pcov
       - run: cp .env.example .env
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: php artisan key:generate
@@ -49,8 +51,50 @@ jobs:
         run: npm ci && npm run build
       - name: Code style
         run: ./vendor/bin/pint --test
-      - name: Tests
-        run: php artisan test
+      - name: Tests (with coverage for SonarQube)
+        run: php artisan test --coverage-clover coverage.xml --log-junit junit.xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            junit.xml
+          retention-days: 7
+
+  # Quality gate, duplication, code smells and coverage on SonarQube Cloud (see sonar-project.properties).
+  # Skipped until the SONAR_TOKEN secret exists, and on Dependabot or fork pull requests, which get no secret.
+  sonar:
+    needs: test
+    if: github.event_name != 'schedule' && github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: No SONAR_TOKEN secret, analysis skipped
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::SonarQube analysis skipped, add the SONAR_TOKEN secret to enable it (README)."
+      - uses: actions/checkout@v7
+        if: env.SONAR_TOKEN != ''
+        with:
+          # The full history lets SonarQube attribute new code to the right commits (blame).
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        if: env.SONAR_TOKEN != ''
+        with:
+          name: test-reports
+      - uses: SonarSource/sonarqube-scan-action@v9
+        if: env.SONAR_TOKEN != ''
+
+  # Lints the production Dockerfile (best practices, pinned packages, shell errors). Settings in .hadolint.yaml.
+  dockerfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hadolint/hadolint-action@v3.5.0
+        with:
+          dockerfile: Dockerfile
+          config: .hadolint.yaml
+          failure-threshold: warning
 
   audit:
     runs-on: ubuntu-latest
