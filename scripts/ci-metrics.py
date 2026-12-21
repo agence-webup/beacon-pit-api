@@ -147,8 +147,8 @@ def pipeline_kpis(runs):
 
 
 def recovery_times(runs):
-    """MTTR on main: from the first red run of a job to the next run where that same job is green."""
-    main_runs = [run for run in runs if run["branch"] == "main" and run["event"] in ("push", "schedule")]
+    """MTTR on main (push, daily and post-merge runs): from the first red run of a job to the next run where that same job is green."""
+    main_runs = [run for run in runs if run["branch"] == "main" and run["event"] in ("push", "schedule", "workflow_dispatch")]
     incidents = []
     open_since = {}
     for run in main_runs:
