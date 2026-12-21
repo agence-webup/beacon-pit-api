@@ -1,0 +1,8 @@
+# Secret scanning settings for the gitleaks job of .github/workflows/ci.yml: the default rules, plus one allowlist.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "RFC 6455 sample WebSocket nonce used by the tests (base64 of 'the sample nonce'), not a secret"
+regexTarget = "match"
+regexes = ['''Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==''']
