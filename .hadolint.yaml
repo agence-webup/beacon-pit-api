@@ -1,0 +1,7 @@
+# hadolint settings for the Dockerfile (checked by the `dockerfile` job of ci.yml).
+# Warnings and errors fail the job; `info` and `style` findings are only reported.
+failure-threshold: warning
+ignored:
+  # USER www-data: the user comes from the official FrankenPHP (Debian) image, where its id is stable (33).
+  # A numeric id would hide which user it is without making the image any safer.
+  - DL3066
