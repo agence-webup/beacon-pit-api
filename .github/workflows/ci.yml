@@ -6,6 +6,9 @@ on:
   pull_request:
   # Called by docker-release.yml: an image is only built and pushed once these checks pass on the tag.
   workflow_call:
+  # Started by the dependabot-automerge job after it merges (a merge made with GITHUB_TOKEN triggers no push run),
+  # and by hand (Actions > CI > Run workflow), which also runs the end-to-end job.
+  workflow_dispatch:
   schedule:
     # Daily: a new advisory can appear without any change in the repository.
     - cron: '0 6 * * *'
@@ -53,7 +56,12 @@ jobs:
         run: ./vendor/bin/pint --test
       - name: Tests (with coverage for SonarQube)
         run: php artisan test --coverage-clover coverage.xml --log-junit junit.xml
+      # Test report in the run summary (totals, failed tests with their message, slowest tests), even when tests fail.
+      - name: Test report
+        if: ${{ !cancelled() }}
+        run: python3 scripts/junit-summary.py junit.xml >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: test-reports
           path: |
@@ -95,6 +103,81 @@ jobs:
           dockerfile: Dockerfile
           config: .hadolint.yaml
           failure-threshold: warning
+
+  # Secret scanning of the whole git history (gitleaks CLI in its official image, pinned by digest: the
+  # gitleaks-action needs a paid licence for organisation repositories). Blocking: a leaked secret must be revoked,
+  # not merged. False positives go in .gitleaks.toml.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --config /repo/.gitleaks.toml --redact --no-banner --verbose --exit-code 1
+
+  # End-to-end test with the real Node client of the panel (scripts/e2e-node-client.sh), on the daily run and by hand.
+  # The client lives in the private repository agence-webup/beacon-pit-node, which the GITHUB_TOKEN of this repository
+  # cannot read: the job needs a read-only deploy key of that repository in the BEACONPIT_NODE_DEPLOY_KEY secret
+  # (README). Without it the job is skipped with a notice.
+  e2e:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: testing
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -pci-root-password"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      NODE_DEPLOY_KEY: ${{ secrets.BEACONPIT_NODE_DEPLOY_KEY }}
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: ci-root-password
+      BROADCAST_CONNECTION: log
+    steps:
+      - name: No BEACONPIT_NODE_DEPLOY_KEY secret, end-to-end test skipped
+        if: env.NODE_DEPLOY_KEY == ''
+        run: echo "::notice::End-to-end test skipped, add the BEACONPIT_NODE_DEPLOY_KEY secret to enable it (README)."
+      - uses: actions/checkout@v7
+        if: env.NODE_DEPLOY_KEY != ''
+      - uses: actions/checkout@v7
+        if: env.NODE_DEPLOY_KEY != ''
+        with:
+          repository: agence-webup/beacon-pit-node
+          ssh-key: ${{ secrets.BEACONPIT_NODE_DEPLOY_KEY }}
+          path: beacon-pit-node
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        if: env.NODE_DEPLOY_KEY != ''
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_mysql, gd, intl, bcmath, zip
+          coverage: none
+      - uses: actions/setup-node@v7
+        if: env.NODE_DEPLOY_KEY != ''
+        with:
+          node-version: 22
+      - name: Install
+        if: env.NODE_DEPLOY_KEY != ''
+        run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist --no-progress
+          php artisan key:generate
+          # The LED matrix driver is a native optional dependency for the Raspberry: not built here (LED_ENABLED=false).
+          (cd beacon-pit-node && npm ci --omit=optional --ignore-scripts)
+      - name: End-to-end (WebSocket server, sender API, real Node client)
+        if: env.NODE_DEPLOY_KEY != ''
+        run: E2E_APP_DIR="$PWD" E2E_NODE_RUN_DIR="$PWD/beacon-pit-node" bash scripts/e2e-node-client.sh --inside
 
   audit:
     runs-on: ubuntu-latest
@@ -143,6 +226,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      # Only to start ci.yml on main after the merge (see the last step).
+      actions: write
     steps:
       - id: metadata
         uses: dependabot/fetch-metadata@v3
@@ -154,3 +239,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: gh pr merge --squash --delete-branch "$PR_URL"
+      # A push made with GITHUB_TOKEN starts no workflow (GitHub's guard against loops), so the merge commit on main
+      # would never be tested. workflow_dispatch is the documented exception: start the CI on main explicitly.
+      - name: Run the CI on main after the merge
+        if: startsWith(steps.metadata.outputs.dependency-group, 'composer-') || startsWith(steps.metadata.outputs.dependency-group, 'npm-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run ci.yml --ref main

@@ -13,8 +13,9 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
     # ci.yml declares these for its audit and Dependabot jobs, which do not run on a tag: a called workflow may not
-    # ask for more than its caller grants, even for a skipped job.
+    # ask for more than its caller grants, even for a skipped job. The jobs that do run on a tag keep contents: read.
     permissions:
+      actions: write
       contents: write
       issues: write
       pull-requests: write
