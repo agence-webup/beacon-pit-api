@@ -10,6 +10,9 @@
 #   BEACONPIT_NODE_DIR=/path/to/beaconpit-node ./scripts/e2e-node-client.sh
 #
 # Needs: ./vendor/bin/sail up -d, and `npm install` done once in beaconpit-node.
+#
+# In CI (job e2e of .github/workflows/ci.yml) the "inside" part runs directly on the runner:
+#   E2E_APP_DIR=<this checkout> E2E_NODE_RUN_DIR=<beaconpit-node checkout> ./scripts/e2e-node-client.sh --inside
 
 set -uo pipefail
 
@@ -34,7 +37,8 @@ if [ "${1:-}" != "--inside" ]; then
 fi
 
 # ---------------------------------------------------------------- inside the container
-cd /var/www/html
+cd "${E2E_APP_DIR:-/var/www/html}"
+NODE_RUN_DIR="${E2E_NODE_RUN_DIR:-/tmp/e2e-node}"
 
 export DB_DATABASE=testing
 export APP_ENV=testing
@@ -95,7 +99,7 @@ wait_for 10 "WebSocket server listening on :18090" 'grep -q listening "$WS_LOG"'
 wait_for 10 "API server answering on :18091" 'curl -sf -o /dev/null http://127.0.0.1:18091/up'
 
 # --- the real Node client
-(cd /tmp/e2e-node && NODE_ENV=development LED_ENABLED=false LARAVEL_WS_URL=ws://127.0.0.1:18090/ws DISPLAY_IDENTIFIER=e2e-display DISPLAY_TOKEN="$DISPLAY_TOKEN" HTTP_ENABLED=false node src/index.js >"$NODE_LOG" 2>&1) & PIDS+=($!)
+(cd "$NODE_RUN_DIR" && NODE_ENV=development LED_ENABLED=false LARAVEL_WS_URL=ws://127.0.0.1:18090/ws DISPLAY_IDENTIFIER=e2e-display DISPLAY_TOKEN="$DISPLAY_TOKEN" HTTP_ENABLED=false node src/index.js >"$NODE_LOG" 2>&1) & PIDS+=($!)
 wait_for 10 "Node client authenticated (hello.ack)" 'node_logged "Authentication successful"'
 wait_for 10 "Laravel marks the display connected (last_seen_at)" 'test "$(tinker "echo App\\Models\\Display::where(\"identifier\", \"e2e-display\")->whereNotNull(\"last_seen_at\")->count();")" = 1'
 wait_for 70 "the client sends its status report (shown on the display page)" 'test "$(tinker "echo App\\Models\\Display::where(\"identifier\", \"e2e-display\")->whereNotNull(\"client_status_at\")->count();")" = 1'
