@@ -1,0 +1,79 @@
+name: Metrics
+
+# Monitoring of the pipeline: dashboard (errors, durations, frequency, 12-week trend) and the four DORA metrics,
+# computed from the GitHub Actions API by scripts/ci-metrics.py. Shown in the run summary, kept 90 days as an artifact
+# (dashboard.html, metrics.md, metrics.json) for the history. Definitions in the README.
+#
+# Daily rather than weekly: the alert "a job red on main for more than 24 h" can only fire on time if it is checked
+# at least once a day. 08:00 UTC, after the 06:00 CI run, so the daily audit is already counted.
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  # Alert thresholds (README, "Alerte"). Crossing one opens or updates an issue labelled ci-metrics.
+  ALERT_MIN_SUCCESS_RATE: '80'
+  ALERT_MAX_RED_HOURS: '24'
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    outputs:
+      alert: ${{ steps.alert.outputs.triggered }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compute the metrics and the dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci-metrics.py --out-dir metrics --windows 30,90
+      - name: Publish the summary
+        run: cat metrics/metrics.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Read the alert state
+        id: alert
+        run: echo "triggered=$(jq -r '.triggered' metrics/alert.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: metrics-${{ github.run_number }}
+          path: metrics/
+          retention-days: 90
+
+  # Opens (or comments) one issue labelled ci-metrics while a threshold is crossed, and closes it once all are met
+  # again. The only job allowed to write, and only to issues.
+  alert:
+    needs: metrics
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      ARTIFACT: metrics-${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: metrics-${{ github.run_number }}
+          path: metrics
+      - name: Open or update the alert issue
+        if: needs.metrics.outputs.alert == 'true'
+        run: |
+          gh label create ci-metrics --color D93F0B --description "CI pipeline outside its monitoring thresholds" --force
+          printf '\nDashboard and figures: %s (artifact %s, file dashboard.html).\n' "$RUN_URL" "$ARTIFACT" >> metrics/alert.md
+          existing=$(gh issue list --label ci-metrics --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file metrics/alert.md
+          else
+            gh issue create --label ci-metrics --title "CI pipeline health below threshold" --body-file metrics/alert.md
+          fi
+      - name: Close the alert issue once back to normal
+        if: needs.metrics.outputs.alert != 'true'
+        run: |
+          existing=$(gh issue list --label ci-metrics --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Back within thresholds on $(date -u +%F): $RUN_URL"
+          fi

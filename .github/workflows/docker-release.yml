@@ -9,8 +9,20 @@ permissions:
   contents: read
 
 jobs:
+  # The tag replays the whole CI (tests, audit, Dockerfile lint) before any image is built.
+  ci:
+    uses: ./.github/workflows/ci.yml
+    # ci.yml declares these for its audit and Dependabot jobs, which do not run on a tag: a called workflow may not
+    # ask for more than its caller grants, even for a skipped job. The jobs that do run on a tag keep contents: read.
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+
   build:
     name: Build & push app
+    needs: ci
     runs-on: ubuntu-latest
 
     steps:
@@ -30,6 +42,26 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
+
+      # Built locally first and scanned: nothing reaches ECR with a known, fixable HIGH or CRITICAL vulnerability.
+      - name: Build app for the scan
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: beacon-pit-api:scan
+          cache-from: type=gha,scope=beacon-pit-api
+
+      - name: Scan the image (Trivy)
+        # Pinned to a commit: this action's tags were rewritten in the March 2026 supply chain attack.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: beacon-pit-api:scan
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
 
       - name: Docker metadata
         id: meta
