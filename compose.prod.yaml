@@ -1,16 +1,27 @@
-# Production stack. Everything secret comes from the .env next to this file (copy .env.production.example):
+# Production stack. Everything secret comes from the .env next to this file (copy .env.production.example).
 #
-#   docker compose -f compose.prod.yaml build
+# The application image is chosen by APP_IMAGE and APP_TAG (in .env or the shell), never built here, so that a
+# deployment and a rollback both name one exact, already tested image:
+#
+#   APP_IMAGE=<account>.dkr.ecr.eu-west-3.amazonaws.com/beacon-pit-api/app   # published by docker-release.yml
+#   APP_TAG=sha-1a2b3c4                                                      # or release-N; never latest
+#
+#   docker compose -f compose.prod.yaml pull
 #   docker compose -f compose.prod.yaml up -d
 #   docker compose -f compose.prod.yaml exec web php artisan migrate --force
 #   docker compose -f compose.prod.yaml exec web php artisan user:create "Prénom Nom" admin@example.com --admin
+#
+# Rollback: set APP_TAG back to the previous sha-… tag and run `up -d` again (docs/RUNBOOK.md).
+# Local trial without ECR: `docker build -t beaconpit-api:local .`, then the defaults (beaconpit-api:local) apply.
 #
 # Unlike the Sail stack used for development (compose.yaml), MySQL and Redis publish no port, need a password and live
 # on a network with no route to the internet. Only the web container is reachable, on 80 and 443.
 
 x-app: &app
-  build: .
-  image: beaconpit/app:latest
+  # An exact tag (sha-… or release-N), never latest: the tag on the server says which code is running.
+  image: ${APP_IMAGE:-beaconpit-api}:${APP_TAG:-local}
+  # Use the local image when it exists (local trial), pull it otherwise (ECR): compose never builds in production.
+  pull_policy: missing
   restart: unless-stopped
   env_file: .env
   read_only: true
