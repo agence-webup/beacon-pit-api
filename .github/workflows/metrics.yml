@@ -1,0 +1,29 @@
+name: Metrics
+
+# Weekly dashboard of the pipeline (success rate, duration, recurring failures) and of the four DORA metrics.
+# Shown in the run summary, kept as an artifact for the week-to-week history. Definitions in the README.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compute the metrics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci-metrics.py --out-dir metrics --windows 30,90
+      - name: Publish the dashboard
+        run: cat metrics/metrics.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: metrics-${{ github.run_number }}
+          path: metrics/
+          retention-days: 90
