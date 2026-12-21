@@ -6,6 +6,7 @@
 | [`openapi.yaml`](openapi.yaml) | Outils (Postman, Swagger UI, générateurs de clients) | La partie 1 au format OpenAPI 3.1 |
 | [`websocket-protocol.md`](websocket-protocol.md) | Qui écrit ou teste un **client de panneau** (Raspberry) | Connexion, authentification, messages `hello`, `display`, `clear`, `brightness`, `status`… avec des exemples. C'est la **référence unique** du protocole : le dépôt `beaconpit-node` y renvoie |
 | [`filament-navigation.md`](filament-navigation.md) | Développement de l'admin | Groupes, libellés et ordre du menu |
+| [`RUNBOOK.md`](RUNBOOK.md) | Exploitation (DevOps, astreinte) | Sauvegarde et restauration (MySQL, storage), procédure de reprise pas à pas, retour à l'image précédente par tag SHA, vérifications, RPO/RTO, risques de mise en production |
 
 ## Démarrer une intégration
 
