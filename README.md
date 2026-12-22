@@ -61,16 +61,13 @@ Pas de déploiement automatisé de l'API sur le serveur (porté par le DevOps : 
 
 ### Qualité du code : SonarQube Cloud
 
-Le job `sonar` de `ci.yml` envoie le code et la couverture des tests (`coverage.xml`, produit par le job `test` avec PCOV, et `junit.xml`) à SonarQube Cloud, gratuit pour un dépôt public. SonarQube calcule la *quality gate* : bugs, vulnérabilités, *security hotspots*, code dupliqué, *code smells* et couverture, en distinguant le **nouveau code** (celui de la pull request) de l'existant. Il commente chaque pull request avec le résultat. Choix : SonarQube plutôt que PHPStan seul, parce qu'il suit la dette dans le temps et donne un tableau de bord lisible par l'équipe ; l'analyse passe par la CI (et non par l'analyse automatique de SonarQube Cloud) pour disposer de la couverture.
+Le job `sonar` de `ci.yml` envoie le code et la couverture des tests (`coverage.xml`, produit par le job `test` avec PCOV, et `junit.xml`) à SonarQube Cloud, gratuit pour un dépôt public. SonarQube calcule la *quality gate* : bugs, vulnérabilités, *security hotspots*, code dupliqué, *code smells* et couverture, en distinguant le **nouveau code** (celui de la pull request) de l'existant. Avec `sonar.qualitygate.wait=true`, le job `sonar` échoue quand la quality gate échoue, ce qui bloque la pull request. Choix : SonarQube plutôt que PHPStan seul, parce qu'il suit la dette dans le temps et donne un tableau de bord lisible par l'équipe ; l'analyse passe par la CI (et non par l'analyse automatique de SonarQube Cloud) pour disposer de la couverture.
 
-Activation (une fois, par un administrateur du dépôt) :
+Tableau de bord : [sonarcloud.io/project/overview?id=mathisgaut_beacon-pit-api](https://sonarcloud.io/project/overview?id=mathisgaut_beacon-pit-api) (organisation `mathisgaut-beaconpit`, projet public).
 
-1. Se connecter sur [sonarcloud.io](https://sonarcloud.io) avec GitHub, créer (ou rejoindre) l'organisation liée à `agence-webup`.
-2. **Analyze new project** : importer `beacon-pit-api`. Choisir « Previous version » comme définition du nouveau code.
-3. **Administration > Analysis Method** : désactiver **Automatic Analysis** (la CI fait l'analyse).
-4. Remplacer `CHANGE_ME_project_key` et `CHANGE_ME_organization` dans `sonar-project.properties` par les valeurs affichées dans **Administration > Project information**.
-5. **My Account > Security** : générer un jeton, puis l'ajouter au dépôt GitHub comme secret `SONAR_TOKEN` (Settings > Secrets and variables > Actions).
-6. Optionnel : rendre la quality gate obligatoire pour fusionner (règle de protection de `main`, vérification « SonarCloud Code Analysis »).
+L'organisation SonarQube Cloud a été créée à la main, sans lien avec l'organisation GitHub `agence-webup` (ce lien demande un propriétaire de l'organisation GitHub). Conséquence : pas de commentaire SonarQube sur les pull requests ; le résultat se lit dans le job `sonar` et sur le tableau de bord. Pour lier plus tard : un propriétaire de `agence-webup` installe l'application SonarQube Cloud sur ce dépôt et importe le projet.
+
+Renouveler le jeton : **My Account > Security** sur SonarQube Cloud, puis mettre à jour le secret `SONAR_TOKEN` du dépôt (Settings > Secrets and variables > Actions).
 
 Tant que le secret n'existe pas, le job `sonar` passe au vert avec une notice « analyse ignorée » ; il ne tourne pas non plus sur l'exécution planifiée, sur un tag, ni sur les pull requests de Dependabot (qui ne reçoivent pas les secrets).
 
