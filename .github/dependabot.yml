@@ -7,6 +7,9 @@ updates:
     directory: /
     schedule:
       interval: daily
+    # Also the indirect dependencies (Filament's, Laravel's): composer audit checks them, Dependabot skips them by default.
+    allow:
+      - dependency-type: all
     open-pull-requests-limit: 5
     groups:
       composer-security:
