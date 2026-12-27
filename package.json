@@ -11,13 +11,13 @@
         "concurrently": "^10.1.0",
         "laravel-vite-plugin": "^3.2.2",
         "tailwindcss": "^4.3.5",
-        "vite": "^8.4.5"
+        "vite": "^8.4.6"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.6"
     },
     "dependencies": {
-        "laravel-echo": "^2.6.4",
+        "laravel-echo": "^2.6.5",
         "pusher-js": "^8.6.0"
     }
 }
