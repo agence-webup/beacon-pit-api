@@ -218,7 +218,8 @@ jobs:
           fi
 
   # Merges Dependabot's grouped minor/patch pull requests once the tests are green.
-  # Major updates come one by one (no group) and the GitHub Actions group is left out: both stay manual.
+  # Indirect Composer dependencies come one by one, outside the groups: their minor/patch updates are merged too.
+  # Major updates (no group either) and the GitHub Actions group are left out: both stay manual.
   dependabot-automerge:
     needs: test
     if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
@@ -234,7 +235,13 @@ jobs:
         with:
           github-token: ${{ github.token }}
       - name: Merge
-        if: startsWith(steps.metadata.outputs.dependency-group, 'composer-') || startsWith(steps.metadata.outputs.dependency-group, 'npm-')
+        id: merge
+        if: >-
+          startsWith(steps.metadata.outputs.dependency-group, 'composer-')
+          || startsWith(steps.metadata.outputs.dependency-group, 'npm-')
+          || (steps.metadata.outputs.package-ecosystem == 'composer'
+          && steps.metadata.outputs.dependency-type == 'indirect'
+          && contains(fromJSON('["version-update:semver-minor", "version-update:semver-patch"]'), steps.metadata.outputs.update-type))
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
@@ -242,7 +249,7 @@ jobs:
       # A push made with GITHUB_TOKEN starts no workflow (GitHub's guard against loops), so the merge commit on main
       # would never be tested. workflow_dispatch is the documented exception: start the CI on main explicitly.
       - name: Run the CI on main after the merge
-        if: startsWith(steps.metadata.outputs.dependency-group, 'composer-') || startsWith(steps.metadata.outputs.dependency-group, 'npm-')
+        if: steps.merge.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
